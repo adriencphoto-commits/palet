@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="robots" content="noindex">
 <title>Palet breton</title>
 <meta name="claude:search" content="Jeu de palet breton en réalité augmentée pour casque Quest, jouable aussi à l'écran, au doigt ou à la souris. Le joueur lance des palets de fonte sur une planche de peuplier, au plus près d'un petit palet appelé maître, face à quatre habitués, à deux chacun son tour, ou à l'entraînement. En AR, le mur s'ouvre sur un quai breton avec phare, longère et voiliers. Autres noms : palets sur planche, lancer de palets, WebXR.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -15,7 +15,7 @@ html,body{height:100%;margin:0;background:#8fb6cc;color:var(--encre);font:17px/1
 h1,h2,.lettre{font-family:"Abril Fatface",Didot,"Bodoni 72",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
 p{margin:0}[hidden]{display:none!important}
 button{font:inherit;color:var(--encre);cursor:pointer;border:1.5px solid var(--filet);border-radius:8px;min-height:46px;padding:8px 14px;background:transparent}
-button:hover{border-color:var(--encre)}button:focus-visible{outline:3px solid var(--rouge);outline-offset:2px}
+input{font:inherit;color:var(--encre);border:1.5px solid var(--filet);border-radius:8px;min-height:46px;padding:8px 14px;background:transparent}button:hover{border-color:var(--encre)}input:focus-visible,button:focus-visible{outline:3px solid var(--rouge);outline-offset:2px}
 .fort{background:var(--encre);border-color:var(--encre);color:#fff;font-weight:600;font-size:19px;min-height:54px}.fort:hover{background:#1d3a68}
 .fort:disabled{opacity:.4}
 .lien{border:0;padding:8px 4px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--filet);color:var(--doux)}
@@ -34,13 +34,15 @@ fieldset button[aria-pressed=true]{background:var(--encre);color:#fff;font-weigh
 #gens{display:grid;grid-template-columns:1fr 1fr;gap:8px}#gens button{text-align:left;padding:10px 12px;line-height:1.2}#gens b{display:block;font:400 22px/1.1 "Abril Fatface",Didot,Georgia,serif;margin-bottom:3px}#gens span{color:var(--doux);font-size:15px}
 #gens [aria-pressed=true]{background:var(--bleu);border-color:var(--bleu);color:#fff}#gens [aria-pressed=true] span{color:#dcebf8}
 #bilan{display:grid;grid-template-columns:1fr 1fr;text-align:center;border-radius:8px;overflow:hidden;color:#fff}#bilan div{padding:8px}#bilan div:first-child{background:var(--rouge)}#bilan div:last-child{background:var(--bleu)}#bilan b{display:block;font:400 54px/1 "Abril Fatface",Didot,Georgia,serif}
+#rejoindre{display:grid;grid-template-columns:1fr auto;gap:8px}#code{font-size:22px;font-weight:600;letter-spacing:.16em;-webkit-user-select:text;user-select:text}
+#moncode{display:grid;gap:8px;background:#e6ecf2;border-radius:8px;padding:12px 14px}#moncode b{font:400 44px/1 "Abril Fatface",Didot,Georgia,serif;letter-spacing:.08em;-webkit-user-select:text;user-select:text}
 #stats{margin:0}#stats:empty{display:none}#stats div{display:flex;justify-content:space-between;gap:14px;padding:6px 2px;border-bottom:1.5px solid var(--filet)}#stats dt{color:var(--doux)}#stats dd{margin:0;font-weight:600;text-align:right}
 /* en jeu */
 #jeu{position:fixed;inset:0;display:none;pointer-events:none;z-index:2}#jeu button{pointer-events:auto}
 #haut{position:absolute;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;align-items:flex-start;gap:8px}
 .eq{color:#fff;border-radius:8px;padding:5px 12px 7px;min-width:96px;box-shadow:0 3px 12px rgba(10,25,45,.35);border:2.5px solid transparent;display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center;line-height:1.15}.eq.a{background:var(--rouge)}.eq.b{background:var(--bleu)}.eq.tour{border-color:#ffe08a}
 .eq b{font:400 34px/1 "Abril Fatface",Didot,Georgia,serif;grid-row:1/3;grid-column:2}.eq i{display:flex;gap:4px;margin-top:4px}.eq i u{width:9px;height:9px;border-radius:50%;background:#fff}.eq i u.v{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.65)}
-#pause{margin-left:auto;background:var(--papier);width:48px;padding:0;display:grid;place-items:center;border:0;box-shadow:0 3px 12px rgba(10,25,45,.35)}#pause svg{width:20px;height:20px}
+#pause{margin-left:auto;background:var(--papier);width:48px;padding:0;display:grid;place-items:center;border:0;box-shadow:0 3px 12px rgba(10,25,45,.35)}#pause svg{width:20px;height:20px}#micro{margin-left:auto;background:var(--papier);width:48px;padding:0;display:grid;place-items:center;border:0;box-shadow:0 3px 12px rgba(10,25,45,.35)}#micro svg{width:22px;height:22px}#micro:not([hidden])+#pause{margin-left:0}#micro[aria-pressed=true],#b-micro[aria-pressed=true]{background:var(--encre);color:#fff}#micro[aria-pressed=true] .barre{display:none}#b-micro{width:100%;margin-top:12px}
 #carte{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(70px + env(safe-area-inset-top));width:118px;height:118px;border-radius:8px;box-shadow:0 3px 12px rgba(10,25,45,.35)}
 #basj{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:10px}
 #conseil{background:var(--papier);border-radius:8px;padding:8px 14px;text-align:center;box-shadow:0 3px 12px rgba(10,25,45,.35);max-width:440px}
@@ -51,7 +53,7 @@ fieldset button[aria-pressed=true]{background:var(--encre);color:#fff;font-weigh
 .xr #menu,.xr #jeu,.xr #annonce{display:none!important}
 #charge{position:fixed;inset:0;display:grid;place-items:center;background:var(--encre);color:#fff;z-index:9;font:400 26px/1.3 "Abril Fatface",Didot,Georgia,serif;padding:24px;text-align:center}
 @media(orientation:portrait),(max-width:760px){#menu{left:12px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:none;max-height:70dvh;padding:0 16px 8px}#tete{margin:0 -16px;padding:20px 16px 0}#tete::before{margin:-20px -16px 12px;height:33px}#titre{font-size:36px}#menu section,.go{margin-top:14px}}
-@media(orientation:portrait){.eq{min-width:0;padding:5px 10px 7px;column-gap:9px;flex:0 1 104px}.eq b{font-size:32px}#pause{position:absolute;right:0;top:0}#carte{width:88px;height:88px;top:calc(12px + env(safe-area-inset-top));right:calc(68px + env(safe-area-inset-right))}#basj{bottom:calc(14px + env(safe-area-inset-bottom));gap:8px}#coup{width:100%;max-width:440px}#coup button{flex:1;min-height:58px;font-size:18px}#annonce{top:calc(17% + env(safe-area-inset-top))}}
+@media(orientation:portrait){.eq{min-width:0;padding:5px 10px 7px;column-gap:9px;flex:0 1 104px}.eq b{font-size:32px}#pause{position:absolute;right:0;top:0}#micro{position:absolute;right:0;top:56px}#carte{width:88px;height:88px;top:calc(12px + env(safe-area-inset-top));right:calc(68px + env(safe-area-inset-right))}#basj{bottom:calc(14px + env(safe-area-inset-bottom));gap:8px}#coup{width:100%;max-width:440px}#coup button{flex:1;min-height:58px;font-size:18px}#annonce{top:calc(17% + env(safe-area-inset-top))}}
 @media(max-height:480px){#menu{top:50%;bottom:auto;left:calc(12px + env(safe-area-inset-left));transform:translateY(-50%);width:min(460px,56vw);max-height:calc(100dvh - 12px);padding:0 14px 4px}#tete{margin:0 -14px;padding:20px 14px 0}#tete::before{height:20px;margin:-20px -14px 6px}#tete p,#gens span{display:none}#titre{font-size:28px}#gens{grid-template-columns:repeat(4,1fr)}#gens button{text-align:center;padding:8px 4px}#gens b{font-size:18px;margin:0}#menu section,.go{margin-top:9px;gap:8px}#carte{width:92px;height:92px}#annonce{top:14%}#basj{bottom:10px;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-end;gap:35%}#conseil{padding:6px 12px;font-size:16px;text-align:left}#coup{margin-left:auto;flex:none}#coup button{min-width:0;min-height:52px;padding:6px 12px}#coup small{font-size:13px}#guide{top:48%;margin-left:-90px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#guide b{animation:none;transform:translateY(60px)}}
 </style>
@@ -60,10 +62,12 @@ fieldset button[aria-pressed=true]{background:var(--encre);color:#fff;font-weigh
 <canvas id="vue" aria-label="Planche de palet breton sur un quai, en 3D"></canvas>
 <main id="menu">
   <header id="tete"><button id="arriere" type="button" aria-label="Retour">←</button><h1 id="titre">Palet breton</h1><p id="sous"></p></header>
-  <section data-v="accueil"><button id="v-solo" class="fort" type="button">Affronter un habitué</button><button id="v-duo" type="button">À deux, chacun son tour</button><button id="v-essai" type="button">M’entraîner au lancer</button></section>
+  <section data-v="accueil"><button id="v-solo" class="fort" type="button">Affronter un habitué</button><button id="v-ligne" type="button">À deux en ligne</button><button id="v-duo" type="button">À deux ici, chacun son tour</button><button id="v-essai" type="button">M’entraîner au lancer</button></section>
   <section data-v="solo"><div id="gens" role="group" aria-label="Adversaire"></div></section>
+  <section data-v="ligne"><div id="identite"></div><p id="etatnet" role="status"></p><div id="moncode"><p>Donne ce code à ton ami</p><b id="lecode"></b><button id="copier" type="button">Copier le lien</button></div><button id="creer" class="fort" type="button">Créer une partie</button><form id="rejoindre"><input id="code" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="000000" aria-label="Code de la partie, six chiffres" autocomplete="off" spellcheck="false"><button type="submit">Rejoindre</button></form></section>
   <section data-v="pause" id="fin"><div id="bilan"><div><span id="n-a"></span><b id="b-a">0</b></div><div><span id="n-b"></span><b id="b-b">0</b></div></div><dl id="stats"></dl></section>
-  <section data-v="solo duo essai" id="o-partie"></section>
+  <button id="b-micro" type="button" hidden>Micro coupé, ouvrir</button>
+  <section data-v="solo duo ligne essai" id="o-partie"></section>
   <section data-v="reglages" id="options"></section>
   <section data-v="regles"><p>Le <b>maître</b>, le petit palet de laiton, part en premier. Il doit rester sur la planche, avec trois essais au plus.</p><p>Chacun cherche ensuite à s’en approcher. Celui qui <b>n’a pas le point</b> rejoue, jusqu’à ce qu’il le prenne ou qu’il n’ait plus de palets.</p><p>Un palet qui touche le sol est perdu. Si le maître quitte la planche, la mène est annulée.</p><p>À la fin de la mène, chaque palet <b>plus proche que le meilleur palet adverse</b> vaut un point. Le premier à 12 gagne la partie.</p></section>
   <div class="go"><button id="vr" class="fort" type="button" hidden>Jouer en VR</button><button id="ar" class="fort" type="button" hidden>Jouer en AR</button><button id="essai" class="fort" type="button">Jouer</button></div>
@@ -71,7 +75,7 @@ fieldset button[aria-pressed=true]{background:var(--encre);color:#fff;font-weigh
   <footer id="pied"><button id="regler" class="lien" type="button">Réglages</button><button id="regles" class="lien" type="button">Les règles</button><button id="changer" class="lien" type="button" hidden>Changer de jeu</button><button id="retour" class="lien" type="button">Quitter la partie</button></footer>
 </main>
 <div id="jeu">
-  <div id="haut"><div class="eq a"><span id="e-a">Toi</span><b id="s-a">0</b><i id="p-a"></i></div><div class="eq b"><span id="e-b"></span><b id="s-b">0</b><i id="p-b"></i></div><button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 18 18" fill="currentColor"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div>
+  <div id="haut"><div class="eq a"><span id="e-a">Toi</span><b id="s-a">0</b><i id="p-a"></i></div><div class="eq b"><span id="e-b"></span><b id="s-b">0</b><i id="p-b"></i></div><button id="micro" type="button" aria-pressed="false" aria-label="Ouvrir le micro" hidden><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6.4" y="1.4" width="5.2" height="9" rx="2.6"/><path d="M3.4 8.6a5.6 5.6 0 0 0 11.2 0M9 14.2v2.4"/><path class="barre" d="M2.5 2.5l13 13"/></svg></button><button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 18 18" fill="currentColor"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div>
   <canvas id="carte" width="236" height="236" aria-label="La planche vue de dessus"></canvas>
   <div id="basj"><p id="conseil" role="status" hidden></p><div id="coup" role="group" aria-label="Type de lancer"><button id="c-lob" type="button">Pointer<small>en cloche</small></button><button id="c-tir" type="button">Tirer<small>tendu, pour chasser</small></button></div></div>
 </div>

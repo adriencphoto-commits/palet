@@ -11,7 +11,8 @@ Un écran d'accueil laisse choisir le jeu. Pour en ouvrir un directement, ajoute
 - En VR, tu es sur une terrasse face à la mer d'Iroise, visible tout autour de toi
 - En AR, le quai apparaît devant toi dans une trouée de brume, ton sol et ta pièce restent visibles autour (largeur réglable)
 - Seul contre Soizic, Yann, Gwenola ou Fañch, sur quatre niveaux
-- À deux chacun son tour, ou à l'entraînement
+- À deux en ligne avec un code à six chiffres et la voix, en casque ou à l'écran : le personnage de ton ami suit sa tête et ses mains
+- À deux sur le même appareil, ou à l'entraînement
 
 ## Quilles finlandaises
 
@@ -25,6 +26,7 @@ Un écran d'accueil laisse choisir le jeu. Pour en ouvrir un directement, ajoute
 - `version.json` : numéro de version
 - `accueil/` : l'écran de choix et ses deux images
 - `source/` : le code du palet breton, rangé par parties
+- `commun/` : le jeu à deux partagé (identité, voix, liaison, gestes)
 - `quilles/source/` : le code des quilles finlandaises
 - `construire.py` : fabrique `index.html` et `version.json` (`python3 construire.py`)
 - `cuire.py` et `cuire.c` : précalculent l'ombre ambiante du quai (`source/ao.json`), à relancer si la géométrie change

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="robots" content="noindex">
 <title>Palet breton et quilles</title>
 <meta name="claude:search" content="Deux jeux de lancer en réalité augmentée pour casque Quest, jouables aussi à l'écran, au doigt ou à la souris. Un écran d'accueil propose le palet breton, sur un quai avec phare et longère, ou les quilles finlandaises, au bord d'un lac, à 50 points pile. Adversaires sur quatre niveaux, et jeu à deux en ligne pour les quilles. Autres noms : palets sur planche, jeu de quilles, lancer de bâton, WebXR.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -57,7 +57,7 @@ html,body{height:100%;margin:0;background:#13284a}
   { const g = id('ec').getContext('2d'); g.fillStyle = '#f3eee0'; g.fillRect(0, 0, 1200, 52); let s = 8 * 7919; const al = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 130; i++) { g.fillStyle = al() < 0.75 ? 'rgba(40,32,28,.82)' : 'rgba(150,110,80,.5)'; g.beginPath(); g.ellipse(al() * 1200, al() * 52, 5 + al() * 22, 0.7 + al() * 1.6, 0, 0, 7); g.fill(); } }
   // un lien d'invitation (#CODE) ouvre les quilles ; recharger la page garde le jeu en cours
   const h = location.hash.slice(1), nav = range(() => performance.getEntriesByType('navigation')[0].type, ''), der = range(() => sessionStorage.getItem(CLE), null);
-  if (/^\d{6}$/.test(h) || h === 'quilles') lancer('quilles'); else if (h === 'palet') lancer('palet'); else if (nav === 'reload' && (der === 'palet' || der === 'quilles')) lancer(der);
+  if (/^\d{6}$/.test(h) || h === 'quilles') lancer('quilles'); else if (h === 'palet' || /^palet-\d{6}$/.test(h)) lancer('palet'); else if (nav === 'reload' && (der === 'palet' || der === 'quilles')) lancer(der);
 }
 </script>
 </body>
