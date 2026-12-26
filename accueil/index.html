@@ -31,6 +31,10 @@ html,body{height:100%;margin:0;background:#13284a}
 <style id="habit-quilles" media="not all">/*@CSS-quilles@*/</style>
 </head>
 <body>
+<style>#biblio{position:fixed;z-index:30;top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 14px;box-sizing:border-box;border:1.5px solid rgba(20,34,63,.35);border-radius:12px;background:#fffdf6;color:#14223f;font:600 16px/1 Jost,system-ui,sans-serif;text-decoration:none;white-space:nowrap}#biblio:focus-visible{outline:3px solid #14223f;outline-offset:2px}@media (min-width:760px),(orientation:landscape){#biblio{left:auto;right:calc(16px + env(safe-area-inset-right))}}body.xr #biblio,body[data-etat]:not([data-etat=accueil]):not([data-etat=menu]) #biblio,body:has(#menu[hidden]) #biblio,#biblio[hidden]{display:none}</style>
+<a id="biblio" class="biblio" href="../ludaro/"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5l-7 7 7 7"/></svg>Tous les jeux</a>
+<script>/* retour à la bibliothèque Ludaro ; une partie en pause se confirme */
+{ const a = document.getElementById('biblio'); a.hidden = !/\.github\.io$|^127\.0\.0\.1$|^localhost$/.test(location.hostname); a.onclick = e => { if (document.body.dataset.etat === 'menu' && !confirm('Quitter cette partie et revenir à tous les jeux ?')) e.preventDefault(); }; }</script>
 <main id="choix">
   <h1>Choisis ton jeu</h1>
   <button id="c-palet" type="button"><i><img alt="" src="/*@IMG-palet@*/" style="object-position:50% 50%"></i><span><b>Palet breton</b><small>Au plus près du maître, sur la planche</small><em>Jouer</em></span></button>
