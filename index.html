@@ -39,7 +39,7 @@ html,body{height:100%;margin:0;background:#8fb6cc;color:var(--encre);font:17px/1
 h1,h2,.lettre{font-family:"Abril Fatface",Didot,"Bodoni 72",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
 p{margin:0}[hidden]{display:none!important}
 button{font:inherit;color:var(--encre);cursor:pointer;border:1.5px solid var(--filet);border-radius:8px;min-height:46px;padding:8px 14px;background:transparent}
-button:hover{border-color:var(--encre)}button:focus-visible{outline:3px solid var(--rouge);outline-offset:2px}
+input{font:inherit;color:var(--encre);border:1.5px solid var(--filet);border-radius:8px;min-height:46px;padding:8px 14px;background:transparent}button:hover{border-color:var(--encre)}input:focus-visible,button:focus-visible{outline:3px solid var(--rouge);outline-offset:2px}
 .fort{background:var(--encre);border-color:var(--encre);color:#fff;font-weight:600;font-size:19px;min-height:54px}.fort:hover{background:#1d3a68}
 .fort:disabled{opacity:.4}
 .lien{border:0;padding:8px 4px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--filet);color:var(--doux)}
@@ -58,13 +58,15 @@ fieldset button[aria-pressed=true]{background:var(--encre);color:#fff;font-weigh
 #gens{display:grid;grid-template-columns:1fr 1fr;gap:8px}#gens button{text-align:left;padding:10px 12px;line-height:1.2}#gens b{display:block;font:400 22px/1.1 "Abril Fatface",Didot,Georgia,serif;margin-bottom:3px}#gens span{color:var(--doux);font-size:15px}
 #gens [aria-pressed=true]{background:var(--bleu);border-color:var(--bleu);color:#fff}#gens [aria-pressed=true] span{color:#dcebf8}
 #bilan{display:grid;grid-template-columns:1fr 1fr;text-align:center;border-radius:8px;overflow:hidden;color:#fff}#bilan div{padding:8px}#bilan div:first-child{background:var(--rouge)}#bilan div:last-child{background:var(--bleu)}#bilan b{display:block;font:400 54px/1 "Abril Fatface",Didot,Georgia,serif}
+#rejoindre{display:grid;grid-template-columns:1fr auto;gap:8px}#code{font-size:22px;font-weight:600;letter-spacing:.16em;-webkit-user-select:text;user-select:text}
+#moncode{display:grid;gap:8px;background:#e6ecf2;border-radius:8px;padding:12px 14px}#moncode b{font:400 44px/1 "Abril Fatface",Didot,Georgia,serif;letter-spacing:.08em;-webkit-user-select:text;user-select:text}
 #stats{margin:0}#stats:empty{display:none}#stats div{display:flex;justify-content:space-between;gap:14px;padding:6px 2px;border-bottom:1.5px solid var(--filet)}#stats dt{color:var(--doux)}#stats dd{margin:0;font-weight:600;text-align:right}
 /* en jeu */
 #jeu{position:fixed;inset:0;display:none;pointer-events:none;z-index:2}#jeu button{pointer-events:auto}
 #haut{position:absolute;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;align-items:flex-start;gap:8px}
 .eq{color:#fff;border-radius:8px;padding:5px 12px 7px;min-width:96px;box-shadow:0 3px 12px rgba(10,25,45,.35);border:2.5px solid transparent;display:grid;grid-template-columns:1fr auto;column-gap:12px;align-items:center;line-height:1.15}.eq.a{background:var(--rouge)}.eq.b{background:var(--bleu)}.eq.tour{border-color:#ffe08a}
 .eq b{font:400 34px/1 "Abril Fatface",Didot,Georgia,serif;grid-row:1/3;grid-column:2}.eq i{display:flex;gap:4px;margin-top:4px}.eq i u{width:9px;height:9px;border-radius:50%;background:#fff}.eq i u.v{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.65)}
-#pause{margin-left:auto;background:var(--papier);width:48px;padding:0;display:grid;place-items:center;border:0;box-shadow:0 3px 12px rgba(10,25,45,.35)}#pause svg{width:20px;height:20px}
+#pause{margin-left:auto;background:var(--papier);width:48px;padding:0;display:grid;place-items:center;border:0;box-shadow:0 3px 12px rgba(10,25,45,.35)}#pause svg{width:20px;height:20px}#micro{margin-left:auto;background:var(--papier);width:48px;padding:0;display:grid;place-items:center;border:0;box-shadow:0 3px 12px rgba(10,25,45,.35)}#micro svg{width:22px;height:22px}#micro:not([hidden])+#pause{margin-left:0}#micro[aria-pressed=true],#b-micro[aria-pressed=true]{background:var(--encre);color:#fff}#micro[aria-pressed=true] .barre{display:none}#b-micro{width:100%;margin-top:12px}
 #carte{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(70px + env(safe-area-inset-top));width:118px;height:118px;border-radius:8px;box-shadow:0 3px 12px rgba(10,25,45,.35)}
 #basj{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:10px}
 #conseil{background:var(--papier);border-radius:8px;padding:8px 14px;text-align:center;box-shadow:0 3px 12px rgba(10,25,45,.35);max-width:440px}
@@ -75,7 +77,7 @@ fieldset button[aria-pressed=true]{background:var(--encre);color:#fff;font-weigh
 .xr #menu,.xr #jeu,.xr #annonce{display:none!important}
 #charge{position:fixed;inset:0;display:grid;place-items:center;background:var(--encre);color:#fff;z-index:9;font:400 26px/1.3 "Abril Fatface",Didot,Georgia,serif;padding:24px;text-align:center}
 @media(orientation:portrait),(max-width:760px){#menu{left:12px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:none;max-height:70dvh;padding:0 16px 8px}#tete{margin:0 -16px;padding:20px 16px 0}#tete::before{margin:-20px -16px 12px;height:33px}#titre{font-size:36px}#menu section,.go{margin-top:14px}}
-@media(orientation:portrait){.eq{min-width:0;padding:5px 10px 7px;column-gap:9px;flex:0 1 104px}.eq b{font-size:32px}#pause{position:absolute;right:0;top:0}#carte{width:88px;height:88px;top:calc(12px + env(safe-area-inset-top));right:calc(68px + env(safe-area-inset-right))}#basj{bottom:calc(14px + env(safe-area-inset-bottom));gap:8px}#coup{width:100%;max-width:440px}#coup button{flex:1;min-height:58px;font-size:18px}#annonce{top:calc(17% + env(safe-area-inset-top))}}
+@media(orientation:portrait){.eq{min-width:0;padding:5px 10px 7px;column-gap:9px;flex:0 1 104px}.eq b{font-size:32px}#pause{position:absolute;right:0;top:0}#micro{position:absolute;right:0;top:56px}#carte{width:88px;height:88px;top:calc(12px + env(safe-area-inset-top));right:calc(68px + env(safe-area-inset-right))}#basj{bottom:calc(14px + env(safe-area-inset-bottom));gap:8px}#coup{width:100%;max-width:440px}#coup button{flex:1;min-height:58px;font-size:18px}#annonce{top:calc(17% + env(safe-area-inset-top))}}
 @media(max-height:480px){#menu{top:50%;bottom:auto;left:calc(12px + env(safe-area-inset-left));transform:translateY(-50%);width:min(460px,56vw);max-height:calc(100dvh - 12px);padding:0 14px 4px}#tete{margin:0 -14px;padding:20px 14px 0}#tete::before{height:20px;margin:-20px -14px 6px}#tete p,#gens span{display:none}#titre{font-size:28px}#gens{grid-template-columns:repeat(4,1fr)}#gens button{text-align:center;padding:8px 4px}#gens b{font-size:18px;margin:0}#menu section,.go{margin-top:9px;gap:8px}#carte{width:92px;height:92px}#annonce{top:14%}#basj{bottom:10px;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-end;gap:35%}#conseil{padding:6px 12px;font-size:16px;text-align:left}#coup{margin-left:auto;flex:none}#coup button{min-width:0;min-height:52px;padding:6px 12px}#coup small{font-size:13px}#guide{top:48%;margin-left:-90px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}#guide b{animation:none;transform:translateY(60px)}}
 </style>
@@ -114,7 +116,7 @@ fieldset button[aria-pressed=true]{background:var(--encre);color:#fff;font-weigh
 #haut{position:absolute;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;align-items:flex-start;gap:8px}
 .eq{color:#fff;border-radius:14px;padding:5px 12px 6px;min-width:112px;box-shadow:0 3px 12px rgba(10,35,30,.35);border:3px solid transparent;display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center;line-height:1.15}.eq.a{background:var(--a)}.eq.b{background:var(--b)}.eq.tour{border-color:var(--soleil)}
 .eq span{font-weight:600}.eq b{font-size:36px;line-height:1;font-weight:800;grid-row:1/3;grid-column:2;font-variant-numeric:tabular-nums}.eq small{font-size:14px}.eq i{display:inline-flex;gap:3px;margin-left:5px;vertical-align:1px}.eq i u{width:8px;height:8px;border-radius:50%;background:var(--soleil)}
-#pause{margin-left:auto;background:var(--papier);width:48px;padding:0;display:grid;place-items:center;border:0;box-shadow:0 3px 12px rgba(10,35,30,.35)}#pause svg{width:20px;height:20px}
+#pause{margin-left:auto;background:var(--papier);width:48px;padding:0;display:grid;place-items:center;border:0;box-shadow:0 3px 12px rgba(10,35,30,.35)}#pause svg{width:20px;height:20px}#micro{margin-left:auto;background:var(--papier);width:48px;padding:0;display:grid;place-items:center;border:0;box-shadow:0 3px 12px rgba(10,35,30,.35)}#micro svg{width:22px;height:22px}#micro+#pause{margin-left:auto}#micro:not([hidden])+#pause{margin-left:0}#micro[aria-pressed=true],#b-micro[aria-pressed=true]{background:var(--encre);color:#fff}#micro[aria-pressed=true] .barre{display:none}#b-micro{width:100%;margin-top:12px}
 #carte{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(74px + env(safe-area-inset-top));width:118px;height:118px;border-radius:14px;box-shadow:0 3px 12px rgba(10,35,30,.35);cursor:pointer}
 #basj{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));display:grid;justify-items:center;gap:10px}
 #conseil{background:var(--papier);border-radius:12px;padding:8px 14px;text-align:center;box-shadow:0 3px 12px rgba(10,35,30,.35);max-width:440px}
@@ -137,10 +139,12 @@ fieldset button[aria-pressed=true]{background:var(--encre);color:#fff;font-weigh
 <template id="corps-palet"><canvas id="vue" aria-label="Planche de palet breton sur un quai, en 3D"></canvas>
 <main id="menu">
   <header id="tete"><button id="arriere" type="button" aria-label="Retour">←</button><h1 id="titre">Palet breton</h1><p id="sous"></p></header>
-  <section data-v="accueil"><button id="v-solo" class="fort" type="button">Affronter un habitué</button><button id="v-duo" type="button">À deux, chacun son tour</button><button id="v-essai" type="button">M’entraîner au lancer</button></section>
+  <section data-v="accueil"><button id="v-solo" class="fort" type="button">Affronter un habitué</button><button id="v-ligne" type="button">À deux en ligne</button><button id="v-duo" type="button">À deux ici, chacun son tour</button><button id="v-essai" type="button">M’entraîner au lancer</button></section>
   <section data-v="solo"><div id="gens" role="group" aria-label="Adversaire"></div></section>
+  <section data-v="ligne"><div id="identite"></div><p id="etatnet" role="status"></p><div id="moncode"><p>Donne ce code à ton ami</p><b id="lecode"></b><button id="copier" type="button">Copier le lien</button></div><button id="creer" class="fort" type="button">Créer une partie</button><form id="rejoindre"><input id="code" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="000000" aria-label="Code de la partie, six chiffres" autocomplete="off" spellcheck="false"><button type="submit">Rejoindre</button></form></section>
   <section data-v="pause" id="fin"><div id="bilan"><div><span id="n-a"></span><b id="b-a">0</b></div><div><span id="n-b"></span><b id="b-b">0</b></div></div><dl id="stats"></dl></section>
-  <section data-v="solo duo essai" id="o-partie"></section>
+  <button id="b-micro" type="button" hidden>Micro coupé, ouvrir</button>
+  <section data-v="solo duo ligne essai" id="o-partie"></section>
   <section data-v="reglages" id="options"></section>
   <section data-v="regles"><p>Le <b>maître</b>, le petit palet de laiton, part en premier. Il doit rester sur la planche, avec trois essais au plus.</p><p>Chacun cherche ensuite à s’en approcher. Celui qui <b>n’a pas le point</b> rejoue, jusqu’à ce qu’il le prenne ou qu’il n’ait plus de palets.</p><p>Un palet qui touche le sol est perdu. Si le maître quitte la planche, la mène est annulée.</p><p>À la fin de la mène, chaque palet <b>plus proche que le meilleur palet adverse</b> vaut un point. Le premier à 12 gagne la partie.</p></section>
   <div class="go"><button id="ar" class="fort" type="button" hidden>Jouer en AR</button><button id="essai" class="fort" type="button">Jouer</button></div>
@@ -148,7 +152,7 @@ fieldset button[aria-pressed=true]{background:var(--encre);color:#fff;font-weigh
   <footer id="pied"><button id="regler" class="lien" type="button">Réglages</button><button id="regles" class="lien" type="button">Les règles</button><button id="changer" class="lien" type="button" hidden>Changer de jeu</button><button id="retour" class="lien" type="button">Quitter la partie</button></footer>
 </main>
 <div id="jeu">
-  <div id="haut"><div class="eq a"><span id="e-a">Toi</span><b id="s-a">0</b><i id="p-a"></i></div><div class="eq b"><span id="e-b"></span><b id="s-b">0</b><i id="p-b"></i></div><button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 18 18" fill="currentColor"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div>
+  <div id="haut"><div class="eq a"><span id="e-a">Toi</span><b id="s-a">0</b><i id="p-a"></i></div><div class="eq b"><span id="e-b"></span><b id="s-b">0</b><i id="p-b"></i></div><button id="micro" type="button" aria-pressed="false" aria-label="Ouvrir le micro" hidden><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6.4" y="1.4" width="5.2" height="9" rx="2.6"/><path d="M3.4 8.6a5.6 5.6 0 0 0 11.2 0M9 14.2v2.4"/><path class="barre" d="M2.5 2.5l13 13"/></svg></button><button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 18 18" fill="currentColor"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div>
   <canvas id="carte" width="236" height="236" aria-label="La planche vue de dessus"></canvas>
   <div id="basj"><p id="conseil" role="status" hidden></p><div id="coup" role="group" aria-label="Type de lancer"><button id="c-lob" type="button">Pointer<small>en cloche</small></button><button id="c-tir" type="button">Tirer<small>tendu, pour chasser</small></button></div></div>
 </div>
@@ -161,8 +165,9 @@ fieldset button[aria-pressed=true]{background:var(--encre);color:#fff;font-weigh
   <header id="tete"><canvas id="ecorce" width="928" height="88" aria-hidden="true"></canvas><button id="arriere" type="button" aria-label="Retour">←</button><h1 id="titre">Quilles finlandaises</h1><p id="sous"></p></header>
   <section data-v="accueil"><button id="v-solo" class="fort" type="button">Affronter un habitué</button><button id="v-ligne" type="button">À deux en ligne</button><button id="v-essai" type="button">Seul, le moins de lancers possible</button></section>
   <section data-v="solo"><div id="gens" role="group" aria-label="Adversaire"></div></section>
-  <section data-v="ligne"><p id="etatnet" role="status"></p><div id="moncode"><p>Donne ce code à ton ami</p><b id="lecode"></b><button id="copier" type="button">Copier le lien</button></div><button id="creer" class="fort" type="button">Créer une partie</button><form id="rejoindre"><input id="code" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="000000" aria-label="Code de la partie, six chiffres" autocomplete="off" spellcheck="false"><button type="submit">Rejoindre</button></form></section>
+  <section data-v="ligne"><div id="identite"></div><p id="etatnet" role="status"></p><div id="moncode"><p>Donne ce code à ton ami</p><b id="lecode"></b><button id="copier" type="button">Copier le lien</button></div><button id="creer" class="fort" type="button">Créer une partie</button><form id="rejoindre"><input id="code" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="000000" aria-label="Code de la partie, six chiffres" autocomplete="off" spellcheck="false"><button type="submit">Rejoindre</button></form></section>
   <section data-v="pause" id="fin"><div id="bilan"><div><span id="n-a"></span><b id="b-a">0</b></div><div><span id="n-b"></span><b id="b-b">0</b></div></div><dl id="stats"></dl></section>
+  <button id="b-micro" type="button" hidden>Micro coupé, ouvrir</button>
   <section data-v="solo ligne essai" id="o-partie"></section>
   <section data-v="reglages" id="options"></section>
   <section data-v="regles"><p>Le but est d’arriver à <b>50 points pile</b>.</p><p>Une seule quille tombée rapporte <b>son numéro</b>. Plusieurs quilles rapportent <b>le nombre de quilles</b> tombées.</p><p>Une quille appuyée sur une autre ou sur le bâton ne compte pas. Après chaque lancer, les quilles se redressent là où elles sont tombées, et le jeu s’étale.</p><p>Au-delà de 50, on redescend à 25. Trois lancers de suite sans rien toucher, et c’est perdu.</p></section>
@@ -171,7 +176,7 @@ fieldset button[aria-pressed=true]{background:var(--encre);color:#fff;font-weigh
   <footer id="pied"><button id="regler" class="lien" type="button">Réglages</button><button id="regles" class="lien" type="button">Les règles</button><button id="changer" class="lien" type="button" hidden>Changer de jeu</button><button id="retour" class="lien" type="button">Quitter la partie</button></footer>
 </main>
 <div id="jeu">
-  <div id="haut"><div class="eq a"><span id="e-a">Toi</span><b id="s-a">0</b><small><span id="m-a"></span><i id="p-a"></i></small></div><div class="eq b"><span id="e-b"></span><b id="s-b">0</b><small><span id="m-b"></span><i id="p-b"></i></small></div><button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 18 18" fill="currentColor"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div>
+  <div id="haut"><div class="eq a"><span id="e-a">Toi</span><b id="s-a">0</b><small><span id="m-a"></span><i id="p-a"></i></small></div><div class="eq b"><span id="e-b"></span><b id="s-b">0</b><small><span id="m-b"></span><i id="p-b"></i></small></div><button id="micro" type="button" aria-pressed="false" aria-label="Ouvrir le micro" hidden><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="6.4" y="1.4" width="5.2" height="9" rx="2.6"/><path d="M3.4 8.6a5.6 5.6 0 0 0 11.2 0M9 14.2v2.4"/><path class="barre" d="M2.5 2.5l13 13"/></svg></button><button id="pause" type="button" aria-label="Pause"><svg viewBox="0 0 18 18" fill="currentColor"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div>
   <canvas id="carte" width="236" height="236" aria-label="Les quilles vues de dessus, touche une quille pour la viser"></canvas>
   <div id="basj"><p id="conseil" role="status" hidden></p><div id="coup" role="group" aria-label="Type de lancer"><button id="c-plat" type="button">À plat<small>en faucher plusieurs</small></button><button id="c-pointe" type="button">En pointe<small>en viser une seule</small></button></div></div>
 </div>
@@ -826,6 +831,197 @@ class Son {
 }
 
 /* ============================================================
+   L'IDENTITÉ : un prénom, une couleur, un couvre-chef.
+   Gardés dans le navigateur, communs à tous les jeux du site.
+   Fichier identique dans chaque jeu.
+   ============================================================ */
+const Id = (() => {
+  const CLE = 'ludaro-moi', COUL = [['rouge', '#b3262e'], ['orange', '#d2691e'], ['jaune', '#e0ab2e'], ['vert', '#2f7d4f'], ['bleu', '#1f57b8'], ['violet', '#6d3a8f']], CHEFS = [['beret', 'Béret'], ['casquette', 'Casquette'], ['bonnet', 'Bonnet'], ['melon', 'Melon']];
+  // tout ce qui vient de l'autre appareil est ramené à des valeurs connues
+  const propre = m => ({ nom: String((m && m.nom) || '').normalize('NFC').replace(/[^\p{L}\p{N} '’.-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 12), c: Math.min(COUL.length - 1, Math.max(0, m && m.c | 0)), h: CHEFS.some(q => q[0] === (m && m.h)) ? m.h : 'beret' });
+  let s = null; try { s = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) { }
+  const moi = propre(s || { c: Math.floor(Math.random() * COUL.length), h: CHEFS[Math.floor(Math.random() * CHEFS.length)][0] });
+  const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(moi)); } catch (e) { } }; if (!s) garder();
+  const hex = q => COUL[(q || moi).c][1], accord = q => CHEFS.find(x => x[0] === q.h)[1].toLowerCase() + ' ' + (q.h === 'casquette' ? { vert: 'verte', bleu: 'bleue', violet: 'violette' }[COUL[q.c][0]] || COUL[q.c][0] : COUL[q.c][0]);
+
+  /* le petit formulaire, posé dans la page de chaque jeu ; change() est appelé à chaque retouche */
+  function champs(boite, change) {
+    if (!boite) return; if (!champs.css) { champs.css = document.head.appendChild(document.createElement('style')); champs.css.textContent = '.identite summary{cursor:pointer;padding:6px 0;min-height:32px;text-decoration:underline;text-underline-offset:4px}.identite div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.identite input{width:100%;-webkit-user-select:text;user-select:text;letter-spacing:0!important;text-transform:none!important;font-size:18px!important;font-weight:400!important}.identite .c button{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}.identite .c button[aria-pressed=true]{outline:3px solid currentColor;outline-offset:2px}.identite .h button{flex:1 1 40%;min-height:44px}.identite .h button[aria-pressed=true]{box-shadow:inset 0 0 0 3px currentColor;font-weight:600}'; }
+    const el = (t, o) => Object.assign(document.createElement(t), o), d = el('details', { className: 'identite', open: !moi.nom }), r = el('summary'), n = el('input', { type: 'text', maxLength: 12, placeholder: 'Ton prénom', value: moi.nom, autocomplete: 'off', spellcheck: false }), c = el('div', { className: 'c' }), h = el('div', { className: 'h' }); n.setAttribute('aria-label', 'Ton prénom'); c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Ta couleur'); h.setAttribute('role', 'group'); h.setAttribute('aria-label', 'Ton couvre-chef');
+    const voir = () => { r.textContent = `${moi.nom || 'Toi'}, ${accord(moi)}`; for (const [i, b] of [...c.children].entries()) b.setAttribute('aria-pressed', i === moi.c); for (const [i, b] of [...h.children].entries()) b.setAttribute('aria-pressed', CHEFS[i][0] === moi.h); }, maj = () => { garder(); voir(); change && change(); };
+    COUL.forEach(([l, x], i) => { const b = el('button', { type: 'button' }); b.style.background = x; b.setAttribute('aria-label', l); b.onclick = () => { moi.c = i; maj(); }; c.append(b); }); CHEFS.forEach(([k, l]) => { const b = el('button', { type: 'button', textContent: l }); b.onclick = () => { moi.h = k; maj(); }; h.append(b); });
+    n.oninput = () => { moi.nom = propre({ nom: n.value }).nom; maj(); }; n.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); n.blur(); d.open = false; } }; const l = el('div'); l.append(n); d.append(r, l, c, h); boite.replaceChildren(d); voir();
+  }
+
+  /* les couvre-chefs, taillés pour un crâne de 16 cm centré en (0, -0.015, 0.07), visage vers -z */
+  function chapeaux(scene, parent, mk) {
+    const B = BABYLON, M = B.MeshBuilder, n = new B.TransformNode('couvre-chef', scene), tissu = mk('tissu du chapeau', '#b3262e', 0.85), noir = mk('ruban', '#15191d', 0.6), clair = mk('pompon', '#f2ead8', 0.95), G = {}; n.parent = parent;
+    const pose = (g, m, mt, x, y, z) => { m.material = mt; m.parent = g; m.position.set(x, y, z); m.isPickable = false; return m; }, groupe = k => { const g = G[k] = new B.TransformNode(k, scene); g.parent = n; return g; }, calotte = (g, l, h, p, y, mt = tissu) => pose(g, M.CreateSphere('calotte', { diameterX: l, diameterY: h, diameterZ: p, segments: 18, slice: 0.5 }, scene), mt, 0, y, 0.072);
+    { const g = groupe('beret'); pose(g, M.CreateSphere('beret', { diameterX: 0.215, diameterY: 0.115, diameterZ: 0.245, segments: 18 }, scene), tissu, 0.010, 0.084, 0.078).rotation.z = -0.14; pose(g, M.CreateCylinder('queue', { height: 0.024, diameter: 0.008 }, scene), tissu, 0.018, 0.147, 0.078); }
+    { const g = groupe('casquette'); calotte(g, 0.182, 0.215, 0.218, 0.030); const v = pose(g, M.CreateCylinder('visière de casquette', { height: 0.009, diameter: 0.172, tessellation: 32 }, scene), noir, 0, 0.049, -0.022); v.rotation.x = 0.10; pose(g, M.CreateSphere('bouton', { diameter: 0.014, segments: 8 }, scene), noir, 0, 0.138, 0.072); }
+    { const g = groupe('bonnet'); calotte(g, 0.184, 0.235, 0.222, 0.030); const t = pose(g, M.CreateTorus('revers', { diameter: 0.178, thickness: 0.038, tessellation: 28 }, scene), tissu, 0, 0.040, 0.072); t.scaling.set(1, 1.15, 1.18); pose(g, M.CreateSphere('pompon', { diameter: 0.062, segments: 10 }, scene), clair, 0, 0.166, 0.072); }
+    { const g = groupe('melon'); calotte(g, 0.186, 0.265, 0.224, 0.036); const b = pose(g, M.CreateTorus('bord', { diameter: 0.232, thickness: 0.026, tessellation: 32 }, scene), tissu, 0, 0.044, 0.072); b.scaling.set(1, 0.55, 1.14); const r = pose(g, M.CreateCylinder('ruban', { height: 0.026, diameterBottom: 0.188, diameterTop: 0.184, tessellation: 28 }, scene), noir, 0, 0.060, 0.072); r.scaling.z = 1.2; }
+    return { n, tissu, G, mettre(q) { for (const k in G) G[k].setEnabled(k === q.h); tissu.albedoColor = B.Color3.FromHexString(hex(q)).toLinearSpace(); } };
+  }
+
+  /* la plaque au-dessus de la tête : le prénom, dans sa couleur ; elle se tourne vers toi */
+  function plaque(scene, parent, police = 'system-ui, sans-serif', k = 1) {
+    const B = BABYLON, W = 0.30 * k, H = 0.075 * k, t = new B.DynamicTexture('prénom', { width: 512, height: 128 }, scene, true), m = B.MeshBuilder.CreatePlane('prénom', { width: W, height: H, sideOrientation: B.Mesh.DOUBLESIDE }, scene), a = new B.StandardMaterial('prénom', scene), inv = new B.Matrix(), c = new B.Vector3(); t.hasAlpha = true;
+    a.disableLighting = true; a.emissiveTexture = t; a.opacityTexture = t; a.diffuseColor = a.specularColor = a.emissiveColor = B.Color3.Black(); a.backFaceCulling = false; a.fogEnabled = false; a.imageProcessingConfiguration = new B.ImageProcessingConfiguration(); const uv = m.getVerticesData('uv'), pos = m.getVerticesData('position'), nor = m.getVerticesData('normal'); for (let i = 0; i < uv.length / 2; i++) uv[i * 2] = nor[i * 3 + 2] > 0 ? pos[i * 3] / W + 0.5 : 0.5 - pos[i * 3] / W; m.setVerticesData('uv', uv); m.material = a; m.parent = parent; m.isPickable = false; m.setEnabled(false); let vu = '';
+    return { m, ecrire(q) { const cle = q ? q.nom + q.c : ''; if (cle === vu) return; vu = cle; m.nom = q && q.nom; const g = t.getContext(); g.clearRect(0, 0, 512, 128); if (m.nom) { g.font = `600 64px ${police}`; const l = Math.min(500, g.measureText(q.nom).width + 64), x = 256 - l / 2; g.fillStyle = hex(q); g.beginPath(); g.moveTo(x + 52, 12); g.arcTo(x + l, 12, x + l, 116, 52); g.arcTo(x + l, 116, x, 116, 52); g.arcTo(x, 116, x, 12, 52); g.arcTo(x, 12, x + l, 12, 52); g.fill(); g.fillStyle = q.c === 2 ? '#1c1408' : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q.nom, 256, 68, 440); } t.update(); },
+      placer(on, x, y, z) { on = !!(on && m.nom); m.setEnabled(on); if (!on) return; m.position.set(x, y, z); const cam = scene.activeCamera; if (m.parent) { m.parent.computeWorldMatrix(true).invertToRef(inv); B.Vector3.TransformCoordinatesToRef(cam.globalPosition, inv, c); } else c.copyFrom(cam.globalPosition); m.rotation.y = Math.atan2(c.x - x, c.z - z); } };
+  }
+
+  /* la voix rendue visible : v monte vite, retombe doucement */
+  const lueur = { v: 0, suivre(niveau, dt) { const b = Math.min(1, Math.sqrt(Math.max(0, niveau)) * 2.2); this.v += (b - this.v) * (1 - Math.exp(-dt * (b > this.v ? 28 : 7))); if (this.v < 0.004) this.v = 0; return this.v; }, teindre(m, q) { const c = BABYLON.Color3.FromHexString(hex(q)).toLinearSpace(), k = this.v * 3.2, w = this.v * 0.14; m.emissiveColor.set(c.r * k + w, c.g * k + w, c.b * k + w); } };
+  /* l'ami en casque : couvre-chef et prénom posés sur sa tête, visière qui s'éclaire quand il parle */
+  function habiller(scene, tete, mk, visiere, police) {
+    const ch = chapeaux(scene, tete, mk), pl = plaque(scene, tete.parent, police); let vu = '';
+    return { vivre(q, niveau, dt, plaqueVue = true) { const cle = q.nom + q.c + q.h; if (cle !== vu) { vu = cle; ch.mettre(q); pl.ecrire(q); } lueur.suivre(niveau, dt); lueur.teindre(visiere, q); const p = tete.position; pl.placer(plaqueVue, p.x, p.y + 0.27, p.z + 0.03); } };
+  }
+  return { moi, propre, hex, accord, champs, chapeaux, plaque, habiller, lueur, COUL, CHEFS, dire: () => ({ k: 'moi', nom: moi.nom, c: moi.c, h: moi.h }), inconnu: () => ({ nom: '', c: 4, h: 'beret' }) };
+})();
+
+/* La voix : micro coupé par défaut, liaison directe négociée par le canal du jeu. */
+class Voice {
+  constructor(net) { this.net = net; this.mic = false; this.foe = false; this.hear = true; this.stream = null; this.pc = null; this.audio = null; this.onChange = () => { }; }
+  async toggle() {
+    if (!this.net.on || this.asking) return; this.err = '';
+    if (!this.stream) {
+      this.asking = true;
+      try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+      catch (e) { this.err = 'Micro refusé. Autorise-le dans les réglages du navigateur.'; this.onChange(); return; } finally { this.asking = false; }
+      if (!this.net.on) return this.quit();
+      this.mic = true; this.attach();
+    } else this.mic = !this.mic;
+    for (const t of this.stream.getTracks()) t.enabled = this.mic;
+    this.net.tell({ k: 'mic', v: this.mic }); this.onChange();
+  }
+  // L'hôte propose toujours, l'invité répond : pas de négociation croisée. Ouvrir ou couper un micro ne renégocie rien.
+  attach() { if (this.pc) this.plug(); else if (this.net.host) this.offer(); else this.net.tell({ k: 'rtc', go: 1 }); }
+  plug() { const t = this.pc && this.pc.getTransceivers()[0], a = this.stream && this.stream.getAudioTracks()[0]; if (t && a && t.sender.track !== a) t.sender.replaceTrack(a).catch(() => { }); }
+  make(id) {
+    if (this.pc) this.pc.close(); const p = this.net.peer, pc = this.pc = new RTCPeerConnection((p && p.options && p.options.config) || {}); this.id = id; this.early = [];
+    pc.onicecandidate = e => { if (e.candidate && this.pc === pc) this.net.tell({ k: 'rtc', id, c: e.candidate.toJSON() }); };
+    pc.ontrack = e => { const a = this.audio || (this.audio = new Audio()); a.autoplay = true; a.srcObject = new MediaStream([e.track]); a.muted = !this.hear; a.play().catch(() => addEventListener('pointerdown', () => a.play().catch(() => { }), { once: true })); };
+    return pc;
+  }
+  async offer() {
+    const id = (this.last = (this.last || 0) + 1) + Date.now(), pc = this.make(id);
+    try { pc.addTransceiver('audio', { direction: 'sendrecv' }); this.plug(); await pc.setLocalDescription(await pc.createOffer()); if (this.pc === pc) this.net.tell({ k: 'rtc', id, d: { type: 'offer', sdp: pc.localDescription.sdp } }); } catch (e) { }
+  }
+  signal(m) {
+    if (m.k === 'mic') { this.foe = !!m.v; this.onChange(); return; }
+    this.queue = (this.queue || Promise.resolve()).then(() => this.apply(m)).catch(() => { }); // dans l'ordre
+  }
+  async apply(m) {
+    if (!this.net.on || this.net.cut) return; const d = m.d, ok = d && typeof d.sdp === 'string' && d.sdp.length < 60000;
+    if (m.go && this.net.host) { if (!this.pc) await this.offer(); return; }
+    if (ok && d.type === 'offer' && !this.net.host) {
+      const pc = this.make(m.id); await pc.setRemoteDescription({ type: 'offer', sdp: d.sdp }); const t = pc.getTransceivers()[0]; if (t) t.direction = 'sendrecv'; this.plug();
+      await pc.setLocalDescription(await pc.createAnswer()); this.net.tell({ k: 'rtc', id: m.id, d: { type: 'answer', sdp: pc.localDescription.sdp } });
+    } else if (ok && d.type === 'answer' && this.net.host && this.pc && m.id === this.id) { await this.pc.setRemoteDescription({ type: 'answer', sdp: d.sdp }); for (const c of this.early.splice(0)) await this.pc.addIceCandidate(c); }
+    else if (m.c && this.pc && m.id === this.id) { if (this.pc.remoteDescription) await this.pc.addIceCandidate(m.c); else this.early.push(m.c); }
+  }
+  // volume de la voix reçue, de 0 à 1 : lu dans les paquets, sans toucher au son
+  niveau() { if (!this.foe || !this.pc) return 0; try { const r = this.pc.getReceivers()[0], q = r && r.getSynchronizationSources ? r.getSynchronizationSources()[0] : null; return q && performance.timeOrigin + performance.now() - q.timestamp < 600 || q && performance.now() - q.timestamp < 600 ? q.audioLevel || 0 : 0; } catch (e) { return 0; } }
+  setHear(v) { this.hear = v; if (this.audio) this.audio.muted = !v; }
+  cut() { if (this.pc) this.pc.close(); this.pc = null; this.queue = null; if (this.audio) this.audio.srcObject = null; this.foe = false; }
+  back() { if (this.stream) { this.attach(); this.net.tell({ k: 'mic', v: this.mic }); } }
+  quit() { this.cut(); if (this.stream) for (const t of this.stream.getTracks()) t.stop(); this.stream = null; this.mic = false; this.err = ''; }
+}
+
+
+/* ============================================================
+   À DEUX EN LIGNE : liaison directe entre navigateurs (WebRTC).
+   PeerJS ne sert qu'à se trouver avec un code à six chiffres.
+   Deux canaux : un sûr pour ce qui compte, un rapide pour les gestes.
+   La voix et l'identité passent aussi par ici.
+   ============================================================ */
+const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', GARDE = 180000;
+
+/* Trop de codes faux : on attend 5 minutes, puis 10, 20… une heure au plus. Le compte est commun aux jeux du site. */
+const ESSAIS = {
+  MAX: 5, FENETRE: 6e5, PAUSE: 3e5, PLAFOND: 36e5, cle: 'ludaro-essais', mem: null,
+  lire() {
+    let e = this.mem; const now = Date.now(); try { e = JSON.parse(localStorage.getItem(this.cle) || 'null') || e; } catch (x) { } e = e || {};
+    const fin = Math.min(+e.fin || 0, now + this.PLAFOND);
+    return { t: (Array.isArray(e.t) ? e.t : []).filter(x => x <= now && now - x < this.FENETRE), fin, n: now - fin < 864e5 ? Math.min(+e.n || 0, 9) : 0 };
+  },
+  noter(e) { this.mem = e; try { localStorage.setItem(this.cle, JSON.stringify(e)); } catch (x) { } },
+  attente() { return Math.max(0, this.lire().fin - Date.now()); },
+  faux() { // rend le nombre d'essais qui restent
+    const e = this.lire(); e.t.push(Date.now()); const reste = this.MAX - e.t.length;
+    if (reste <= 0) { e.fin = Date.now() + Math.min(this.PLAFOND, this.PAUSE * 2 ** e.n); e.n++; e.t = []; }
+    this.noter(e); return Math.max(0, reste);
+  },
+  bon() { this.noter({ t: [], fin: 0, n: 0 }); },
+  mot() { const m = Math.ceil(this.attente() / 60000); return `Trop de codes faux. Réessaie dans ${m} minute${m > 1 ? 's' : ''}.`; }
+};
+const tirage = n => { const a = crypto.getRandomValues(new Uint32Array(n)); return Array.from(a); };
+
+class Net {
+  constructor(prefixe, cle) { // prefixe : le jeu ; cle : où garder la partie si la page se recharge
+    this.prefixe = prefixe; this.cle = cle; this.on = this.host = false; this.status = ''; this.code = ''; this.err = ''; this.jeton = ''; this.cut = 0; this.last = 0; this.lat = 0.03; this.autre = Id.inconnu(); this.geste = null; this.gesteT = 0; this.change = () => { }; this.dit = () => { }; this.sauve = () => null;
+    this.voix = new Voice(this); this.voix.onChange = () => this.change();
+  }
+  get nom() { return this.autre.nom || 'Ton ami'; }
+  presenter() { this.tell(Id.dire()); }
+  lib() { return window.Peer ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = PEER_LIB; s.integrity = 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu'; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => no(new Error('lib')); document.head.append(s); }); }
+  set(st) { this.status = st; this.change(); }
+  async open(id) {
+    await this.lib(); return new Promise((ok, no) => {
+      const p = new Peer(id, window.PEER_OPT || {}), t = setTimeout(() => { p.destroy(); no(new Error('delai')); }, 12000); this.peer = p;
+      p.on('open', () => { clearTimeout(t); ok(p); }); p.on('error', e => { clearTimeout(t); no(e); if (this.peer === p && this.fail) this.fail(e); });
+      p.on('disconnected', () => { if (this.peer === p && !p.destroyed) setTimeout(() => { try { if (p.disconnected && !p.destroyed) p.reconnect(); } catch (e) { } }, 800); });
+      p.on('connection', c => this.arrive(c));
+    });
+  }
+  async create() {
+    this.close(true); this.host = true; this.jeton = tirage(4).map(x => x.toString(36)).join(''); this.set('ouverture');
+    for (let k = 0; k < 4; k++) { const code = String(tirage(1)[0] % 1e6).padStart(6, '0'); try { await this.open(this.prefixe + code); this.code = code; this.set('attente'); return; } catch (e) { if (this.peer) this.peer.destroy(); if (e.type !== 'unavailable-id') return this.error(e); } } this.error(new Error('code'));
+  }
+  arrive(c) { const m = c.metadata || {}; if (!this.host) return c.close(); if (!(m.j && m.j === this.jeton) && (this.on || this.conn)) { c.on('open', () => { c.send({ k: 'complet' }); setTimeout(() => c.close(), 400); }); return; } this.link(c); }
+  async join(code) {
+    if (ESSAIS.attente()) return this.error(new Error('pause'));
+    this.close(true); this.host = false; this.code = code; this.jeton = ''; this.set('recherche');
+    try { const p = await this.open(undefined); this.fail = e => { if (!this.on) this.error(e); }; this.link(p.connect(this.prefixe + code, { reliable: true, serialization: 'json', metadata: { v: VERSION } })); this.timer = setTimeout(() => { if (!this.on) this.error(new Error('direct')); }, 15000); } catch (e) { this.error(e); }
+  }
+  error(e) {
+    const m = { complet: 'Cette partie est déjà complète.', direct: 'La liaison directe n’aboutit pas. Essayez sur le même Wi-Fi.', version: 'Vos deux pages n’ont pas la même version du jeu. Rechargez-les toutes les deux, puis recommencez.' }[e && e.message];
+    const reste = e && e.type === 'peer-unavailable' ? ESSAIS.faux() : -1;
+    this.close(true); this.err = e && e.message === 'pause' || reste === 0 ? ESSAIS.mot() : reste > 0 ? `Aucune partie avec ce code. Vérifie les chiffres, et que ton ami a bien sa page ouverte.${reste < 3 ? ` Encore ${reste} essai${reste > 1 ? 's' : ''}.` : ''}` : m || 'Service de mise en relation injoignable. Réessaie dans un instant.'; this.set('erreur');
+  }
+  link(c) {
+    const av = this.conn; this.conn = c; if (av && av !== c) try { av.close(); } catch (e) { } const mien = () => this.conn === c;
+    c.on('open', () => { if (!mien()) return; this.rapide(c, mien); if (!this.host) return; if (+(c.metadata || {}).v !== VERSION) { c.send({ k: 'version' }); setTimeout(() => c.close(), 500); this.conn = null; this.err = 'Ton ami a une autre version du jeu. Rechargez vos deux pages.'; return this.change(); } c.send({ k: 'bonjour', v: VERSION, j: this.jeton }); this.pret(); });
+    c.on('data', m => { if (!mien() || !m || typeof m !== 'object') return; this.last = performance.now(); if (m.k === 'bonjour' && !this.host) { if (+m.v !== VERSION) return this.error(new Error('version')); ESSAIS.bon(); this.jeton = String(m.j || ''); this.pret(); } else if (m.k === 'version' || m.k === 'complet') this.error(new Error(m.k)); else if (m.k === 'adieu') this.fini(); else if (m.k === 'vie') { if (Number.isFinite(m.t)) this.tell({ k: 'echo', t: m.t }); } else if (m.k === 'echo') { const l = (performance.now() - m.t) / 2000; if (l >= 0 && l < 2) this.lat += (l - this.lat) * (l < this.lat ? 0.6 : 0.2); } else if (m.k === 'mic' || m.k === 'rtc') this.voix.signal(m); else if (m.k === 'moi') { this.autre = Id.propre(m); this.dit({ k: '_identite' }); this.change(); } else if (this.on) this.dit(m); });
+    c.on('close', () => { if (mien()) this.on ? this.drop() : (this.conn = null); }); c.on('error', () => { if (mien() && this.on) this.drop(); });
+  }
+  pret() { const encore = this.on; clearTimeout(this.timer); this.fail = null; this.cut = 0; this.err = ''; this.on = true; this.last = this.tick = performance.now(); clearInterval(this.beat); this.beat = setInterval(() => this.pulse(), 1000); this.seq = 0; this.rseq = -1; this.geste = null; this.set('connecte'); this.presenter(); if (encore) this.voix.back(); this.tell({ k: 'vie', t: this.last }); this.dit({ k: encore ? '_retour' : '_connecte' }); }
+  /* coupures : la partie est gardée trois minutes */
+  pulse() { const now = performance.now(), dormi = now - this.tick > 3500; this.tick = now; if (this.cut) return this.retry(now); if (dormi) this.last = Math.max(this.last, now - 3000); this.tell({ k: 'vie', t: now }); this.garder(); if (now - this.last > 6000) this.drop(); }
+  drop() { if (!this.on || this.cut) return; const c = this.conn; this.conn = null; if (c) try { c.close(); } catch (e) { } this.cut = this.tick = performance.now(); this.next = 0; this.fail = null; this.f = null; this.geste = null; this.voix.cut(); this.dit({ k: '_coupe' }); this.change(); }
+  async retry(now) {
+    if (now - this.cut > GARDE) return this.fini(); if (now < this.next || this.busy) return; this.next = now + 4500; this.busy = true;
+    try { let p = this.peer; if (!p || p.destroyed) p = await this.open(this.host ? this.prefixe + this.code : undefined); if (this.cut && !this.host) this.link(p.connect(this.prefixe + this.code, { reliable: true, serialization: 'json', metadata: { v: VERSION, j: this.jeton } })); } catch (e) { if (this.peer) this.peer.destroy(); } finally { this.busy = false; }
+  }
+  garder() { try { sessionStorage.setItem(this.cle, JSON.stringify({ v: VERSION, code: this.code, host: this.host, j: this.jeton, t: Date.now(), p: this.sauve() })); } catch (e) { } }
+  oublier() { try { sessionStorage.removeItem(this.cle); } catch (e) { } }
+  restore() { // page rechargée en pleine partie : rend ce qui était gardé, ou rien
+    let r; try { r = JSON.parse(sessionStorage.getItem(this.cle) || 'null'); } catch (e) { } this.oublier(); if (!r || r.v !== VERSION || !/^\d{6}$/.test(r.code) || !(Date.now() - r.t < GARDE)) return null;
+    this.host = !!r.host; this.code = r.code; this.jeton = String(r.j); this.on = true; this.status = 'connecte'; this.cut = this.tick = performance.now(); this.next = this.cut + 600; this.beat = setInterval(() => this.pulse(), 1000); return r;
+  }
+  fini(dire) { if (!this.on) return; if (dire) this.tell({ k: 'adieu' }); this.close(true); this.set('parti'); this.dit({ k: '_parti' }); }
+  close(muet) { clearInterval(this.beat); this.voix.quit(); this.f = null; this.geste = null; this.autre = Id.inconnu(); clearTimeout(this.timer); this.on = false; this.cut = 0; this.fail = null; this.err = ''; this.oublier(); const c = this.conn, p = this.peer; this.conn = this.peer = null; setTimeout(() => { if (c) try { c.close(); } catch (e) { } if (p) p.destroy(); }, 250); this.code = ''; if (!muet) this.set(''); }
+  tell(m) { if (this.on && this.conn && this.conn.open) this.conn.send(m); }
+  /* gestes : seule la dernière position compte, un paquet perdu n'est pas renvoyé */
+  rapide(c, mien) { const f = this.f = c.peerConnection.createDataChannel('direct', { negotiated: true, id: 77, ordered: false, maxRetransmits: 0 }); f.binaryType = 'arraybuffer'; f.onmessage = e => { if (!mien() || !(e.data instanceof ArrayBuffer) || e.data.byteLength < 8 || e.data.byteLength > 400 || e.data.byteLength % 4) return; const p = new Float32Array(e.data); if (!p.every(Number.isFinite) || p[0] <= this.rseq) return; this.rseq = p[0]; this.geste = p; this.gesteT = this.last = performance.now(); }; }
+  montrer(L) { const f = this.f; if (!this.on || !f || f.readyState !== 'open' || f.bufferedAmount > 20000) return; const p = new Float32Array(L.length + 1); p[0] = ++this.seq; p.set(L, 1); try { f.send(p.buffer); } catch (e) { } }
+  get frais() { return !!(this.on && !this.cut && this.geste && performance.now() - this.gesteT < 1500); }
+}
+
+/* ============================================================
    JEU : réglages, déroulé d'une partie, adversaires, lancer à la
    manette en AR, lancer au doigt ou à la souris sans casque.
    ============================================================ */
@@ -841,20 +1037,23 @@ const OPTIONS = [
   { k: 'gfx', label: 'Affichage', v: [['auto', 'Auto'], ['fluide', 'Fluide'], ['beau', 'Beau']] },
   { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
 ];
-const VERSION = +'202612260656' || 1, cfg = { level: 1, dist: 4, but: 12, nb: 4, aide: 2, geste: 'fronde', force: 1.3, lieu: 'mur', mur: 1.8, gfx: 'auto', sound: true };
+const VERSION = +'202612261113' || 1, cfg = { level: 1, dist: 4, but: 12, nb: 4, aide: 2, geste: 'fronde', force: 1.3, lieu: 'mur', mur: 1.8, gfx: 'auto', sound: true };
 const garde = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, relis = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 { const s = relis('palet-ar') || {}; for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; if (s.mur > 0.8 && s.mur < 7) cfg.mur = s.mur; }
 
+const regle = k => mode === 'ligne' && P.regles ? P.regles[k] : cfg[k];
 const $ = id => document.getElementById(id), V3 = BABYLON.Vector3, Q4 = BABYLON.Quaternion, CALME = matchMedia('(prefers-reduced-motion:reduce)');
 const canvas = $('vue'), DPR = window.devicePixelRatio || 1, BASE = 1 / Math.min(matchMedia('(pointer:coarse)').matches ? 1.7 : 2, DPR);
 const engine = new BABYLON.Engine(canvas, true, { alpha: true, stencil: false, audioEngine: false, xrCompatible: true }); engine.setHardwareScalingLevel(BASE);
 const scene = new BABYLON.Scene(engine); scene.useRightHandedSystem = true; scene.clearColor = new BABYLON.Color4(0.62, 0.78, 0.87, 1); scene.skipPointerMovePicking = true; scene.skipFrustumClipping = false;
 const cam = new BABYLON.TargetCamera('cam', new V3(1, 1.2, -2.5), scene); cam.minZ = 0.05; cam.maxZ = 900; cam.fov = 0.8;
-const D = batir(scene), snd = new Son();
+let mode = 'solo'; const P = { s: [0, 0], n: [4, 4], tour: 0, ouvre: 0, phase: 'idle', essais: 0, mene: 0, d: null, t: 0, dq: [[], []], m: null, gagnant: -1, best: 9, carreaux: 0, moy: [], nl: 0, regles: null, photo: null, envois: [] };
+const D = batir(scene), snd = new Son(), net = new Net('ludaro-palet-v1-', 'palet-table');
 const equipe = ['soizic', 'yann', 'gwenola', 'fanch', 'rozenn', 'milo'].map(q => { const p = personne(scene, q, D.mP, D.piste); p.o = D.plat('og', D.mOmbre, 1, 1); p.o.visibility = 0.75; p.o.setEnabled(true); for (const m of p.n.getChildMeshes()) { D.portent.push(m); m.receiveShadows = false; } return p; });
 
-let state = 'accueil', mode = 'solo', xrOn = false, xr = null, vue = 'accueil', avant = 'accueil', arOk = false, ardoiseSale = true, msg = null;
-const monde = new Monde(cfg.dist), P = { s: [0, 0], n: [4, 4], tour: 0, ouvre: 0, phase: 'idle', essais: 0, mene: 0, d: null, t: 0, dq: [[], []], m: null, gagnant: -1, best: 9, carreaux: 0, moy: [] };
+let state = 'accueil', xrOn = false, xr = null, vue = 'accueil', avant = 'accueil', arOk = false, ardoiseSale = true, msg = null;
+const monde = new Monde(cfg.dist);
+const ami = () => mode === 'ligne', amiNom = () => net.autre.nom || 'ton ami', rival = () => mode === 'solo' ? equipe[cfg.level] : ami() ? equipe[net.host ? 2 : 1] : null;
 
 /* ---------- les palets : corps physique, objet et ombre ---------- */
 const pieces = [];
@@ -871,10 +1070,10 @@ function ranger(d) { // un palet qui attend est empilé sur la barrique
 }
 let anneaux = false;
 function montrer() {
-  const n = mode === 'essai' ? [cfg.nb, 0] : [cfg.nb, cfg.nb]; for (const d of pieces) {
+  const n = mode === 'essai' ? [regle('nb'), 0] : [regle('nb'), regle('nb')]; for (const d of pieces) {
     const i = d.e < 0 ? 0 : P.dq[d.e].indexOf(d), vis = d.e < 0 || i < n[d.e]; d.o.setEnabled(vis); if (!vis) { d.s.setEnabled(false); d.an.setEnabled(false); continue; }
     if (d.tenu) { d.s.setEnabled(false); d.an.setEnabled(false); continue; } if (!d.actif) { ranger(d); d.s.setEnabled(false); d.an.setEnabled(false); continue; }
-    d.o.position.set(d.x, d.y, d.z); d.o.rotationQuaternion.set(d.q[0], d.q[1], d.q[2], d.q[3]);
+    { const k = P.decal && d === P.d && P.phase === 'vol' ? 1 - lisse(0, 0.38, P.t) : 0; d.o.position.set(d.x + (k ? P.decal[0] * k : 0), d.y + (k ? P.decal[1] * k : 0), d.z + (k ? P.decal[2] * k : 0)); } d.o.rotationQuaternion.set(d.q[0], d.q[1], d.q[2], d.q[3]);
     // l'ombre s'écarte et s'adoucit avec la hauteur : c'est elle qui dit où le palet va tomber
     const sur = Math.abs(d.x) < 0.36 && Math.abs(d.z - cz()) < 0.36, y = sur ? PLANCHE.haut : 0, h = Math.max(0, d.y - d.H - y), k = h / -SOLEIL[1], sx = d.x + SOLEIL[0] * k * 0.35, sz = d.z + SOLEIL[2] * k * 0.35, e = d.R * (2.55 + Math.min(4.5, h * 3.6)); d.s.setEnabled(true); d.s.position.set(sx, y + 0.0009, sz); d.s.scaling.set(e, 1, e * (0.4 + 0.6 * Math.max(Math.abs(d.ny), Math.min(1, h * 3))));
     const a = anneaux && anneaux.has(d); d.an.setEnabled(!!a); if (a) { const p = d.R * 2 * (1.38 + Math.sin(performance.now() / 170) * 0.05); d.an.position.set(d.x, d.y + d.H + 0.0012, d.z); d.an.scaling.set(p, 1, p); }
@@ -883,22 +1082,22 @@ function montrer() {
 
 /* ---------- réglages, messages ---------- */
 function apply() { snd.on = cfg.sound; snd.ambiance(cfg.sound ? snd.fond : 0); garde('palet-ar', cfg); placerDecor(); }
-function setOpt(k, v) { cfg[k] = v; if (k === 'dist' && P.phase !== 'idle' && state !== 'accueil') nouvelle(); apply(); if (k === 'gfx') startQuality(); if (k === 'level') placerGens(); drawDom(); if (panel.kind) dessiner(); ardoiseSale = true; }
+function setOpt(k, v) { cfg[k] = v; if (k === 'dist' && P.phase !== 'idle' && state !== 'accueil' && !ami()) nouvelle(); apply(); if (k === 'gfx') startQuality(); if (k === 'level') placerGens(); drawDom(); if (panel.kind) dessiner(); ardoiseSale = true; }
 function placerDecor() {
-  monde.dist = cfg.dist; D.planche.position.z = cz(); const ar = xrOn, mur = ar && cfg.lieu === 'mur'; D.monde.setEnabled(!ar || mur); D.seuil.setEnabled(mur); D.seuil.position.z = -cfg.mur; let p = null;
+  monde.dist = regle('dist'); D.planche.position.z = cz(); const ar = xrOn, mur = ar && cfg.lieu === 'mur'; D.monde.setEnabled(!ar || mur); D.seuil.setEnabled(mur); D.seuil.position.z = -cfg.mur; let p = null;
   if (mur) { D.root.computeWorldMatrix(true); const M = D.root.getWorldMatrix(), n = V3.TransformNormal(new V3(0, 0, 1), M), o = V3.TransformCoordinates(new V3(0, 0, -cfg.mur - 0.012), M); p = new BABYLON.Plane(n.x, n.y, n.z, -V3.Dot(n, o)); }
   for (const m of D.coupes) m.clipPlane = p; placerGens();
 }
 const PLACES = [[-1.75, -1.15, 0.75], [1.62, -0.75, -0.75], [2.05, -1.35, -0.8], [-2.05, -1.95, 0.6], [1.35, -1.75, -0.6], [-1.35, -2.05, 0.5]], PLACES_TEL = [[-0.62, -1.05], [0.66, -1.10], [-0.98, -2.00], [1.02, -2.05], [-0.26, -2.45], [0.34, -2.60]], PLACES_AR = [[-2.55, -1.5, 0.75], [1.62, -0.75, -0.75], [2.05, -1.35, -0.8], [2.6, -2.1, -0.6], [1.35, -1.75, -0.6], [0.5, -3.2, -0.5]]; // autour de la planche ; en AR, la gauche est à l'ardoise
 const tel = () => !xrOn && portrait() && state !== 'accueil';
 function placerGens() {
-  let i = 0; for (const [k, p] of equipe.entries()) { const joue = k === cfg.level && mode === 'solo' && state !== 'accueil', loin = xrOn && cfg.lieu === 'piece'; p.joue = joue; const on = joue || !loin; p.n.setEnabled(on); p.o.setEnabled(on); if (joue) { p.x = -0.92; p.z = 0.16; p.a = -0.10; } else { const [x, z, a] = (xrOn ? PLACES_AR : tel() ? PLACES_TEL : PLACES)[i++]; p.x = x; p.z = cz() + z; p.a = -a + (a > 0 ? -1.2 : 1.2) + (z < -1.2 ? (a > 0 ? -0.9 : 0.9) : 0); if (a === undefined) p.a = Math.atan2(x, cz() + z) + (x > 0 ? 0.18 : -0.18); }
+  let i = 0; for (const p of equipe) { if (p.direct) Gestes.lacher(p); Gestes.coiffer(p, ami() && net.on && rival() === p ? net.autre : null); const joue = rival() === p && state !== 'accueil', loin = xrOn && cfg.lieu === 'piece'; p.joue = joue; const on = joue || !loin; p.n.setEnabled(on); p.o.setEnabled(on); if (joue) { p.x = -0.92; p.z = 0.16; p.a = -0.10; } else { const [x, z, a] = (xrOn ? PLACES_AR : tel() ? PLACES_TEL : PLACES)[i++]; p.x = x; p.z = cz() + z; p.a = -a + (a > 0 ? -1.2 : 1.2) + (z < -1.2 ? (a > 0 ? -0.9 : 0.9) : 0); if (a === undefined) p.a = Math.atan2(x, cz() + z) + (x > 0 ? 0.18 : -0.18); }
     p.n.position.set(p.x, 0, p.z); p.n.rotation.y = p.a; const t = GENS[p.qui].taille; p.o.position.set(p.x - 0.06 * t, 0.0035, p.z - 0.03 * t); p.o.scaling.set(0.72 * t, 1, 0.64 * t); }
   if (state !== 'placement') D.refaireOmbres();
 }
 const say = (t, sub = '', d = 1.9) => { msg = { t, sub, until: performance.now() + d * 1000 }; ardoiseSale = true; const a = $('annonce'); a.textContent = t; if (sub) { const e = document.createElement('small'); e.textContent = sub; a.append(e); } a.classList.add('on'); clearTimeout(say.h); say.h = setTimeout(() => a.classList.remove('on'), d * 1000); };
 const taire = () => { msg = null; $('annonce').classList.remove('on'); ardoiseSale = true; };
-const nomBot = () => OPTIONS[0].v[cfg.level][1], NOMS = () => mode === 'duo' ? ['Rouges', 'Bleus'] : ['Toi', nomBot()], humain = e => e === 0 || mode !== 'solo';
+const nomBot = () => ami() ? net.nom : OPTIONS[0].v[cfg.level][1], NOMS = () => mode === 'duo' ? ['Rouges', 'Bleus'] : ['Toi', nomBot()], humain = e => e === 0 || !(mode === 'solo' || ami());
 const REPLIQUES = [
   { bien: ['Oh ben ça alors !', 'J’ai fermé les yeux'], rate: ['Bah, c’est le vent', 'Il était lourd, celui-là'], battu: ['Une bolée, pour fêter ça ?'], gagne: ['Moi ? J’ai gagné ?'] },
   { bien: ['Posé, tranquille', 'Comme à la maison'], rate: ['Un peu court', 'La planche a bougé, non ?'], battu: ['Bien joué, rien à dire'], gagne: ['Une revanche ?'] },
@@ -911,17 +1110,18 @@ const replique = (k, p = 0.45) => { if (mode !== 'solo' || Math.random() > p) re
    DÉROULÉ
    ============================================================ */
 const enMain = () => P.phase === 'attente' ? P.d : null, aLancer = () => state === 'jeu' && P.phase === 'attente';
-function vider() { for (const d of pieces) { d.actif = false; d.dort = true; d.tenu = false; d.sol = false; } anneaux = false; }
-function nouvelle() { P.s = [0, 0]; P.ouvre = 0; P.gagnant = -1; P.mene = 0; P.best = 9; P.carreaux = 0; P.moy = []; D.raboter(); placerDecor(); ouvrirMene(); }
+function vider() { P.decal = null; for (const d of pieces) { d.actif = false; d.dort = true; d.tenu = false; d.sol = false; } anneaux = false; }
+function nouvelle(qui = 0) { P.s = [0, 0]; P.ouvre = qui; P.nl = 0; P.envois = []; recu.clear(); attendu.clear(); P.gagnant = -1; P.mene = 0; P.best = 9; P.carreaux = 0; P.moy = []; D.raboter(); placerDecor(); ouvrirMene(); }
 function ouvrirMene() {
-  vider(); P.mene++; P.n = [cfg.nb, mode === 'essai' ? 0 : cfg.nb]; P.essais = 0; P.tour = P.ouvre; ardoiseSale = true; planS('jeu');
+  vider(); P.mene++; P.n = [regle('nb'), mode === 'essai' ? 0 : regle('nb')]; P.essais = 0; P.tour = P.ouvre; ardoiseSale = true; planS('jeu');
   if (mode === 'essai') { const a = () => (Math.random() - 0.5) * 0.34; P.m.poser(a(), PLANCHE.haut + P.m.H, cz() + a(), [0, 0, 0, 1]); P.tour = 0; return donner(P.dq[0][0], 'palet'); }
   donner(P.m, 'maitre');
 }
 // c'est au joueur du tour de lancer d
-function donner(d, quoi) { P.d = d; P.quoi = quoi; P.t = 0; d.actif = false; d.sol = false; d.tenu = true; P.phase = humain(P.tour) ? 'attente' : 'bot'; bot.plan = null; flat.id = null; planS('jeu'); ardoiseSale = true; hudSale = true; if (P.phase === 'attente') { d.o.rotationQuaternion.set(0, 0, 0, 1); conseiller(); } }
-function lancer(p, q, v, spin, w) { const d = P.d; d.tenu = false; d.lancer(p, q, v, spin, w); d.x0 = p[0]; P.phase = 'vol'; P.t = 0; P.avant = P.quoi === 'palet' ? compte() : null; P.mvt = P.avant && P.avant.L.map(q2 => ({ d: q2.d, x: q2.d.x, z: q2.d.z })); P.toucheBois = false; if (P.quoi === 'palet') P.n[P.tour]--; snd.souffle(mondeV(p[0], p[1], p[2])); hudSale = true; ardoiseSale = true; $('conseil').hidden = true; planS('vol'); }
+function donner(d, quoi) { P.d = d; P.quoi = quoi; P.t = 0; d.actif = false; d.sol = false; d.tenu = true; P.phase = humain(P.tour) ? 'attente' : 'bot'; bot.plan = null; flat.id = null; P.decal = null; if (ami()) { P.photo = photo(); net.garder(); } planS('jeu'); ardoiseSale = true; hudSale = true; if (P.phase === 'attente') { d.o.rotationQuaternion.set(0, 0, 0, 1); conseiller(); } }
+function lancer(p, q, v, spin, w, decal) { if (ami() && humain(P.tour)) dire({ k: 'lancer', n: P.nl, p, q, v, spin, w }); P.decal = decal || null; const d = P.d; d.tenu = false; d.lancer(p, q, v, spin, w); d.x0 = p[0]; P.phase = 'vol'; P.t = 0; P.avant = P.quoi === 'palet' ? compte() : null; P.mvt = P.avant && P.avant.L.map(q2 => ({ d: q2.d, x: q2.d.x, z: q2.d.z })); P.toucheBois = false; if (P.quoi === 'palet') P.n[P.tour]--; snd.souffle(mondeV(p[0], p[1], p[2])); hudSale = true; ardoiseSale = true; $('conseil').hidden = true; planS('vol'); }
 function pose() { // tout s'est arrêté
+  if (ami()) { if (humain(P.tour)) dire({ k: 'etat', n: P.nl, d: figer() }); else { const a = attendu.get(P.nl); if (a) poserTout(retournerPieces(a)); else if (P.t < 14 && !net.cut) return; } P.nl++; }
   const d = P.d, e = P.tour, mien = humain(e); P.t = 0; hudSale = true; ardoiseSale = true;
   if (P.quoi === 'maitre') {
     if (valide(d)) { say('Le maître est posé', mode === 'duo' ? NOMS()[e] + ' commencent' : mien ? 'à toi de t’en approcher' : '', 1.4); P.suite = () => donner(prochain(e), 'palet'); }
@@ -936,25 +1136,61 @@ function pose() { // tout s'est arrêté
   say(t, s, 1.7); if ((tient && l < 0.05) || chasse) { foule(chasse || l < 0.02 ? 1 : 0.6); snd.bravo(mondeV(0, 1, cz() - 1), l < 0.02 || chasse ? 30 : 14); }
   P.phase = 'suite'; P.attente = 1.35; P.suite = apres;
 }
-const prochain = e => P.dq[e][cfg.nb - P.n[e]];
+const prochain = e => P.dq[e][regle('nb') - P.n[e]];
 function apres() {
   if (mode === 'essai') { if (P.n[0] > 0) return donner(prochain(0), 'palet'); return finMene(); }
-  if (!P.n[0] && !P.n[1]) return finMene(); const c = compte(); let e; if (c.e < 0) e = P.tour ^ 1; else if (P.n[0] === cfg.nb || P.n[1] === cfg.nb) e = P.n[0] === cfg.nb ? 0 : 1; else e = c.e ^ 1; if (!P.n[e]) e ^= 1; P.tour = e; donner(prochain(e), 'palet');
+  if (!P.n[0] && !P.n[1]) return finMene(); const c = compte(); let e; if (c.e < 0) e = P.tour ^ 1; else if (P.n[0] === regle('nb') || P.n[1] === regle('nb')) e = P.n[0] === regle('nb') ? 0 : 1; else e = c.e ^ 1; if (!P.n[e]) e ^= 1; P.tour = e; donner(prochain(e), 'palet');
 }
 function finMene() {
   const c = compte(); P.phase = 'compte'; P.t = 0; anneaux = new Set(c.L.slice(0, c.n).map(q => q.d)); planS('dessus');
-  if (mode === 'essai') { const L = P.moy.slice(-cfg.nb), v = L.filter(q => q !== null); anneaux = new Set(c.L.slice(0, 1).map(q => q.d)); say(v.length ? 'Meilleur, ' + cm(Math.min(...v)) : 'Rien sur la planche', v.length ? `${v.length} sur ${L.length} sur la planche` : 'vise plus haut, lâche plus tôt', 2.8); P.attente = 3; P.suite = ouvrirMene; if (v.length) snd.point(2); return; }
+  if (mode === 'essai') { const L = P.moy.slice(-regle('nb')), v = L.filter(q => q !== null); anneaux = new Set(c.L.slice(0, 1).map(q => q.d)); say(v.length ? 'Meilleur, ' + cm(Math.min(...v)) : 'Rien sur la planche', v.length ? `${v.length} sur ${L.length} sur la planche` : 'vise plus haut, lâche plus tôt', 2.8); P.attente = 3; P.suite = ouvrirMene; if (v.length) snd.point(2); return; }
   if (c.e < 0) { say('Mène blanche', 'aucun palet sur la planche', 2.4); P.attente = 2.5; P.suite = ouvrirMene; return; }
   P.s[c.e] += c.n; P.ouvre = c.e; for (const q of c.L) if (humain(q.e)) P.best = Math.min(P.best, q.l); const adv = c.L.find(q => q.e !== c.e), N = NOMS()[c.e]; snd.point(c.n); foule(1); say(`${c.n} point${c.n > 1 ? 's' : ''} ${mode === 'duo' ? 'aux ' + N.toLowerCase() : c.e ? 'pour ' + N : 'pour toi'}`, `${N} ${cm(c.L[0].l)}` + (adv ? `, ${NOMS()[c.e ^ 1]} ${cm(adv.l)}` : ''), 3); hudSale = true; ardoiseSale = true; P.attente = 3.1;
-  P.suite = P.s[c.e] >= cfg.but ? () => finir(c.e) : ouvrirMene;
+  P.suite = P.s[c.e] >= regle('but') ? () => finir(c.e) : ouvrirMene;
 }
-function finir(e) { P.phase = 'fini'; P.gagnant = e; const g = mode === 'duo' || !e; snd.final(g); if (g) snd.bravo(mondeV(0, 1, cz() - 1), 60); foule(2); state = 'menu'; vue = 'pause'; planS('dessus'); taire(); drawDom(); if (xrOn) showPanel('menu'); }
+function finir(e) { P.phase = 'fini'; P.ouvreSuite = e ^ 1; if (ami()) { net.ici = false; net.oublier(); } P.gagnant = e; const g = mode === 'duo' || !e; snd.final(g); if (g) snd.bravo(mondeV(0, 1, cz() - 1), 60); foule(2); state = 'menu'; vue = 'pause'; planS('dessus'); taire(); drawDom(); if (xrOn) showPanel('menu'); }
+
+/* ============================================================
+   EN LIGNE : on échange des lancers numérotés. Les deux appareils
+   refont le même vol, puis celui qui a lancé donne l'arrivée exacte.
+   Chacun se voit en rouge : les camps sont retournés à la réception.
+   ============================================================ */
+const recu = new Map(), attendu = new Map(); let amiPret = false; net.ici = false;
+const nb = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0, liste = (L, n, a, b) => Array.isArray(L) && L.length === n && L.every(Number.isFinite) ? L.map(v => clamp(v, a, b)) : null;
+const figer = () => pieces.map(d => [d.x, d.y, d.z, ...d.q, d.actif ? (d.sol ? 2 : 1) : 0]), rang = i => i === 12 ? 12 : i < 6 ? i + 6 : i - 6, retournerPieces = L => L.map((_, i) => L[rang(i)]);
+const bonnes = L => { const d = Array.isArray(L) && L.length === 13 && L.map(l => liste(l, 8, -40, 40)); return d && !d.includes(null) ? d : null; };
+function poserTout(L) { pieces.forEach((d, i) => { const l = L[i]; if (!l[7]) { d.actif = false; d.dort = true; return; } const n = Math.hypot(l[3], l[4], l[5], l[6]) || 1; d.poser(l[0], l[1], l[2], [l[3] / n, l[4] / n, l[5] / n, l[6] / n]); d.sol = l[7] > 1; }); }
+const bonnesRegles = q => ({ dist: [3, 4, 5].includes(q && q.dist) ? q.dist : 4, but: [6, 12].includes(q && q.but) ? q.but : 12, nb: [4, 6].includes(q && q.nb) ? q.nb : 4 });
+function dire(m) { P.envois.push(m); if (P.envois.length > 24) P.envois.shift(); net.tell(m); }
+const photo = () => ({ nl: P.nl, tour: P.tour, ouvre: P.ouvre, quoi: P.quoi, s: P.s.slice(), n: P.n.slice(), essais: P.essais, mene: P.mene, regles: P.regles, d: figer() });
+const retourner = f => ({ ...f, tour: f.tour ^ 1, ouvre: f.ouvre ^ 1, s: [f.s[1], f.s[0]], n: [f.n[1], f.n[0]], d: retournerPieces(f.d) });
+function reprendre(f) { // repartir d'une photo de la partie
+  const d = bonnes(f && f.d), s = liste(f && f.s, 2, 0, 99), n = liste(f && f.n, 2, 0, 6); if (!d || !s || !n) return false; P.regles = bonnesRegles(f.regles); P.s = s; P.n = n; P.nl = nb(f.nl, 0, 1e6); P.tour = f.tour ? 1 : 0; P.ouvre = f.ouvre ? 1 : 0; P.essais = nb(f.essais, 0, 3); P.mene = nb(f.mene, 0, 999); P.gagnant = -1; anneaux = false; placerDecor(); vider(); poserTout(d);
+  donner(f.quoi === 'maitre' ? P.m : prochain(P.tour), f.quoi === 'maitre' ? 'maitre' : 'palet'); return true;
+}
+function pretLigne() { net.ici = true; net.tell({ k: 'pret', v: true }); departLigne(); }
+function departLigne() { if (!net.host || !net.on || !net.ici || !amiPret || state !== 'jeu' || !['idle', 'fini'].includes(P.phase)) return; const qui = P.phase === 'fini' ? P.ouvreSuite : 0, regles = { dist: cfg.dist, but: cfg.but, nb: cfg.nb }; net.tell({ k: 'partie', qui: qui ^ 1, regles }); commencer(qui, regles); }
+function commencer(qui, regles) { P.regles = bonnesRegles(regles); taire(); nouvelle(qui); placerGens(); say(qui ? net.nom + ' commence' : 'À toi de commencer', 'le maître part en premier', 1.8); }
+net.sauve = () => ['idle', 'fini'].includes(P.phase) || !ami() ? null : { f: P.photo, e: P.envois };
+net.dit = m => {
+  if (m.k === '_connecte') { mode = 'ligne'; amiPret = false; net.ici = false; P.phase = 'idle'; P.regles = null; vider(); snd.tick(true); if (state === 'accueil') vue = 'ligne'; placerDecor(); drawDom(); if (panel.kind) dessiner(); }
+  else if (m.k === '_identite') { placerGens(); hudSale = ardoiseSale = true; if (panel.kind) dessiner(); }
+  else if (m.k === '_coupe') { amiPret = false; if (state === 'jeu') say('Liaison coupée', 'on garde la partie, elle revient toute seule', 3); hudSale = ardoiseSale = true; drawDom(); }
+  else if (m.k === '_retour') { if (net.ici) net.tell({ k: 'pret', v: true }); for (const e of P.envois) net.tell(e); if (net.host && !['idle', 'fini'].includes(P.phase) && P.photo) net.tell({ k: 'photo', f: retourner(P.photo) }); if (state === 'jeu') say('Liaison revenue', '', 1.4); drawDom(); }
+  else if (m.k === '_parti') { if (state !== 'accueil' && ami()) { P.phase = 'idle'; if (xrOn) { state = 'menu'; mode = 'solo'; vider(); placerDecor(); say('Ton ami est parti', '', 3); showPanel('menu'); } else home('ligne'); } drawDom(); }
+  else if (m.k === 'pret') { amiPret = !!m.v; if (!amiPret && state === 'jeu') say(net.nom + ' est en pause', '', 2); departLigne(); hudSale = ardoiseSale = true; drawDom(); }
+  else if (m.k === 'partie' && !net.host) { if (state === 'jeu') commencer(m.qui ? 1 : 0, m.regles); }
+  else if (m.k === 'lancer') { const l = { n: nb(m.n, 0, 1e6), p: liste(m.p, 3, -6, 6), q: liste(m.q, 4, -1, 1), v: liste(m.v, 3, -15, 15), w: liste(m.w, 3, -40, 40), spin: nb(m.spin, -60, 60) }; if (l.p && l.q && l.v && l.w && l.n >= P.nl) recu.set(l.n, l); }
+  else if (m.k === 'etat') { const d = bonnes(m.d), n = nb(m.n, 0, 1e6); if (d && n >= P.nl) attendu.set(n, d); }
+  else if (m.k === 'photo' && !net.host) { if (m.f && (P.phase === 'idle' || (nb(m.f.nl, 0, 1e6) > P.nl && !recu.has(P.nl) && P.phase !== 'vol'))) { mode = 'ligne'; if (reprendre(m.f)) placerGens(); } }
+};
+net.change = () => { drawDom(); if (panel.kind) dessiner(); };
 
 /* ---------- les gens réagissent ---------- */
 function foule(k) { if (CALME.matches) return; for (const p of equipe) if (!p.joue || Math.random() < 0.5) { p.saut = 0.5 + 0.55 * k + Math.random() * 0.4; p.sd = Math.random() * 0.25; } }
 function vivre(dt, now) {
   const reg = monde.calme ? null : P.d; for (const p of equipe) {
-    if (!p.n.isEnabled()) continue; p.t += dt; let y = 0; if (p.saut > 0) { if (p.sd > 0) p.sd -= dt; else { p.saut -= dt; y = Math.abs(Math.sin(p.saut * 9)) * 0.10; } } p.n.position.y = y; const lev = y > 0.005 ? 2.3 : 0;
+    if (!p.n.isEnabled()) continue; p.t += dt; if (p.joue && ami() && p.chef) { Gestes.parler(p, dt); if (Gestes.suivre(p, dt)) continue; } let y = 0; if (p.saut > 0) { if (p.sd > 0) p.sd -= dt; else { p.saut -= dt; y = Math.abs(Math.sin(p.saut * 9)) * 0.10; } } p.n.position.y = y; const lev = y > 0.005 ? 2.3 : 0;
     if (!CALME.matches) p.n.rotation.z = Math.sin(p.t * 0.9) * 0.012; const vx = reg ? reg.x : 0, vz = reg ? reg.z : p.joue ? cz() : P.phase === 'attente' || P.phase === 'bot' ? 0 : cz(), dx = vx - p.x, dz = vz - p.z; let a = Math.atan2(-dx, -dz) - p.a; a = Math.atan2(Math.sin(a), Math.cos(a)); const k = 1 - Math.exp(-dt * 5); p.tete.rotation.y += (clamp(a, -1.1, 1.1) - p.tete.rotation.y) * k; p.tete.rotation.x += ((reg ? clamp(Math.atan2(reg.y - 1.3, Math.hypot(dx, dz)), -0.4, 0.3) : -0.14) - p.tete.rotation.x) * k;
     if (!(p.joue && bot.bras)) for (const [i, b] of p.bras.entries()) b.rotation.x += ((lev || Math.sin(p.t * 1.1 + i * 3) * 0.05) - b.rotation.x) * (1 - Math.exp(-dt * 12));
   }
@@ -967,7 +1203,7 @@ const gauss = () => { let s = 0; for (let i = 0; i < 6; i++) s += Math.random();
 const FORCE = [{ x: 0.125, z: 0.20, tir: 0.05 }, { x: 0.075, z: 0.115, tir: 0.22 }, { x: 0.055, z: 0.080, tir: 0.75 }, { x: 0.028, z: 0.042, tir: 0.50 }];
 const labo = new Monde(4), cobaye = new Disque(PALET); labo.L.push(cobaye);
 function arret(t, p, q, v, spin) { // où finirait ce lancer sur une planche vide
-  labo.dist = cfg.dist; Object.assign(cobaye, { R: t.R, H: t.H, M: t.M, Ia: t.Ia, It: t.It }); cobaye.lancer(p, q, v, spin); let n = 0; while (labo.pas(PAS) && n++ < 6000); return cobaye;
+  labo.dist = regle('dist'); Object.assign(cobaye, { R: t.R, H: t.H, M: t.M, Ia: t.Ia, It: t.It }); cobaye.lancer(p, q, v, spin); let n = 0; while (labo.pas(PAS) && n++ < 6000); return cobaye;
 }
 const bot = {
   plan: null, bras: false, t: 0,
@@ -976,12 +1212,17 @@ const bot = {
     const p = equipe[cfg.level], F = FORCE[cfg.level], p0 = this.main(p, 0.62), c = P.quoi === 'palet' ? compte() : null, mieux = c && c.e === 0 ? c.L[0] : null; let tir = false, cx, cZ, ang = 50;
     if (P.quoi === 'maitre') { cx = gauss() * 0.07; cZ = cz() + gauss() * 0.07; } else if (mieux && mieux.l < 0.075 && Math.random() < F.tir) { tir = true; ang = 20; cx = mieux.d.x; cZ = mieux.d.z + 0.045; } else { cx = P.m.x + (Math.random() - 0.5) * 0.03; cZ = P.m.z + 0.045 + Math.random() * 0.02; }
     const q = assiette(tir ? 0.02 : 0.12, Math.random() * 6), A = ang * Math.PI / 180; let tx = cx, tz = cZ, v = viserLob(p0, [tx, PLANCHE.haut + 0.006, tz], A); if (!tir) for (let i = 0; i < 2; i++) { const r = arret(P.d, p0, q, v, 11); if (r.sol) break; tx += clamp(cx - r.x, -0.12, 0.12); tz += clamp(cZ - r.z, -0.12, 0.12); v = viserLob(p0, [tx, PLANCHE.haut + 0.006, tz], A); }
-    const e = (P.quoi === 'maitre' ? 0.8 : tir ? 0.55 : 1) * (cfg.dist / 4); v = viserLob(p0, [tx + gauss() * F.x * e, PLANCHE.haut + 0.006, tz + gauss() * F.z * e], A); this.plan = { q, v, p0, tir }; this.t = 0;
+    const e = (P.quoi === 'maitre' ? 0.8 : tir ? 0.55 : 1) * (regle('dist') / 4); v = viserLob(p0, [tx + gauss() * F.x * e, PLANCHE.haut + 0.006, tz + gauss() * F.z * e], A); this.plan = { q, v, p0, tir }; this.t = 0;
   },
   jouer(dt) {
-    const p = equipe[cfg.level], b = p.bras[1]; if (!this.plan) this.preparer(); this.t += dt; this.bras = true; const t = this.t, S = (a, b2, x) => lisse(a, b2, x); let a = 0; const t0 = 0.75, t1 = 1.35, t2 = 1.62;
+    const p = rival(), b = p.bras[1];
+    if (ami()) { // le lancer vient de l'ami : en direct s'il est en AR, sinon le personnage le mime
+      const l = recu.get(P.nl), u = Gestes.elan;
+      if (p.direct) { const [m, q] = Gestes.tenu(p); P.d.o.position.set(...m); if (q) P.d.o.rotationQuaternion.set(...q); const w = l || this.plan; if (w) { this.plan = null; recu.delete(P.nl); lancer(w.p, w.q, w.v, w.spin, w.w, m.map((x, i) => x - w.p[i])); } return; }
+      if (!this.plan) { this.bras = true; b.rotation.x += (0.55 * u - b.rotation.x) * (1 - Math.exp(-dt * 14)); const m = this.main(p, b.rotation.x); P.d.o.position.set(m[0], m[1] - 0.035, m[2]); if (!l) return; recu.delete(P.nl); this.plan = l; this.t = 0; }
+    } else if (!this.plan) this.preparer(); this.t += dt; this.bras = true; const t = this.t, S = (a, b2, x) => lisse(a, b2, x); let a = 0; const t0 = 0.75, t1 = 1.35, t2 = 1.62;
     if (t < t0) a = 0.55 * S(0, t0, t); else if (t < t1) a = 0.55 - 1.55 * S(t0, t1, t); else a = -1.0 + 2.6 * Math.min(1, ((t - t1) / (t2 - t1 + 0.12)) ** 1.35); b.rotation.x = a; const m = this.main(p, a); P.d.o.position.set(m[0], m[1] - 0.035, m[2]);
-    if (t > t1 && a >= 0.62) { const { q, v, p0 } = this.plan; this.plan = null; this.relache = 0.5; lancer(p0, q, v, 11, [0, 0, 0]); }
+    if (t > t1 && a >= 0.62) { const w = this.plan; this.plan = null; this.relache = 0.5; if (ami()) lancer(w.p, w.q, w.v, w.spin, w.w, [m[0] - w.p[0], m[1] - 0.035 - w.p[1], m[2] - w.p[2]]); else lancer(w.p0, w.q, w.v, 11, [0, 0, 0]); }
   },
 };
 
@@ -1008,7 +1249,7 @@ function points0() { return points0.m || (points0.m = D.lum('pts', '#fffaf0', 1)
 const portrait = () => innerWidth < innerHeight, main0 = () => portrait() ? [0.0, 0.85, -0.30] : [0.12, 1.10, -0.40], cloche = () => (portrait() ? 42 : 50) * Math.PI / 180, glisse = () => portrait() && !flat.tir ? 0.10 : 0.04;
 const tirer0 = () => clamp(Math.min(innerHeight * 0.30, 300), 120, 300);
 function visee() { // du geste à l'endroit visé, avec le bras qui balance
-  const L = tirer0(), u = clamp(flat.dy / L, 0, 1.25), t = flat.t, b = [0.055, 0.036, 0.024][cfg.aide] * (cfg.dist / 4) * Math.min(1, t * 1.2); return { u, x: -flat.dx / L * 0.62 + Math.sin(t * 1.9) * b, z: cz() + 0.68 + glisse() - (u - 0.22) / 0.78 * 1.30 + Math.cos(t * 1.45) * b * 1.25 };
+  const L = tirer0(), u = clamp(flat.dy / L, 0, 1.25), t = flat.t, b = [0.055, 0.036, 0.024][cfg.aide] * (regle('dist') / 4) * Math.min(1, t * 1.2); return { u, x: -flat.dx / L * 0.62 + Math.sin(t * 1.9) * b, z: cz() + 0.68 + glisse() - (u - 0.22) / 0.78 * 1.30 + Math.cos(t * 1.45) * b * 1.25 };
 }
 function tirFronde() { const { x, z } = visee(), p = [P.d.o.position.x, P.d.o.position.y, P.d.o.position.z], A = flat.tir ? 0.3665 : cloche(); return { p, v: viserLob(p, [x, PLANCHE.haut + 0.006, z], A) }; }
 canvas.addEventListener('pointerdown', e => {
@@ -1019,7 +1260,7 @@ for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => 
   if (e.pointerId !== flat.id) return; flat.id = null; if (!aLancer() || n !== 'pointerup') return;
   if (cfg.geste === 'elan') {
     lancesTel++; const t = performance.now(), H = flat.h.filter(q => t - q[0] < 110); if (H.length < 2) return conseiller(); const a = H[0], b = H[H.length - 1], dt = Math.max(0.012, (b[0] - a[0]) / 1000), vy = (a[2] - b[2]) / dt / innerHeight, vx = (b[1] - a[1]) / dt / innerHeight; if (vy < 0.35) return conseiller('Glisse ton doigt vers le haut, d’un coup sec');
-    const c = cible(), k = 1 - [0, 0.38, 0.66][cfg.aide], p = main0(), ez = -Math.log(vy / 1.9) * -0.85, ex = vx / vy * cfg.dist * 0.55, A = flat.tir ? 0.3665 : cloche(); return lancer(p, assiette(flat.tir ? 0.02 : 0.12), viserLob(p, [c[0] + ex * k, PLANCHE.haut + 0.006, c[1] + glisse() - ez * k], A), 11, [0, 0, 0]);
+    const c = cible(), k = 1 - [0, 0.38, 0.66][cfg.aide], p = main0(), ez = -Math.log(vy / 1.9) * -0.85, ex = vx / vy * regle('dist') * 0.55, A = flat.tir ? 0.3665 : cloche(); return lancer(p, assiette(flat.tir ? 0.02 : 0.12), viserLob(p, [c[0] + ex * k, PLANCHE.haut + 0.006, c[1] + glisse() - ez * k], A), 11, [0, 0, 0]);
   }
   if (flat.dy < tirer0() * 0.16) return conseiller(); const { p, v } = tirFronde(); if (v) { lancesTel++; garde('palet-lances', 1); } if (v) lancer(p, assiette(flat.tir ? 0.02 : 0.12), v, 11, [0, 0, 0]);
 });
@@ -1069,6 +1310,48 @@ function tenirAR(dt) {
 }
 function rayon(h, L) { h.ray.isVisible = true; h.ray.position.copyFrom(h.ro); h.ray.scaling.y = L; Q4.FromUnitVectorsToRef(V3.UpReadOnly, _d.copyFrom(h.rd).normalize(), h.ray.rotationQuaternion); }
 
+/* ============================================================
+   L'AMI EN CHAIR ET EN BOIS : le personnage prend la place, la tête
+   et les mains de l'ami. Commun au palet et aux quilles.
+   Paquet : [1] mode (2 en AR, 1 à l'écran), [2] élan au doigt,
+   [3] main qui tient, [4..10] tête, [11..18] et [19..26] mains.
+   ============================================================ */
+const Gestes = {
+  t: 0, B0: new V3(0, -1, 0), v: new V3(), w: new V3(), q: new Q4(), r: new Q4(), out: new V3(),
+  envoyer(now) {
+    if (!net.on || net.cut || now - this.t < 26) return; this.t = now; const L = new Array(26).fill(0), y = -D.root.rotation.y / 2, tour = new Q4(0, Math.sin(y), 0, Math.cos(y));
+    const pose = (p, q, o) => { versJeu(p, this.v); tour.multiplyToRef(q, this.q); [this.v.x, this.v.y, this.v.z, this.q.x, this.q.y, this.q.z, this.q.w].forEach((x, i) => { L[o + i] = x; }); };
+    if (xrOn && state !== 'placement') { const c = xr.baseExperience.camera; L[0] = 2; pose(c.position, c.rotationQuaternion, 3); hands.forEach((h, i) => { if (h.ok) { L[10 + i * 8] = 1; pose(h.p, h.rq, 11 + i * 8); } }); if (aLancer()) { const i = hands[mainForte].ok ? mainForte : mainForte ^ 1; L[2] = 1 + i; this.objet().forEach((x, n) => { L[14 + i * 8 + n] = x; }); } }
+    else { L[0] = 1; L[1] = flat.id !== null && aLancer() ? clamp(flat.dy / tirer0(), 0, 1.25) : 0; } net.montrer(L);
+  },
+  get vif() { return net.frais && net.geste[1] === 2; }, get elan() { return net.frais && net.geste[1] === 1 ? clamp(net.geste[2], 0, 1.25) : 0; },
+  /* le personnage suit la tête et les deux mains ; faux si l'ami joue à l'écran */
+  suivre(p, dt) {
+    if (!this.vif) { if (p.direct) this.lacher(p); return false; } const g = net.geste, k = 1 - Math.exp(-dt * 20), T = GENS[p.qui].taille, hx = clamp(g[4], -1.5, 1.5), hy = clamp(g[5], 0.3, 2.3), hz = clamp(g[6], -1.5, 2.5), f = (o, x, y, z, v) => { const [a, b, c, d] = [g[o], g[o + 1], g[o + 2], g[o + 3]], tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x); return v.set(x + d * tx + b * tz - c * ty, y + d * ty + c * tx - a * tz, z + d * tz + a * ty - b * tx); };
+    if (!p.direct) { p.direct = true; p.x0 = p.x; p.z0 = p.z; p.a0 = p.a; }
+    const r = Math.hypot(g[7], g[8], g[9], g[10]); if (r < 0.9 || r > 1.1) return true; f(7, 0, 0, -1, this.v); const lacet = Math.atan2(-this.v.x, -this.v.z), haut = Math.asin(clamp(this.v.y, -1, 1)); f(7, 1, 0, 0, this.w); const roulis = Math.asin(clamp(this.w.y, -1, 1));
+    // il reste un pas à ta gauche, là où tu le vois ; le corps ne tourne que quand la tête l'entraîne
+    p.x += (-0.95 + clamp(hx, -0.55, 0.55) - p.x) * k; p.z += (hz - 0.12 - p.z) * k; let e = lacet - p.a; e = Math.atan2(Math.sin(e), Math.cos(e)); if (Math.abs(e) > 0.45) p.a += (e - Math.sign(e) * 0.45) * (1 - Math.exp(-dt * 6)); p.n.position.set(p.x, 0, p.z); p.n.rotation.y = p.a; p.n.rotation.z = 0; p.o.position.set(p.x - 0.06 * T, 0.0035, p.z - 0.03 * T);
+    e = Math.atan2(Math.sin(lacet - p.a), Math.cos(lacet - p.a)); const R = p.tete.rotation; R.y += (clamp(e, -1.3, 1.3) - R.y) * k; R.x += (clamp(haut, -0.9, 0.7) - R.x) * k; R.z += (clamp(roulis, -0.5, 0.5) - R.z) * k;
+    const c = Math.cos(p.a), s = Math.sin(p.a); p.main = p.main || [new V3(), new V3()];
+    for (const i of [0, 1]) { const b = p.bras[i], sg = i ? 1 : -1, o = 11 + i * 8; b.rotationQuaternion = b.rotationQuaternion || Q4.RotationYawPitchRoll(0, 0, sg * 0.15); let l = 1;
+      if (g[o]) { const ex = sg * 0.19, ez = 0.07, dx = clamp(g[o + 1], -3, 3) - (hx + ex * c + ez * s), dy = clamp(g[o + 2], -1, 3) - (hy - 0.25), dz = clamp(g[o + 3], -3, 3) - (hz - ex * s + ez * c), n = Math.hypot(dx, dy, dz) || 1; l = clamp(n / 0.62, 0.78, 1); this.w.set((c * dx - s * dz) / n, dy / n, (s * dx + c * dz) / n); Q4.FromUnitVectorsToRef(this.B0, this.w, this.r); } else Q4.RotationYawPitchRollToRef(0, 0, sg * 0.15, this.r);
+      Q4.SlerpToRef(b.rotationQuaternion, this.r, 1 - Math.exp(-dt * 26), b.rotationQuaternion); b.scaling.y += (l - b.scaling.y) * k; this.B0.rotateByQuaternionToRef(b.rotationQuaternion, this.w); const q = b.position, L = 0.47 * b.scaling.y, X = (q.x + this.w.x * L) * T, Y = (q.y + this.w.y * L) * T, Z = (q.z + this.w.z * L) * T; p.main[i].set(p.x + X * c + Z * s, Y, p.z - X * s + Z * c); }
+    return true;
+  },
+  lacher(p) { p.direct = false; p.x = p.x0; p.z = p.z0; p.a = p.a0; p.n.position.set(p.x, 0, p.z); p.n.rotation.y = p.a; p.tete.rotation.z = 0; for (const b of p.bras) { b.rotationQuaternion = null; b.scaling.y = 1; } const T = GENS[p.qui].taille; p.o.position.set(p.x - 0.06 * T, 0.0035, p.z - 0.03 * T); },
+  /* ce que tient sa main, dans le repère du jeu : [position, orientation] */
+  tenu(p) { const g = net.geste, i = g[3] === 1 ? 0 : 1, m = p.main[i], o = 15 + i * 8; return [[m.x, m.y - 0.02, m.z], g[11 + i * 8] ? [g[o], g[o + 1], g[o + 2], g[o + 3]] : null]; },
+  /* le couvre-chef, le prénom et la voix ; q vaut null quand ce personnage n'est pas l'ami */
+  coiffer(p, q) {
+    if (!q && !p.chef) return; if (!p.chef) { const mk = (n, c, r) => { const m = new BABYLON.PBRMaterial(n, scene); m.albedoColor = BABYLON.Color3.FromHexString(c).toLinearSpace(); m.metallic = 0; m.roughness = r; return m; }; p.chef = Id.chapeaux(scene, p.tete, mk); p.chef.n.scaling.setAll(1.16); p.chef.n.position.set(0, 0.128 + 0.012, 0.004 - 0.07 * 1.16); p.plaque = Id.plaque(scene, p.n, FONT, 1.5); p.siens = p.tete.getChildMeshes(true).filter(m => ['couvre-chef', 'coiffe'].includes(m.name)); }
+    p.chef.n.setEnabled(!!q); for (const m of p.siens) m.setEnabled(!q); if (q) p.chef.mettre(q); p.plaque.ecrire(q); if (!q) p.plaque.placer(false);
+  },
+  parler(p, dt) { const v = Id.lueur.suivre(net.voix.niveau(), dt); Id.lueur.teindre(p.chef.tissu, net.autre); p.tete.scaling.y = 1 + v * 0.055 * (0.6 + 0.4 * Math.sin(performance.now() / 45)); p.plaque.placer(true, 0, 1.74, 0); if (D.monde.isEnabled() && performance.now() - (p.omT || 0) > 180 && Math.hypot(p.x - (p.omX || 0), p.z - (p.omZ || 0)) > 0.05) { p.omT = performance.now(); p.omX = p.x; p.omZ = p.z; D.refaireOmbres(); } },
+};
+
+Gestes.objet = () => { const q = P.d.o.rotationQuaternion; return [q.x, q.y, q.z, q.w]; };
+
 /* ---------- placement : tes pieds sur la ligne, le mur en face ---------- */
 let ouvert = 1, needPlace = 0, attenteAR = null;
 function placeFront() { const c = xr.baseExperience.camera, f = c.getForwardRay().direction, l = Math.hypot(f.x, f.z) || 1; D.root.position.set(c.position.x + f.x / l * 0.28, 0, c.position.z + f.z / l * 0.28); D.root.rotation.y = Math.atan2(-f.x, -f.z); }
@@ -1099,14 +1382,15 @@ function dessiner() { panel.kind === 'menu' ? drawMenu() : drawPlacement(); }
 function ligneOpt(k, y, h = 68, x0 = 400) { const o = OPTIONS.find(q => q.k === k), g = panel.g, ww = panel.pw - 60 - x0, n = o.v.length, bw = (ww - (n - 1) * 10) / n; text(g, o.label, 60, y + h / 2, 33, 400, TON.doux, 'left', FONT, x0 - 80); o.v.forEach((v, i) => button(panel, x0 + i * (bw + 10), y, bw, h, v[1], cfg[k] === v[0], () => setOpt(k, v[0]))); }
 function drawMenu() {
   const Pn = panel, g = Pn.g, vif = P.phase !== 'fini' && P.phase !== 'idle' && state === 'menu', fini = P.phase === 'fini', W = Pn.pw - 120; fondP(Pn);
-  if (page === 'reglages') { text(g, 'Réglages', 60, 160, 66, 400, TON.encre, 'left', AFFICHE); button(Pn, Pn.pw - 270, 122, 210, 76, 'Retour', false, () => { page = 'menu'; dessiner(); }); let y = 240; for (const k of ['aide', 'force', 'dist', 'nb', 'but', 'gfx', 'sound']) { ligneOpt(k, y, 72, 440); y += 90; } if (perf.fps) text(g, `${perf.fps} images/s`, 60, Pn.ph - 34, 26, 400, TON.doux); Pn.t.update(); return; }
-  text(g, fini ? (mode === 'duo' ? `Les ${NOMS()[P.gagnant].toLowerCase()} gagnent !` : P.gagnant ? nomBot() + ' gagne' : 'Gagné !') : vif ? 'Pause' : 'Palet breton', 60, 165, 78, 400, TON.encre, 'left', AFFICHE, W); let y = 240;
+  if (page === 'reglages') { text(g, 'Réglages', 60, 160, 66, 400, TON.encre, 'left', AFFICHE); button(Pn, Pn.pw - 270, 122, 210, 76, 'Retour', false, () => { page = 'menu'; dessiner(); }); let y = 240; for (const k of ['aide', 'force', 'dist', 'nb', 'but', 'gfx', 'sound']) { if (ami() && !net.host && ['dist', 'nb', 'but'].includes(k)) continue; ligneOpt(k, y, 72, 440); y += 90; } if (perf.fps) text(g, `${perf.fps} images/s`, 60, Pn.ph - 34, 26, 400, TON.doux); Pn.t.update(); return; }
+  text(g, fini ? (mode === 'duo' ? `Les ${NOMS()[P.gagnant].toLowerCase()} gagnent !` : P.gagnant ? nomBot() + ' gagne' : 'Gagné !') : vif ? 'Pause' : ami() ? 'À deux en ligne' : 'Palet breton', 60, 165, 78, 400, TON.encre, 'left', AFFICHE, W); let y = 240;
   if (vif || fini) { if (mode !== 'essai') { const w = W / 2; [0, 1].forEach(e => { rr(g, 60 + e * w, y, w - 8, 190, 14); g.fillStyle = e ? TON.bleu : TON.rouge; g.fill(); text(g, NOMS()[e], 96 + e * w, y + 95, 56, 400, '#fff', 'left', AFFICHE); text(g, '' + P.s[e], 60 + e * w + w - 50, y + 100, 130, 400, '#fff', 'right', AFFICHE); }); y += 225; } for (const [a, b] of bilan()) { text(g, a, 60, y + 24, 34, 400, TON.doux); text(g, b, Pn.pw - 60, y + 24, 36, 600, TON.encre, 'right'); y += 60; } }
+  else if (ami()) text(g, net.nom + (amiPret ? ' est là et t’attend.' : ' est connecté.'), 60, y + 40, 40, 400, TON.doux);
   else { const M = [['solo', 'Contre un habitué'], ['duo', 'Chacun son tour'], ['essai', 'Entraînement']], w = (W - 20) / 3; M.forEach(([k, l], i) => button(Pn, 60 + i * (w + 10), y, w, 88, l, mode === k, () => { mode = k; placerGens(); dessiner(); })); y += 112; if (mode === 'solo') { const o = OPTIONS[0], bw = (W - 14) / 2; o.v.forEach((v, i) => button(Pn, 60 + (i % 2) * (bw + 14), y + (i >> 1) * 116, bw, 104, v[1], cfg.level === v[0], () => setOpt('level', v[0]), false, v[2])); y += 244; } ligneOpt('dist', y); y += 84; if (mode !== 'essai') ligneOpt('but', y); }
-  const go = Pn.ph - 140; button(Pn, 60, go, 320, 100, vif ? 'Reprendre' : fini ? 'Revanche' : 'Jouer', false, () => play(vif), true); let x = 396; for (const [l, w, f] of [...(vif || fini ? [['Changer', 180, () => { P.phase = 'idle'; vider(); placerGens(); dessiner(); }]] : []), ['Réglages', 190, () => { page = 'reglages'; dessiner(); }], ['Déplacer', 180, () => { state = 'placement'; showPanel('placement'); }], ['Quitter', 0, () => xr.baseExperience.exitXRAsync()]]) { const ww = w || Pn.pw - 60 - x; button(Pn, x, go, ww, 100, l, false, f); x += ww + 12; } Pn.t.update();
+  const go = Pn.ph - 140; button(Pn, 60, go, 320, 100, vif ? 'Reprendre' : fini ? 'Revanche' : 'Jouer', false, () => play(vif), true); let x = 396; for (const [l, w, f] of [...((vif || fini) && !ami() ? [['Changer', 180, () => { P.phase = 'idle'; vider(); placerGens(); dessiner(); }]] : []), ['Réglages', 190, () => { page = 'reglages'; dessiner(); }], ['Déplacer', 180, () => { state = 'placement'; showPanel('placement'); }], ...(ami() ? [[net.voix.mic ? 'Micro ouvert' : 'Micro coupé', 210, () => net.voix.toggle()]] : []), ['Quitter', 0, () => xr.baseExperience.exitXRAsync()]]) { const ww = w || Pn.pw - 60 - x; button(Pn, x, go, ww, 100, l, false, f); x += ww + 12; } Pn.t.update();
 }
 function drawPlacement() {
-  const Pn = panel, g = Pn.g, m = cfg.lieu === 'mur', bw = (Pn.pw - 134) / 2; fondP(Pn); text(g, 'Place le jeu', 60, 165, 74, 400, TON.encre, 'left', AFFICHE); button(Pn, 60, 226, bw, 118, 'Le mur s’ouvre', m, () => setOpt('lieu', 'mur'), false, 'sur un quai breton, sans marcher'); button(Pn, 74 + bw, 226, bw, 118, 'Dans ma pièce', !m, () => setOpt('lieu', 'piece'), false, `il faut ${cfg.dist + 1} m devant toi`);
+  const Pn = panel, g = Pn.g, m = cfg.lieu === 'mur', bw = (Pn.pw - 134) / 2; fondP(Pn); text(g, 'Place le jeu', 60, 165, 74, 400, TON.encre, 'left', AFFICHE); button(Pn, 60, 226, bw, 118, 'Le mur s’ouvre', m, () => setOpt('lieu', 'mur'), false, 'sur un quai breton, sans marcher'); button(Pn, 74 + bw, 226, bw, 118, 'Dans ma pièce', !m, () => setOpt('lieu', 'piece'), false, `il faut ${regle('dist') + 1} m devant toi`);
   const L = [['Mets-toi derrière la ligne', 'la ligne blanche au sol'], ['Gâchette', 'tout suit ta main'], ['Stick gauche', 'avancer, reculer, décaler'], ['Stick droit', m ? 'tourner, régler le mur : ' + cfg.mur.toFixed(1).replace('.', ',') + ' m' : 'tourner']]; L.forEach((l, i) => { const y = 400 + i * 74; text(g, l[0], 60, y, 36, 600); text(g, l[1], 560, y, 36, 400, TON.doux, 'left', FONT, 580); g.fillStyle = TON.filet; g.fillRect(60, y + 36, Pn.pw - 120, 2); });
   ligneOpt('dist', 690, 66); button(Pn, 60, Pn.ph - 150, Pn.pw - 120, 112, 'C’est bien placé', false, placed, true); Pn.t.update();
 }
@@ -1126,8 +1410,8 @@ function plan2D(g, x, y, s) {
 function drawArdoise() {
   const g = ardoise.g, W = ardoise.pw, H = ardoise.ph; g.clearRect(0, 0, W, H); rr(g, 4, 4, W - 8, H - 8, 26); g.fillStyle = '#8a5f34'; g.fill(); rr(g, 24, 24, W - 48, H - 48, 14); g.fillStyle = '#232a2e'; g.fill(); plan2D(g, W - 500, 60, 440);
   if (mode === 'essai') { const v = P.moy.filter(q => q !== null); text(g, 'Entraînement', 62, 110, 62, 400, '#fff', 'left', AFFICHE, 480); text(g, 'Meilleur', 62, 230, 44, 400, '#c9d2d4'); text(g, v.length ? cm(Math.min(...v)).replace('collé au maître', 'collé') : '', 62, 300, 78, 400, '#ffe08a', 'left', AFFICHE, 480); }
-  else [0, 1].forEach(e => { const y = 70 + e * 170; rr(g, 58, y, 500, 150, 14); g.fillStyle = e ? TON.bleu : TON.rouge; g.fill(); if (P.tour === e && P.phase !== 'compte') { g.lineWidth = 7; g.strokeStyle = '#ffe08a'; g.stroke(); } text(g, NOMS()[e], 86, y + 50, 56, 400, '#fff', 'left', AFFICHE, 300); text(g, '' + P.s[e], 530, y + 80, 130, 400, '#fff', 'right', AFFICHE); for (let i = 0; i < cfg.nb; i++) { g.beginPath(); g.arc(100 + i * 42, y + 112, 14, 0, 7); g.fillStyle = i < P.n[e] ? '#fff' : 'rgba(255,255,255,.25)'; g.fill(); } });
-  const m = msg && performance.now() < msg.until ? msg : null; text(g, m ? m.t : aLancer() ? (P.quoi === 'maitre' ? 'Lance le maître' : 'À toi de lancer') : P.phase === 'bot' ? 'À ' + nomBot() : '', 62, 468, 70, 400, '#fff', 'left', AFFICHE, 490); const s = m ? m.sub : aLancer() ? 'Serre la gâchette, balance, lâche' : ''; if (s) text(g, s, 64, 540, 40, 400, '#c9d2d4', 'left', FONT, 490); ardoise.t.update();
+  else [0, 1].forEach(e => { const y = 70 + e * 170; rr(g, 58, y, 500, 150, 14); g.fillStyle = e ? TON.bleu : TON.rouge; g.fill(); if (P.tour === e && P.phase !== 'compte') { g.lineWidth = 7; g.strokeStyle = '#ffe08a'; g.stroke(); } text(g, NOMS()[e], 86, y + 50, 56, 400, '#fff', 'left', AFFICHE, 300); text(g, '' + P.s[e], 530, y + 80, 130, 400, '#fff', 'right', AFFICHE); for (let i = 0; i < regle('nb'); i++) { g.beginPath(); g.arc(100 + i * 42, y + 112, 14, 0, 7); g.fillStyle = i < P.n[e] ? '#fff' : 'rgba(255,255,255,.25)'; g.fill(); } });
+  const m = msg && performance.now() < msg.until ? msg : null; text(g, m ? m.t : aLancer() ? (P.quoi === 'maitre' ? 'Lance le maître' : 'À toi de lancer') : P.phase === 'bot' ? 'À ' + (ami() ? amiNom() : nomBot()) : ami() && P.phase === 'idle' ? 'En attente de ' + amiNom() : '', 62, 468, 70, 400, '#fff', 'left', AFFICHE, 490); const s = m ? m.sub : aLancer() ? 'Serre la gâchette, balance, lâche' : ''; if (s) text(g, s, 64, 540, 40, 400, '#c9d2d4', 'left', FONT, 490); ardoise.t.update();
 }
 
 /* ============================================================
@@ -1141,7 +1425,7 @@ function cadrer(dt) {
   else if (B.plan === 'vol' && P.d) { const d = P.d, t = clamp(P.t / 0.75, 0, 1), L = loin(0.44); if (port) { f = 0.56; const l = 0.42 / Math.tan(Math.atan(Math.tan(0.28) * a) * 0.90); B.p.set(0.10, 0.40 + 0.24 * l, z + l * 0.97); B.c.set(d.x * 0.2, 0.50 + (1 - t) * 0.35, z); } else { B.p.set(0.12, 0.55 + 0.30 * L, z + 0.2 + L * 0.92); B.c.set(d.x * 0.25, 0.16 + (1 - t) * 0.6, z); } k = 3.4; }
   else if (B.plan === 'dessus') { const L = loin(0.40); B.p.set(0.0, L * 0.98, z + L * 0.42); B.c.set(0, 0, z - (port ? 0.16 : 0.04)); k = 3; }
   else if (P.phase === 'bot') { B.p.set(port ? -0.15 : 0.45, 1.62, port ? 3.1 : 2.15); B.c.set(port ? -0.62 : -0.40, port ? 0.86 : 0.98, -1.6); k = 3.2; }
-  else { const R = 2.55; B.p.set(0, 1.60, port ? R : 0.78); B.c.set(0, port ? 1.60 - 0.130 * (R - z) : 0.46, z); k = 4.6; f = port ? [0, 0, 0, 0.47, 0.41, 0.37][cfg.dist] * clamp(0.5 / a, 0.9, 1.12) : [0, 0, 0, 0.62, 0.53, 0.48][cfg.dist]; }
+  else { const R = 2.55; B.p.set(0, 1.60, port ? R : 0.78); B.c.set(0, port ? 1.60 - 0.130 * (R - z) : 0.46, z); k = 4.6; f = port ? [0, 0, 0, 0.47, 0.41, 0.37][regle('dist')] * clamp(0.5 / a, 0.9, 1.12) : [0, 0, 0, 0.62, 0.53, 0.48][regle('dist')]; }
   if (P.phase === 'suite' && P.t < P.attente - 0.15 && B.plan === 'vol') { const d = P.d, bon = valide(d) && valide(P.m), x = bon ? (d.x + P.m.x) / 2 : 0, w = bon ? (d.z + P.m.z) / 2 : z, L = loin(bon ? clamp(Math.hypot(d.x - P.m.x, d.z - P.m.z) / 2 + 0.13, 0.17, 0.42) : 0.42); B.p.set(x * 0.8 + 0.05, L * 0.62, w + L * 0.80); B.c.set(x, port ? 0.10 : 0.02, w); k = 4.4; }
   k = CALME.matches || !camS.pret ? 1 : 1 - Math.exp(-dt * k); camS.pret = true; V3.LerpToRef(cam.position, B.p, k, cam.position); V3.LerpToRef(B.vu, B.c, k, B.vu); cam.fov += (f - cam.fov) * k; cam.setTarget(B.vu);
 }
@@ -1167,13 +1451,13 @@ function update(now) {
     ouvert = Math.min(1, ouvert + dt / 1.7); const u = state === 'placement' ? 0 : ouvert * ouvert * (3 - 2 * ouvert); D.battants[0].rotation.y = u * 1.92; D.battants[1].rotation.y = -u * 1.92; if (state === 'placement') ouvert = 0;
   }
   if (state === 'jeu') { P.t += dt; const v = monde.avancer(dt); if (P.phase === 'bot') { if (P.t > 0.35) bot.jouer(dt); } else if (P.phase === 'vol') { if (P.t > 7) for (const d of pieces) d.dort = true; if (!v || monde.calme) pose(); } else if ((P.phase === 'suite' || P.phase === 'compte') && P.t > P.attente) { const f = P.suite; P.phase = 'entre'; f(); } if (bot.relache > 0) { bot.relache -= dt; if (bot.relache <= 0) bot.bras = false; } }
-  flatUpdate(dt); vivre(dt, now); montrer();
+  flatUpdate(dt); vivre(dt, now); montrer(); Gestes.envoyer(now);
   if (xrOn) { const on = state === 'jeu' || (state === 'menu' && P.phase !== 'idle'); ardoise.m.isVisible = on; ardoise.m.position.set(-1.30, 0.88, cz() + 0.10); ardoise.m.rotation.y = 0.27; if (msg && now > msg.until) { msg = null; ardoiseSale = true; } if (on && ardoiseSale) { ardoiseSale = false; drawArdoise(); } }
   else { cadrer(dt); if (hudSale) hud(); }
   if (snd.ctx) { const c = scene.activeCamera; snd.listener(c.globalPosition, c.getForwardRay(1).direction, V3.UpReadOnly); }
 }
 function hud() {
-  hudSale = false; const N = NOMS(), pts = e => Array.from({ length: cfg.nb }, (_, i) => `<u${i < P.n[e] ? '' : ' class="v"'}></u>`).join(''); $('e-a').textContent = mode === 'essai' ? 'Palets' : N[0]; $('e-b').textContent = N[1]; $('s-a').textContent = mode === 'essai' ? '' : P.s[0]; $('s-b').textContent = P.s[1]; $('p-a').innerHTML = pts(0); $('p-b').innerHTML = pts(1); document.querySelector('.eq.b').hidden = mode === 'essai'; document.querySelector('.eq.a').classList.toggle('tour', P.tour === 0 && mode !== 'essai'); document.querySelector('.eq.b').classList.toggle('tour', P.tour === 1); $('coup').hidden = !(aLancer() && P.quoi === 'palet'); $('carte').hidden = !P.m.actif;  if (P.phase !== 'attente') $('conseil').hidden = true;
+  hudSale = false; const N = NOMS(), pts = e => Array.from({ length: regle('nb') }, (_, i) => `<u${i < P.n[e] ? '' : ' class="v"'}></u>`).join(''); $('e-a').textContent = mode === 'essai' ? 'Palets' : N[0]; $('e-b').textContent = N[1]; $('s-a').textContent = mode === 'essai' ? '' : P.s[0]; $('s-b').textContent = P.s[1]; $('p-a').innerHTML = pts(0); $('p-b').innerHTML = pts(1); document.querySelector('.eq.b').hidden = mode === 'essai'; document.querySelector('.eq.a').classList.toggle('tour', P.tour === 0 && mode !== 'essai'); document.querySelector('.eq.b').classList.toggle('tour', P.tour === 1); $('coup').hidden = !(aLancer() && P.quoi === 'palet'); $('carte').hidden = !P.m.actif; if (P.phase === 'idle' && ami()) { $('conseil').hidden = false; $('conseil').textContent = amiPret ? 'La partie commence…' : `En attente de ${amiNom()}, qui doit appuyer sur Jouer`; } else if (P.phase !== 'attente') $('conseil').hidden = true;
   $('c-lob').setAttribute('aria-pressed', !flat.tir); $('c-tir').setAttribute('aria-pressed', flat.tir); const c = $('carte').getContext('2d'); c.clearRect(0, 0, 236, 236); plan2D(c, 0, 0, 236);
 }
 scene.onBeforeRenderObservable.add(() => update(performance.now()));
@@ -1191,7 +1475,7 @@ async function enterAR() {
           xrOn = true; document.body.classList.add('xr'); scene.clearColor = new BABYLON.Color4(0, 0, 0, 0); state = 'placement'; ouvert = 0; for (const h of hands) h.tient = false; D.root.setEnabled(false); needPlace = 3; lastT = performance.now(); ardoiseSale = true; xr.baseExperience.camera.maxZ = 900; snd.ambiance(0);
           const ses = xr.baseExperience.sessionManager.session, fr = ses.supportedFrameRates; if (fr && ses.updateTargetFrameRate) { const l = Array.from(fr); perf.hz = l.includes(90) ? 90 : l.includes(72) ? 72 : Math.max(...l); ses.updateTargetFrameRate(perf.hz).catch(() => { perf.hz = 72; }); } startQuality();
         } else if (s === BABYLON.WebXRState.NOT_IN_XR && xrOn) {
-          xrOn = false; attenteAR = null; document.body.classList.remove('xr'); scene.clearColor = new BABYLON.Color4(0.62, 0.78, 0.87, 1); scene.activeCamera = cam; ardoise.m.isVisible = false; hidePanel(); D.root.position.setAll(0); D.root.rotation.y = 0; D.root.setEnabled(true); startQuality(); lastT = performance.now(); camS.pret = false; hudSale = true; if (P.phase === 'idle' || P.phase === 'fini') home(); else { state = 'menu'; vue = 'pause'; placerDecor(); drawDom(); } snd.ambiance(state === 'accueil' ? 0 : 0.10);
+          xrOn = false; attenteAR = null; document.body.classList.remove('xr'); scene.clearColor = new BABYLON.Color4(0.62, 0.78, 0.87, 1); scene.activeCamera = cam; ardoise.m.isVisible = false; hidePanel(); D.root.position.setAll(0); D.root.rotation.y = 0; D.root.setEnabled(true); startQuality(); lastT = performance.now(); camS.pret = false; hudSale = true; if (P.phase === 'idle' || P.phase === 'fini') home(ami() ? 'ligne' : 'accueil'); else { state = 'menu'; vue = 'pause'; if (ami()) { net.ici = false; net.tell({ k: 'pret', v: false }); } placerDecor(); drawDom(); } snd.ambiance(state === 'accueil' ? 0 : 0.10);
         }
       });
     }
@@ -1202,33 +1486,40 @@ async function enterAR() {
 /* ============================================================
    PAGE
    ============================================================ */
-let veille = null;
+let veille = null; const LIGNE_OK = !!window.RTCPeerConnection && !/claude/.test(location.hostname) && window.origin !== 'null';
 async function eveil(on) { try { if (on && navigator.wakeLock && !veille) { veille = await navigator.wakeLock.request('screen'); veille.addEventListener('release', () => { veille = null; }); } else if (!on && veille) await veille.release(); } catch (e) { } }
-function play(resume) { snd.init(); snd.ambiance(xrOn ? (cfg.lieu === 'mur' ? 0.16 : 0) : 0.10); state = 'jeu'; hidePanel(); taire(); lastT = performance.now(); hudSale = true; ardoiseSale = true; for (const h of hands) h.tient = false; if (!resume) nouvelle(); else { placerDecor(); if (P.phase === 'attente') conseiller(); } eveil(true); drawDom(); if (!xrOn) document.activeElement && document.activeElement.blur(); }
-function pause() { if (state !== 'jeu') return; state = 'menu'; vue = 'pause'; flat.id = null; eveil(false); taire(); for (const h of hands) h.tient = false; drawDom(); if (xrOn) showPanel('menu'); }
-function home() { state = 'accueil'; vue = 'accueil'; P.phase = 'idle'; taire(); eveil(false); snd.ambiance(0); vitrine(); placerDecor(); drawDom(); }
+function play(resume) { snd.init(); snd.ambiance(xrOn ? (cfg.lieu === 'mur' ? 0.16 : 0) : 0.10); state = 'jeu'; hidePanel(); taire(); lastT = performance.now(); hudSale = true; ardoiseSale = true; for (const h of hands) h.tient = false; if (ami()) { if (!resume && P.phase !== 'fini') P.phase = 'idle'; placerDecor(); if (!resume) say('En attente de ' + amiNom(), '', 2.5); pretLigne(); if (resume && P.phase === 'attente') conseiller(); } else if (!resume) nouvelle(); else { placerDecor(); if (P.phase === 'attente') conseiller(); } eveil(true); drawDom(); if (!xrOn) document.activeElement && document.activeElement.blur(); }
+function pause() { if (state !== 'jeu') return; state = 'menu'; vue = 'pause'; flat.id = null; eveil(false); taire(); for (const h of hands) h.tient = false; if (ami()) { net.ici = false; net.tell({ k: 'pret', v: false }); if (P.phase === 'idle') { state = 'accueil'; vue = 'ligne'; } } drawDom(); if (xrOn) { if (state === 'accueil') state = 'menu'; showPanel('menu'); } }
+function home(v = 'accueil') { state = 'accueil'; vue = v; P.phase = 'idle'; taire(); eveil(false); snd.ambiance(0); vitrine(); if (v === 'ligne') mode = 'ligne'; placerDecor(); drawDom(); }
+const quitter = () => { if (ami() && net.on) net.fini(true); home(); };
 function vitrine() { vider(); mode = 'solo'; const z = cz(), y = PLANCHE.haut + PALET.H; P.m.poser(0.03, PLANCHE.haut + MAITRE.H, z - 0.02); [[0, 0, 0.09, 0.02, 0.4], [0, 1, -0.05, 0.10, 1.2], [1, 0, -0.04, -0.07, 2], [1, 1, 0.19, -0.13, 0.2], [0, 2, -0.21, 0.05, 2.6], [1, 2, 0.12, 0.20, 1]].forEach(([e, i, x, dz, a]) => P.dq[e][i].poser(x, y, z + dz, [0, Math.sin(a), 0, Math.cos(a)])); }
 function bilan() { const L = []; if (mode === 'essai') { const v = P.moy.filter(q => q !== null); if (P.moy.length) L.push(['Sur la planche', `${v.length} sur ${P.moy.length}`]); if (v.length) L.push(['Distance moyenne', (v.reduce((a, b) => a + b, 0) / v.length * 100).toFixed(1).replace('.', ',') + ' cm'], ['Ton meilleur', cm(P.best)]); return L; } if (P.mene) L.push([P.phase === 'fini' ? 'Mènes jouées' : 'Mène', '' + P.mene]); if (P.best < 9) L.push([mode === 'duo' ? 'Meilleur palet' : 'Ton meilleur palet', cm(P.best)]); if (P.carreaux) L.push(['Palets chassés', '' + P.carreaux]); return L; }
 const ecran = () => vue === 'reglages' || vue === 'regles' ? vue : state === 'menu' ? 'pause' : vue;
 const segment = o => `<fieldset><legend>${o.label}</legend><div>${o.v.map((v, i) => `<button type="button" id="o-${o.k}-${i}" aria-pressed="${cfg[o.k] === v[0]}">${v[1]}</button>`).join('')}</div></fieldset>`;
 function drawDom() {
-  const e = ecran(), fini = P.phase === 'fini', opt = k => OPTIONS.find(o => o.k === k), joue = ['solo', 'duo', 'essai', 'pause'].includes(e); document.body.dataset.etat = state; if (drawDom.v !== e + state) { drawDom.v = e + state; $('menu').scrollTop = 0; } for (const q of document.querySelectorAll('#menu section')) q.hidden = !q.dataset.v.split(' ').includes(e);
-  $('titre').textContent = e === 'reglages' ? 'Réglages' : e === 'regles' ? 'Les règles' : e === 'solo' ? 'Contre qui ?' : e === 'duo' ? 'À deux' : e === 'essai' ? 'Entraînement' : e === 'pause' ? (fini ? (mode === 'duo' ? `Les ${NOMS()[P.gagnant].toLowerCase()} gagnent !` : P.gagnant ? nomBot() + ' gagne' : 'Gagné !') : 'Pause') : 'Palet breton';
-  $('sous').textContent = e === 'accueil' ? (arOk ? 'En AR, ton mur s’ouvre sur le quai.' : 'En AR sur Quest, ou ici au doigt.') : e === 'duo' ? 'Sur le même appareil, on se passe le palet.' : e === 'essai' ? 'Le maître est posé, tu lances sans compter.' : e === 'pause' && fini && mode === 'solo' ? replique(P.gagnant ? 'gagne' : 'battu', 1) : ''; $('sous').hidden = !$('sous').textContent; $('arriere').hidden = e === 'accueil' || e === 'pause';
-  $('gens').innerHTML = opt('level').v.map((v, i) => `<button type="button" id="o-level-${i}" aria-pressed="${cfg.level === v[0]}"><b>${v[1]}</b><span>${v[2]}</span></button>`).join(''); $('o-partie').innerHTML = (e === 'essai' ? ['dist', 'aide'] : ['dist', 'but']).map(k => segment(opt(k))).join(''); $('options').innerHTML = OPTIONS.filter(o => !['level', 'dist', 'but'].includes(o.k) && (!o.xr || arOk)).map(segment).join('');
+  const e = ecran(), fini = P.phase === 'fini', opt = k => OPTIONS.find(o => o.k === k), relie = net.on, joue = ['solo', 'duo', 'essai', 'pause'].includes(e) || (e === 'ligne' && relie); document.body.dataset.etat = state; if (drawDom.v !== e + state) { drawDom.v = e + state; $('menu').scrollTop = 0; } for (const q of document.querySelectorAll('#menu section')) q.hidden = !q.dataset.v.split(' ').includes(e);
+  $('titre').textContent = e === 'reglages' ? 'Réglages' : e === 'regles' ? 'Les règles' : e === 'solo' ? 'Contre qui ?' : e === 'duo' ? 'À deux' : e === 'ligne' ? 'À deux en ligne' : e === 'essai' ? 'Entraînement' : e === 'pause' ? (fini ? (mode === 'duo' ? `Les ${NOMS()[P.gagnant].toLowerCase()} gagnent !` : P.gagnant ? nomBot() + ' gagne' : 'Gagné !') : 'Pause') : 'Palet breton';
+  $('sous').textContent = e === 'accueil' ? (arOk ? 'En AR, ton mur s’ouvre sur le quai.' : 'En AR sur Quest, ou ici au doigt.') : e === 'duo' ? 'Sur le même appareil, on se passe le palet.' : e === 'essai' ? 'Le maître est posé, tu lances sans compter.' : e === 'pause' && fini && mode === 'solo' ? replique(P.gagnant ? 'gagne' : 'battu', 1) : e === 'pause' && ami() && net.cut ? 'Liaison coupée, elle revient toute seule.' : ''; $('sous').hidden = !$('sous').textContent; $('arriere').hidden = e === 'accueil' || e === 'pause';
+  $('gens').innerHTML = opt('level').v.map((v, i) => `<button type="button" id="o-level-${i}" aria-pressed="${cfg.level === v[0]}"><b>${v[1]}</b><span>${v[2]}</span></button>`).join(''); $('o-partie').innerHTML = e === 'ligne' && !(relie && net.host) ? '' : (e === 'essai' ? ['dist', 'aide'] : ['dist', 'but']).map(k => segment(opt(k))).join(''); $('options').innerHTML = OPTIONS.filter(o => !['level', 'dist', 'but'].includes(o.k) && (!o.xr || arOk)).map(segment).join('');
   for (const o of OPTIONS) o.v.forEach((v, i) => { for (const b of document.querySelectorAll(`#o-${o.k}-${i}`)) b.onclick = () => { setOpt(o.k, v[0]); const q = $(`o-${o.k}-${i}`); q && q.focus(); }; });
+  { const st = net.status, att = st === 'attente'; $('moncode').hidden = !att; $('lecode').textContent = net.code; $('creer').hidden = relie || att || !LIGNE_OK; $('creer').disabled = st === 'ouverture' || st === 'recherche'; $('rejoindre').hidden = relie || att || !LIGNE_OK; $('etatnet').textContent = !LIGNE_OK ? 'Le jeu en ligne marche depuis la page publiée du jeu, pas depuis cet aperçu.' : net.err || (relie ? (net.cut ? 'Liaison coupée, elle revient toute seule.' : net.nom + (amiPret ? ' est là et t’attend.' : ' est connecté.' + (net.host ? '' : ' La distance se règle de son côté.'))) : { ouverture: 'Ouverture de la partie…', recherche: 'Recherche de ton ami…', attente: 'La partie commencera quand il aura rejoint.', parti: 'Ton ami est parti.' }[st] || 'Crée une partie, ou tape le code de ton ami.');
+    const v = net.voix, t = v.err || (v.mic ? 'Micro ouvert, couper' : 'Micro coupé, ouvrir'); $('b-micro').hidden = !relie || (e !== 'ligne' && e !== 'pause'); $('b-micro').textContent = t; $('micro').hidden = !relie; for (const b of [$('b-micro'), $('micro')]) b.setAttribute('aria-pressed', v.mic); $('micro').setAttribute('aria-label', v.mic ? 'Couper le micro' : 'Ouvrir le micro'); }
   $('bilan').hidden = mode === 'essai'; $('n-a').textContent = NOMS()[0]; $('n-b').textContent = NOMS()[1]; $('b-a').textContent = P.s[0]; $('b-b').textContent = P.s[1]; $('stats').innerHTML = bilan().map(q => `<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('');
-  document.querySelector('.go').hidden = !joue; $('ar').hidden = !arOk; const l = e === 'pause' ? (fini ? 'Revanche' : 'Reprendre') : 'Jouer'; $('ar').textContent = l + ' en AR'; $('essai').textContent = l + (arOk ? ' sur cet écran' : ''); $('essai').classList.toggle('fort', !arOk); $('changer').hidden = !window.changerJeu || e !== 'accueil'; $('regler').hidden = e === 'reglages' || e === 'regles'; $('regles').hidden = e === 'regles' || e === 'pause'; $('retour').hidden = e !== 'pause'; $('retour').textContent = fini ? 'Retour à l’accueil' : 'Quitter la partie';
+  document.querySelector('.go').hidden = !joue; $('ar').hidden = !arOk; const l = e === 'pause' ? (fini ? 'Revanche' : 'Reprendre') : 'Jouer'; $('ar').textContent = l + ' en AR'; $('essai').textContent = l + (arOk ? ' sur cet écran' : ''); $('essai').classList.toggle('fort', !arOk); $('changer').hidden = !window.changerJeu || e !== 'accueil'; $('regler').hidden = e === 'reglages' || e === 'regles'; $('regles').hidden = e === 'regles' || e === 'pause'; $('retour').hidden = !(e === 'pause' || (e === 'ligne' && (relie || net.status === 'attente'))); $('retour').textContent = e === 'ligne' ? 'Fermer la partie' : fini && !ami() ? 'Retour à l’accueil' : 'Quitter la partie';
 }
 const aller = v => { avant = ['reglages', 'regles'].includes(vue) ? avant : vue; vue = v; if (['solo', 'duo', 'essai'].includes(v)) mode = v; drawDom(); };
-for (const k of ['solo', 'duo', 'essai']) $('v-' + k).onclick = () => aller(k); $('regler').onclick = () => aller('reglages'); $('regles').onclick = () => aller('regles'); $('arriere').onclick = () => { vue = ['reglages', 'regles'].includes(vue) ? avant : 'accueil'; drawDom(); };
-$('changer').onclick = () => window.changerJeu && window.changerJeu(); $('ar').onclick = enterAR; $('essai').onclick = () => play(state === 'menu' && P.phase !== 'fini'); $('pause').onclick = pause; $('retour').onclick = home; $('c-lob').onclick = () => { flat.tir = false; hudSale = true; }; $('c-tir').onclick = () => { flat.tir = true; hudSale = true; };
-addEventListener('keydown', e => { if (e.key === 'Escape') state === 'jeu' ? pause() : state === 'menu' && P.phase !== 'fini' && play(true); }); let port0 = innerWidth < innerHeight; addEventListener('resize', () => { engine.resize(); if (portrait() !== port0) { port0 = portrait(); placerGens(); } }); document.addEventListener('visibilitychange', () => { lastT = performance.now(); if (!document.hidden && state === 'jeu') eveil(true); });
+for (const k of ['solo', 'duo', 'ligne', 'essai']) $('v-' + k).onclick = () => aller(k); $('regler').onclick = () => aller('reglages'); $('regles').onclick = () => aller('regles'); $('arriere').onclick = () => { if (['reglages', 'regles'].includes(vue)) vue = avant; else { if (vue === 'ligne' && (net.on || net.status)) { if (net.on) net.fini(true); net.close(); mode = 'solo'; vitrine(); placerDecor(); } vue = 'accueil'; } drawDom(); };
+$('b-micro').onclick = $('micro').onclick = () => { snd.init(); net.voix.toggle(); }; Id.champs($('identite'), () => net.presenter());
+$('creer').onclick = () => { snd.init(); net.create(); }; $('rejoindre').onsubmit = e => { e.preventDefault(); snd.init(); const c = $('code').value.replace(/\D/g, ''); if (c.length === 6) net.join(c); else { net.err = 'Le code a six chiffres.'; drawDom(); } };
+$('copier').onclick = async () => { const u = location.href.split('#')[0] + '#palet-' + net.code; try { await navigator.clipboard.writeText(u); $('copier').textContent = 'Lien copié'; } catch (e) { $('copier').textContent = 'Copie refusée, donne le code'; } setTimeout(() => { $('copier').textContent = 'Copier le lien'; }, 2200); };
+$('changer').onclick = () => window.changerJeu && window.changerJeu(); $('ar').onclick = enterAR; $('essai').onclick = () => play(state === 'menu' && P.phase !== 'fini'); $('pause').onclick = pause; $('retour').onclick = quitter; $('c-lob').onclick = () => { flat.tir = false; hudSale = true; }; $('c-tir').onclick = () => { flat.tir = true; hudSale = true; };
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'Escape') state === 'jeu' ? pause() : state === 'menu' && P.phase !== 'fini' && play(true); }); let port0 = innerWidth < innerHeight; addEventListener('resize', () => { engine.resize(); if (portrait() !== port0) { port0 = portrait(); placerGens(); } }); document.addEventListener('visibilitychange', () => { lastT = performance.now(); if (!document.hidden && state === 'jeu') eveil(true); });
 (async () => { let ok = false; try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) { } arOk = ok; drawDom(); })();
 home(); startQuality(); engine.runRenderLoop(() => scene.render());
+if (LIGNE_OK) { const g = net.restore(); if (g) { mode = 'ligne'; net.set('connecte'); if (g.p && g.p.f && reprendre(g.p.f)) { P.envois = Array.isArray(g.p.e) ? g.p.e : []; const l = P.envois.find(q => q.k === 'lancer' && q.n === P.nl); if (l && P.tour === 0) { P.envois = P.envois.filter(q => q.n < P.nl); lancer(l.p, l.q, l.v, l.spin, l.w); } state = 'menu'; vue = 'pause'; } else vue = 'ligne'; placerDecor(); drawDom(); } else if (/^#palet-\d{6}$/.test(location.hash)) { vue = 'ligne'; $('code').value = location.hash.slice(7); drawDom(); } }
 if (document.fonts) Promise.all([document.fonts.load('40px "Abril Fatface"'), document.fonts.load('40px Jost'), document.fonts.load('600 40px Jost')]).then(() => { D.graver(); ardoiseSale = true; hudSale = true; });
 $('charge').remove();
-if (window.__banc) window.__j = { P, monde, cfg, pieces, D, cam, camS, bot, flat, hands, scene, engine, play, nouvelle, compte, lancer, corriger, vitesseMain, arret, lancerBot: () => bot.preparer(), get state() { return state; }, get mode() { return mode; }, set mode(v) { mode = v; }, setOpt, panel, placed, update, FORCE, main0, classement };
+if (window.__banc) window.__j = { P, monde, cfg, pieces, D, cam, camS, bot, flat, hands, scene, engine, play, nouvelle, compte, lancer, corriger, vitesseMain, arret, lancerBot: () => bot.preparer(), get state() { return state; }, get mode() { return mode; }, set mode(v) { mode = v; }, net, equipe, Gestes, fn: { viserLob, assiette }, recu, attendu, pause, home, enterAR, get amiPret() { return amiPret; }, get xrOn() { return xrOn; }, setOpt, panel, placed, update, FORCE, main0, classement };
 
 }</script>
 <script type="text/plain" id="code-quilles">{
@@ -1792,12 +2083,114 @@ class Son {
 }
 
 /* ============================================================
+   L'IDENTITÉ : un prénom, une couleur, un couvre-chef.
+   Gardés dans le navigateur, communs à tous les jeux du site.
+   Fichier identique dans chaque jeu.
+   ============================================================ */
+const Id = (() => {
+  const CLE = 'ludaro-moi', COUL = [['rouge', '#b3262e'], ['orange', '#d2691e'], ['jaune', '#e0ab2e'], ['vert', '#2f7d4f'], ['bleu', '#1f57b8'], ['violet', '#6d3a8f']], CHEFS = [['beret', 'Béret'], ['casquette', 'Casquette'], ['bonnet', 'Bonnet'], ['melon', 'Melon']];
+  // tout ce qui vient de l'autre appareil est ramené à des valeurs connues
+  const propre = m => ({ nom: String((m && m.nom) || '').normalize('NFC').replace(/[^\p{L}\p{N} '’.-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 12), c: Math.min(COUL.length - 1, Math.max(0, m && m.c | 0)), h: CHEFS.some(q => q[0] === (m && m.h)) ? m.h : 'beret' });
+  let s = null; try { s = JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) { }
+  const moi = propre(s || { c: Math.floor(Math.random() * COUL.length), h: CHEFS[Math.floor(Math.random() * CHEFS.length)][0] });
+  const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(moi)); } catch (e) { } }; if (!s) garder();
+  const hex = q => COUL[(q || moi).c][1], accord = q => CHEFS.find(x => x[0] === q.h)[1].toLowerCase() + ' ' + (q.h === 'casquette' ? { vert: 'verte', bleu: 'bleue', violet: 'violette' }[COUL[q.c][0]] || COUL[q.c][0] : COUL[q.c][0]);
+
+  /* le petit formulaire, posé dans la page de chaque jeu ; change() est appelé à chaque retouche */
+  function champs(boite, change) {
+    if (!boite) return; if (!champs.css) { champs.css = document.head.appendChild(document.createElement('style')); champs.css.textContent = '.identite summary{cursor:pointer;padding:6px 0;min-height:32px;text-decoration:underline;text-underline-offset:4px}.identite div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.identite input{width:100%;-webkit-user-select:text;user-select:text;letter-spacing:0!important;text-transform:none!important;font-size:18px!important;font-weight:400!important}.identite .c button{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}.identite .c button[aria-pressed=true]{outline:3px solid currentColor;outline-offset:2px}.identite .h button{flex:1 1 40%;min-height:44px}.identite .h button[aria-pressed=true]{box-shadow:inset 0 0 0 3px currentColor;font-weight:600}'; }
+    const el = (t, o) => Object.assign(document.createElement(t), o), d = el('details', { className: 'identite', open: !moi.nom }), r = el('summary'), n = el('input', { type: 'text', maxLength: 12, placeholder: 'Ton prénom', value: moi.nom, autocomplete: 'off', spellcheck: false }), c = el('div', { className: 'c' }), h = el('div', { className: 'h' }); n.setAttribute('aria-label', 'Ton prénom'); c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Ta couleur'); h.setAttribute('role', 'group'); h.setAttribute('aria-label', 'Ton couvre-chef');
+    const voir = () => { r.textContent = `${moi.nom || 'Toi'}, ${accord(moi)}`; for (const [i, b] of [...c.children].entries()) b.setAttribute('aria-pressed', i === moi.c); for (const [i, b] of [...h.children].entries()) b.setAttribute('aria-pressed', CHEFS[i][0] === moi.h); }, maj = () => { garder(); voir(); change && change(); };
+    COUL.forEach(([l, x], i) => { const b = el('button', { type: 'button' }); b.style.background = x; b.setAttribute('aria-label', l); b.onclick = () => { moi.c = i; maj(); }; c.append(b); }); CHEFS.forEach(([k, l]) => { const b = el('button', { type: 'button', textContent: l }); b.onclick = () => { moi.h = k; maj(); }; h.append(b); });
+    n.oninput = () => { moi.nom = propre({ nom: n.value }).nom; maj(); }; n.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); n.blur(); d.open = false; } }; const l = el('div'); l.append(n); d.append(r, l, c, h); boite.replaceChildren(d); voir();
+  }
+
+  /* les couvre-chefs, taillés pour un crâne de 16 cm centré en (0, -0.015, 0.07), visage vers -z */
+  function chapeaux(scene, parent, mk) {
+    const B = BABYLON, M = B.MeshBuilder, n = new B.TransformNode('couvre-chef', scene), tissu = mk('tissu du chapeau', '#b3262e', 0.85), noir = mk('ruban', '#15191d', 0.6), clair = mk('pompon', '#f2ead8', 0.95), G = {}; n.parent = parent;
+    const pose = (g, m, mt, x, y, z) => { m.material = mt; m.parent = g; m.position.set(x, y, z); m.isPickable = false; return m; }, groupe = k => { const g = G[k] = new B.TransformNode(k, scene); g.parent = n; return g; }, calotte = (g, l, h, p, y, mt = tissu) => pose(g, M.CreateSphere('calotte', { diameterX: l, diameterY: h, diameterZ: p, segments: 18, slice: 0.5 }, scene), mt, 0, y, 0.072);
+    { const g = groupe('beret'); pose(g, M.CreateSphere('beret', { diameterX: 0.215, diameterY: 0.115, diameterZ: 0.245, segments: 18 }, scene), tissu, 0.010, 0.084, 0.078).rotation.z = -0.14; pose(g, M.CreateCylinder('queue', { height: 0.024, diameter: 0.008 }, scene), tissu, 0.018, 0.147, 0.078); }
+    { const g = groupe('casquette'); calotte(g, 0.182, 0.215, 0.218, 0.030); const v = pose(g, M.CreateCylinder('visière de casquette', { height: 0.009, diameter: 0.172, tessellation: 32 }, scene), noir, 0, 0.049, -0.022); v.rotation.x = 0.10; pose(g, M.CreateSphere('bouton', { diameter: 0.014, segments: 8 }, scene), noir, 0, 0.138, 0.072); }
+    { const g = groupe('bonnet'); calotte(g, 0.184, 0.235, 0.222, 0.030); const t = pose(g, M.CreateTorus('revers', { diameter: 0.178, thickness: 0.038, tessellation: 28 }, scene), tissu, 0, 0.040, 0.072); t.scaling.set(1, 1.15, 1.18); pose(g, M.CreateSphere('pompon', { diameter: 0.062, segments: 10 }, scene), clair, 0, 0.166, 0.072); }
+    { const g = groupe('melon'); calotte(g, 0.186, 0.265, 0.224, 0.036); const b = pose(g, M.CreateTorus('bord', { diameter: 0.232, thickness: 0.026, tessellation: 32 }, scene), tissu, 0, 0.044, 0.072); b.scaling.set(1, 0.55, 1.14); const r = pose(g, M.CreateCylinder('ruban', { height: 0.026, diameterBottom: 0.188, diameterTop: 0.184, tessellation: 28 }, scene), noir, 0, 0.060, 0.072); r.scaling.z = 1.2; }
+    return { n, tissu, G, mettre(q) { for (const k in G) G[k].setEnabled(k === q.h); tissu.albedoColor = B.Color3.FromHexString(hex(q)).toLinearSpace(); } };
+  }
+
+  /* la plaque au-dessus de la tête : le prénom, dans sa couleur ; elle se tourne vers toi */
+  function plaque(scene, parent, police = 'system-ui, sans-serif', k = 1) {
+    const B = BABYLON, W = 0.30 * k, H = 0.075 * k, t = new B.DynamicTexture('prénom', { width: 512, height: 128 }, scene, true), m = B.MeshBuilder.CreatePlane('prénom', { width: W, height: H, sideOrientation: B.Mesh.DOUBLESIDE }, scene), a = new B.StandardMaterial('prénom', scene), inv = new B.Matrix(), c = new B.Vector3(); t.hasAlpha = true;
+    a.disableLighting = true; a.emissiveTexture = t; a.opacityTexture = t; a.diffuseColor = a.specularColor = a.emissiveColor = B.Color3.Black(); a.backFaceCulling = false; a.fogEnabled = false; a.imageProcessingConfiguration = new B.ImageProcessingConfiguration(); const uv = m.getVerticesData('uv'), pos = m.getVerticesData('position'), nor = m.getVerticesData('normal'); for (let i = 0; i < uv.length / 2; i++) uv[i * 2] = nor[i * 3 + 2] > 0 ? pos[i * 3] / W + 0.5 : 0.5 - pos[i * 3] / W; m.setVerticesData('uv', uv); m.material = a; m.parent = parent; m.isPickable = false; m.setEnabled(false); let vu = '';
+    return { m, ecrire(q) { const cle = q ? q.nom + q.c : ''; if (cle === vu) return; vu = cle; m.nom = q && q.nom; const g = t.getContext(); g.clearRect(0, 0, 512, 128); if (m.nom) { g.font = `600 64px ${police}`; const l = Math.min(500, g.measureText(q.nom).width + 64), x = 256 - l / 2; g.fillStyle = hex(q); g.beginPath(); g.moveTo(x + 52, 12); g.arcTo(x + l, 12, x + l, 116, 52); g.arcTo(x + l, 116, x, 116, 52); g.arcTo(x, 116, x, 12, 52); g.arcTo(x, 12, x + l, 12, 52); g.fill(); g.fillStyle = q.c === 2 ? '#1c1408' : '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q.nom, 256, 68, 440); } t.update(); },
+      placer(on, x, y, z) { on = !!(on && m.nom); m.setEnabled(on); if (!on) return; m.position.set(x, y, z); const cam = scene.activeCamera; if (m.parent) { m.parent.computeWorldMatrix(true).invertToRef(inv); B.Vector3.TransformCoordinatesToRef(cam.globalPosition, inv, c); } else c.copyFrom(cam.globalPosition); m.rotation.y = Math.atan2(c.x - x, c.z - z); } };
+  }
+
+  /* la voix rendue visible : v monte vite, retombe doucement */
+  const lueur = { v: 0, suivre(niveau, dt) { const b = Math.min(1, Math.sqrt(Math.max(0, niveau)) * 2.2); this.v += (b - this.v) * (1 - Math.exp(-dt * (b > this.v ? 28 : 7))); if (this.v < 0.004) this.v = 0; return this.v; }, teindre(m, q) { const c = BABYLON.Color3.FromHexString(hex(q)).toLinearSpace(), k = this.v * 3.2, w = this.v * 0.14; m.emissiveColor.set(c.r * k + w, c.g * k + w, c.b * k + w); } };
+  /* l'ami en casque : couvre-chef et prénom posés sur sa tête, visière qui s'éclaire quand il parle */
+  function habiller(scene, tete, mk, visiere, police) {
+    const ch = chapeaux(scene, tete, mk), pl = plaque(scene, tete.parent, police); let vu = '';
+    return { vivre(q, niveau, dt, plaqueVue = true) { const cle = q.nom + q.c + q.h; if (cle !== vu) { vu = cle; ch.mettre(q); pl.ecrire(q); } lueur.suivre(niveau, dt); lueur.teindre(visiere, q); const p = tete.position; pl.placer(plaqueVue, p.x, p.y + 0.27, p.z + 0.03); } };
+  }
+  return { moi, propre, hex, accord, champs, chapeaux, plaque, habiller, lueur, COUL, CHEFS, dire: () => ({ k: 'moi', nom: moi.nom, c: moi.c, h: moi.h }), inconnu: () => ({ nom: '', c: 4, h: 'beret' }) };
+})();
+
+/* La voix : micro coupé par défaut, liaison directe négociée par le canal du jeu. */
+class Voice {
+  constructor(net) { this.net = net; this.mic = false; this.foe = false; this.hear = true; this.stream = null; this.pc = null; this.audio = null; this.onChange = () => { }; }
+  async toggle() {
+    if (!this.net.on || this.asking) return; this.err = '';
+    if (!this.stream) {
+      this.asking = true;
+      try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+      catch (e) { this.err = 'Micro refusé. Autorise-le dans les réglages du navigateur.'; this.onChange(); return; } finally { this.asking = false; }
+      if (!this.net.on) return this.quit();
+      this.mic = true; this.attach();
+    } else this.mic = !this.mic;
+    for (const t of this.stream.getTracks()) t.enabled = this.mic;
+    this.net.tell({ k: 'mic', v: this.mic }); this.onChange();
+  }
+  // L'hôte propose toujours, l'invité répond : pas de négociation croisée. Ouvrir ou couper un micro ne renégocie rien.
+  attach() { if (this.pc) this.plug(); else if (this.net.host) this.offer(); else this.net.tell({ k: 'rtc', go: 1 }); }
+  plug() { const t = this.pc && this.pc.getTransceivers()[0], a = this.stream && this.stream.getAudioTracks()[0]; if (t && a && t.sender.track !== a) t.sender.replaceTrack(a).catch(() => { }); }
+  make(id) {
+    if (this.pc) this.pc.close(); const p = this.net.peer, pc = this.pc = new RTCPeerConnection((p && p.options && p.options.config) || {}); this.id = id; this.early = [];
+    pc.onicecandidate = e => { if (e.candidate && this.pc === pc) this.net.tell({ k: 'rtc', id, c: e.candidate.toJSON() }); };
+    pc.ontrack = e => { const a = this.audio || (this.audio = new Audio()); a.autoplay = true; a.srcObject = new MediaStream([e.track]); a.muted = !this.hear; a.play().catch(() => addEventListener('pointerdown', () => a.play().catch(() => { }), { once: true })); };
+    return pc;
+  }
+  async offer() {
+    const id = (this.last = (this.last || 0) + 1) + Date.now(), pc = this.make(id);
+    try { pc.addTransceiver('audio', { direction: 'sendrecv' }); this.plug(); await pc.setLocalDescription(await pc.createOffer()); if (this.pc === pc) this.net.tell({ k: 'rtc', id, d: { type: 'offer', sdp: pc.localDescription.sdp } }); } catch (e) { }
+  }
+  signal(m) {
+    if (m.k === 'mic') { this.foe = !!m.v; this.onChange(); return; }
+    this.queue = (this.queue || Promise.resolve()).then(() => this.apply(m)).catch(() => { }); // dans l'ordre
+  }
+  async apply(m) {
+    if (!this.net.on || this.net.cut) return; const d = m.d, ok = d && typeof d.sdp === 'string' && d.sdp.length < 60000;
+    if (m.go && this.net.host) { if (!this.pc) await this.offer(); return; }
+    if (ok && d.type === 'offer' && !this.net.host) {
+      const pc = this.make(m.id); await pc.setRemoteDescription({ type: 'offer', sdp: d.sdp }); const t = pc.getTransceivers()[0]; if (t) t.direction = 'sendrecv'; this.plug();
+      await pc.setLocalDescription(await pc.createAnswer()); this.net.tell({ k: 'rtc', id: m.id, d: { type: 'answer', sdp: pc.localDescription.sdp } });
+    } else if (ok && d.type === 'answer' && this.net.host && this.pc && m.id === this.id) { await this.pc.setRemoteDescription({ type: 'answer', sdp: d.sdp }); for (const c of this.early.splice(0)) await this.pc.addIceCandidate(c); }
+    else if (m.c && this.pc && m.id === this.id) { if (this.pc.remoteDescription) await this.pc.addIceCandidate(m.c); else this.early.push(m.c); }
+  }
+  // volume de la voix reçue, de 0 à 1 : lu dans les paquets, sans toucher au son
+  niveau() { if (!this.foe || !this.pc) return 0; try { const r = this.pc.getReceivers()[0], q = r && r.getSynchronizationSources ? r.getSynchronizationSources()[0] : null; return q && performance.timeOrigin + performance.now() - q.timestamp < 600 || q && performance.now() - q.timestamp < 600 ? q.audioLevel || 0 : 0; } catch (e) { return 0; } }
+  setHear(v) { this.hear = v; if (this.audio) this.audio.muted = !v; }
+  cut() { if (this.pc) this.pc.close(); this.pc = null; this.queue = null; if (this.audio) this.audio.srcObject = null; this.foe = false; }
+  back() { if (this.stream) { this.attach(); this.net.tell({ k: 'mic', v: this.mic }); } }
+  quit() { this.cut(); if (this.stream) for (const t of this.stream.getTracks()) t.stop(); this.stream = null; this.mic = false; this.err = ''; }
+}
+
+
+/* ============================================================
    À DEUX EN LIGNE : liaison directe entre navigateurs (WebRTC).
    PeerJS ne sert qu'à se trouver avec un code à six chiffres.
-   On n'envoie que les lancers : la physique donne le même résultat
-   des deux côtés. Celui qui lance envoie aussi l'arrivée, par sûreté.
+   Deux canaux : un sûr pour ce qui compte, un rapide pour les gestes.
+   La voix et l'identité passent aussi par ici.
    ============================================================ */
-const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', GARDE = 180000, PREFIXE = 'ludaro-quilles-v1-';
+const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', GARDE = 180000;
 
 /* Trop de codes faux : on attend 5 minutes, puis 10, 20… une heure au plus. Le compte est commun aux jeux du site. */
 const ESSAIS = {
@@ -1817,10 +2210,15 @@ const ESSAIS = {
   bon() { this.noter({ t: [], fin: 0, n: 0 }); },
   mot() { const m = Math.ceil(this.attente() / 60000); return `Trop de codes faux. Réessaie dans ${m} minute${m > 1 ? 's' : ''}.`; }
 };
-const hasard = n => { const a = crypto.getRandomValues(new Uint32Array(n)); return Array.from(a); };
+const tirage = n => { const a = crypto.getRandomValues(new Uint32Array(n)); return Array.from(a); };
 
 class Net {
-  constructor() { this.on = this.host = false; this.status = ''; this.code = ''; this.err = ''; this.jeton = ''; this.cut = 0; this.last = 0; this.change = () => { }; this.dit = () => { }; this.sauve = () => null; }
+  constructor(prefixe, cle) { // prefixe : le jeu ; cle : où garder la partie si la page se recharge
+    this.prefixe = prefixe; this.cle = cle; this.on = this.host = false; this.status = ''; this.code = ''; this.err = ''; this.jeton = ''; this.cut = 0; this.last = 0; this.lat = 0.03; this.autre = Id.inconnu(); this.geste = null; this.gesteT = 0; this.change = () => { }; this.dit = () => { }; this.sauve = () => null;
+    this.voix = new Voice(this); this.voix.onChange = () => this.change();
+  }
+  get nom() { return this.autre.nom || 'Ton ami'; }
+  presenter() { this.tell(Id.dire()); }
   lib() { return window.Peer ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = PEER_LIB; s.integrity = 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu'; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => no(new Error('lib')); document.head.append(s); }); }
   set(st) { this.status = st; this.change(); }
   async open(id) {
@@ -1832,14 +2230,14 @@ class Net {
     });
   }
   async create() {
-    this.close(true); this.host = true; this.jeton = hasard(4).map(x => x.toString(36)).join(''); this.set('ouverture');
-    for (let k = 0; k < 4; k++) { const code = String(hasard(1)[0] % 1e6).padStart(6, '0'); try { await this.open(PREFIXE + code); this.code = code; this.set('attente'); return; } catch (e) { if (this.peer) this.peer.destroy(); if (e.type !== 'unavailable-id') return this.error(e); } } this.error(new Error('code'));
+    this.close(true); this.host = true; this.jeton = tirage(4).map(x => x.toString(36)).join(''); this.set('ouverture');
+    for (let k = 0; k < 4; k++) { const code = String(tirage(1)[0] % 1e6).padStart(6, '0'); try { await this.open(this.prefixe + code); this.code = code; this.set('attente'); return; } catch (e) { if (this.peer) this.peer.destroy(); if (e.type !== 'unavailable-id') return this.error(e); } } this.error(new Error('code'));
   }
   arrive(c) { const m = c.metadata || {}; if (!this.host) return c.close(); if (!(m.j && m.j === this.jeton) && (this.on || this.conn)) { c.on('open', () => { c.send({ k: 'complet' }); setTimeout(() => c.close(), 400); }); return; } this.link(c); }
   async join(code) {
     if (ESSAIS.attente()) return this.error(new Error('pause'));
     this.close(true); this.host = false; this.code = code; this.jeton = ''; this.set('recherche');
-    try { const p = await this.open(undefined); this.fail = e => { if (!this.on) this.error(e); }; this.link(p.connect(PREFIXE + code, { reliable: true, serialization: 'json', metadata: { v: VERSION } })); this.timer = setTimeout(() => { if (!this.on) this.error(new Error('direct')); }, 15000); } catch (e) { this.error(e); }
+    try { const p = await this.open(undefined); this.fail = e => { if (!this.on) this.error(e); }; this.link(p.connect(this.prefixe + code, { reliable: true, serialization: 'json', metadata: { v: VERSION } })); this.timer = setTimeout(() => { if (!this.on) this.error(new Error('direct')); }, 15000); } catch (e) { this.error(e); }
   }
   error(e) {
     const m = { complet: 'Cette partie est déjà complète.', direct: 'La liaison directe n’aboutit pas. Essayez sur le même Wi-Fi.', version: 'Vos deux pages n’ont pas la même version du jeu. Rechargez-les toutes les deux, puis recommencez.' }[e && e.message];
@@ -1848,27 +2246,31 @@ class Net {
   }
   link(c) {
     const av = this.conn; this.conn = c; if (av && av !== c) try { av.close(); } catch (e) { } const mien = () => this.conn === c;
-    c.on('open', () => { if (!mien() || !this.host) return; if (+(c.metadata || {}).v !== VERSION) { c.send({ k: 'version' }); setTimeout(() => c.close(), 500); this.conn = null; this.err = 'Ton ami a une autre version du jeu. Rechargez vos deux pages.'; return this.change(); } c.send({ k: 'bonjour', v: VERSION, j: this.jeton }); this.pret(); });
-    c.on('data', m => { if (!mien() || !m || typeof m !== 'object') return; this.last = performance.now(); if (m.k === 'bonjour' && !this.host) { if (+m.v !== VERSION) return this.error(new Error('version')); ESSAIS.bon(); this.jeton = String(m.j || ''); this.pret(); } else if (m.k === 'version' || m.k === 'complet') this.error(new Error(m.k)); else if (m.k === 'adieu') this.fini(); else if (m.k !== 'vie' && this.on) this.dit(m); });
+    c.on('open', () => { if (!mien()) return; this.rapide(c, mien); if (!this.host) return; if (+(c.metadata || {}).v !== VERSION) { c.send({ k: 'version' }); setTimeout(() => c.close(), 500); this.conn = null; this.err = 'Ton ami a une autre version du jeu. Rechargez vos deux pages.'; return this.change(); } c.send({ k: 'bonjour', v: VERSION, j: this.jeton }); this.pret(); });
+    c.on('data', m => { if (!mien() || !m || typeof m !== 'object') return; this.last = performance.now(); if (m.k === 'bonjour' && !this.host) { if (+m.v !== VERSION) return this.error(new Error('version')); ESSAIS.bon(); this.jeton = String(m.j || ''); this.pret(); } else if (m.k === 'version' || m.k === 'complet') this.error(new Error(m.k)); else if (m.k === 'adieu') this.fini(); else if (m.k === 'vie') { if (Number.isFinite(m.t)) this.tell({ k: 'echo', t: m.t }); } else if (m.k === 'echo') { const l = (performance.now() - m.t) / 2000; if (l >= 0 && l < 2) this.lat += (l - this.lat) * (l < this.lat ? 0.6 : 0.2); } else if (m.k === 'mic' || m.k === 'rtc') this.voix.signal(m); else if (m.k === 'moi') { this.autre = Id.propre(m); this.dit({ k: '_identite' }); this.change(); } else if (this.on) this.dit(m); });
     c.on('close', () => { if (mien()) this.on ? this.drop() : (this.conn = null); }); c.on('error', () => { if (mien() && this.on) this.drop(); });
   }
-  pret() { const encore = this.on; clearTimeout(this.timer); this.fail = null; this.cut = 0; this.err = ''; this.on = true; this.last = this.tick = performance.now(); clearInterval(this.beat); this.beat = setInterval(() => this.pulse(), 1000); this.set('connecte'); this.dit({ k: encore ? '_retour' : '_connecte' }); }
+  pret() { const encore = this.on; clearTimeout(this.timer); this.fail = null; this.cut = 0; this.err = ''; this.on = true; this.last = this.tick = performance.now(); clearInterval(this.beat); this.beat = setInterval(() => this.pulse(), 1000); this.seq = 0; this.rseq = -1; this.geste = null; this.set('connecte'); this.presenter(); if (encore) this.voix.back(); this.tell({ k: 'vie', t: this.last }); this.dit({ k: encore ? '_retour' : '_connecte' }); }
   /* coupures : la partie est gardée trois minutes */
-  pulse() { const now = performance.now(), dormi = now - this.tick > 3500; this.tick = now; if (this.cut) return this.retry(now); if (dormi) this.last = Math.max(this.last, now - 3000); this.tell({ k: 'vie' }); this.garder(); if (now - this.last > 6000) this.drop(); }
-  drop() { if (!this.on || this.cut) return; const c = this.conn; this.conn = null; if (c) try { c.close(); } catch (e) { } this.cut = this.tick = performance.now(); this.next = 0; this.fail = null; this.dit({ k: '_coupe' }); this.change(); }
+  pulse() { const now = performance.now(), dormi = now - this.tick > 3500; this.tick = now; if (this.cut) return this.retry(now); if (dormi) this.last = Math.max(this.last, now - 3000); this.tell({ k: 'vie', t: now }); this.garder(); if (now - this.last > 6000) this.drop(); }
+  drop() { if (!this.on || this.cut) return; const c = this.conn; this.conn = null; if (c) try { c.close(); } catch (e) { } this.cut = this.tick = performance.now(); this.next = 0; this.fail = null; this.f = null; this.geste = null; this.voix.cut(); this.dit({ k: '_coupe' }); this.change(); }
   async retry(now) {
     if (now - this.cut > GARDE) return this.fini(); if (now < this.next || this.busy) return; this.next = now + 4500; this.busy = true;
-    try { let p = this.peer; if (!p || p.destroyed) p = await this.open(this.host ? PREFIXE + this.code : undefined); if (this.cut && !this.host) this.link(p.connect(PREFIXE + this.code, { reliable: true, serialization: 'json', metadata: { v: VERSION, j: this.jeton } })); } catch (e) { if (this.peer) this.peer.destroy(); } finally { this.busy = false; }
+    try { let p = this.peer; if (!p || p.destroyed) p = await this.open(this.host ? this.prefixe + this.code : undefined); if (this.cut && !this.host) this.link(p.connect(this.prefixe + this.code, { reliable: true, serialization: 'json', metadata: { v: VERSION, j: this.jeton } })); } catch (e) { if (this.peer) this.peer.destroy(); } finally { this.busy = false; }
   }
-  garder() { try { sessionStorage.setItem('quilles-table', JSON.stringify({ v: VERSION, code: this.code, host: this.host, j: this.jeton, t: Date.now(), p: this.sauve() })); } catch (e) { } }
-  oublier() { try { sessionStorage.removeItem('quilles-table'); } catch (e) { } }
+  garder() { try { sessionStorage.setItem(this.cle, JSON.stringify({ v: VERSION, code: this.code, host: this.host, j: this.jeton, t: Date.now(), p: this.sauve() })); } catch (e) { } }
+  oublier() { try { sessionStorage.removeItem(this.cle); } catch (e) { } }
   restore() { // page rechargée en pleine partie : rend ce qui était gardé, ou rien
-    let r; try { r = JSON.parse(sessionStorage.getItem('quilles-table') || 'null'); } catch (e) { } this.oublier(); if (!r || r.v !== VERSION || !/^\d{6}$/.test(r.code) || !(Date.now() - r.t < GARDE)) return null;
+    let r; try { r = JSON.parse(sessionStorage.getItem(this.cle) || 'null'); } catch (e) { } this.oublier(); if (!r || r.v !== VERSION || !/^\d{6}$/.test(r.code) || !(Date.now() - r.t < GARDE)) return null;
     this.host = !!r.host; this.code = r.code; this.jeton = String(r.j); this.on = true; this.status = 'connecte'; this.cut = this.tick = performance.now(); this.next = this.cut + 600; this.beat = setInterval(() => this.pulse(), 1000); return r;
   }
   fini(dire) { if (!this.on) return; if (dire) this.tell({ k: 'adieu' }); this.close(true); this.set('parti'); this.dit({ k: '_parti' }); }
-  close(muet) { clearInterval(this.beat); clearTimeout(this.timer); this.on = false; this.cut = 0; this.fail = null; this.err = ''; this.oublier(); const c = this.conn, p = this.peer; this.conn = this.peer = null; setTimeout(() => { if (c) try { c.close(); } catch (e) { } if (p) p.destroy(); }, 250); this.code = ''; if (!muet) this.set(''); }
+  close(muet) { clearInterval(this.beat); this.voix.quit(); this.f = null; this.geste = null; this.autre = Id.inconnu(); clearTimeout(this.timer); this.on = false; this.cut = 0; this.fail = null; this.err = ''; this.oublier(); const c = this.conn, p = this.peer; this.conn = this.peer = null; setTimeout(() => { if (c) try { c.close(); } catch (e) { } if (p) p.destroy(); }, 250); this.code = ''; if (!muet) this.set(''); }
   tell(m) { if (this.on && this.conn && this.conn.open) this.conn.send(m); }
+  /* gestes : seule la dernière position compte, un paquet perdu n'est pas renvoyé */
+  rapide(c, mien) { const f = this.f = c.peerConnection.createDataChannel('direct', { negotiated: true, id: 77, ordered: false, maxRetransmits: 0 }); f.binaryType = 'arraybuffer'; f.onmessage = e => { if (!mien() || !(e.data instanceof ArrayBuffer) || e.data.byteLength < 8 || e.data.byteLength > 400 || e.data.byteLength % 4) return; const p = new Float32Array(e.data); if (!p.every(Number.isFinite) || p[0] <= this.rseq) return; this.rseq = p[0]; this.geste = p; this.gesteT = this.last = performance.now(); }; }
+  montrer(L) { const f = this.f; if (!this.on || !f || f.readyState !== 'open' || f.bufferedAmount > 20000) return; const p = new Float32Array(L.length + 1); p[0] = ++this.seq; p.set(L, 1); try { f.send(p.buffer); } catch (e) { } }
+  get frais() { return !!(this.on && !this.cut && this.geste && performance.now() - this.gesteT < 1500); }
 }
 
 /* ============================================================
@@ -1886,7 +2288,7 @@ const OPTIONS = [
   { k: 'gfx', label: 'Affichage', v: [['auto', 'Auto'], ['fluide', 'Fluide'], ['beau', 'Beau']] },
   { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
 ];
-const VERSION = +'202612260656' || 1, cfg = { level: 1, dist: 3, trois: 'perd', aide: 2, force: 1.3, fond: 1.2, large: 1.1, gfx: 'auto', sound: true, record: 0 };
+const VERSION = +'202612261113' || 1, cfg = { level: 1, dist: 3, trois: 'perd', aide: 2, force: 1.3, fond: 1.2, large: 1.1, gfx: 'auto', sound: true, record: 0 };
 const garde = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, relis = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 { const s = relis('quilles-ar') || {}; for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; if (s.record > 0) cfg.record = s.record | 0; }
 
@@ -1895,13 +2297,13 @@ const canvas = $('vue'), DPR = window.devicePixelRatio || 1, BASE = 1 / Math.min
 const engine = new BABYLON.Engine(canvas, true, { alpha: true, stencil: false, audioEngine: false, xrCompatible: true }); engine.setHardwareScalingLevel(BASE);
 const scene = new BABYLON.Scene(engine); scene.useRightHandedSystem = true; scene.clearColor = CIEL; scene.skipPointerMovePicking = true;
 const cam = new BABYLON.TargetCamera('cam', new V3(1, 1.2, -2.5), scene); cam.minZ = 0.05; cam.maxZ = 900; cam.fov = 0.8;
-const D = batir(scene), snd = new Son(), net = new Net();
+const D = batir(scene), snd = new Son(), net = new Net('ludaro-quilles-v1-', 'quilles-table');
 const equipe = ['aino', 'eero', 'helmi', 'urho'].map(q => { const p = personne(scene, q, D.mP, D.piste); p.o = D.plat('og', D.mOmbre, 1, 1); p.o.visibility = 0.75; p.o.setEnabled(true); for (const m of p.n.getChildMeshes()) { D.portent.push(m); m.receiveShadows = false; } return p; });
 
 let state = 'accueil', mode = 'solo', xrOn = false, xr = null, vue = 'accueil', avant = 'accueil', arOk = false, ardoiseSale = true, msg = null, hudSale = true;
 // P.s : scores, P.r : lancers ratés de suite, P.n : numéro du lancer, P.c : quille visée
 const monde = new Monde(cfg.dist), P = { s: [0, 0], r: [0, 0], n: 0, tour: 0, ouvre: 0, phase: 'idle', c: null, t: 0, attente: 0, gagnant: -1, pourquoi: '', nb: [0, 0], best: 0, T: [], bouge: null, decal: null, dernier: null };
-const essai = () => mode === 'essai', humain = e => e === 0, ami = () => mode === 'ligne', reste = e => 50 - P.s[e];
+const essai = () => mode === 'essai', humain = e => e === 0, ami = () => mode === 'ligne', amiNom = () => net.autre.nom || 'ton ami', reste = e => 50 - P.s[e];
 
 /* ---------- quilles et bâton : corps physique et objet ---------- */
 const OR = BABYLON.Color3.FromHexString(COUL.soleil); for (const c of monde.L) { c.o = D.forme(c); c.o.overlayColor = OR; c.o.overlayAlpha = 0.42; c.vu = { x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, on: false }; }
@@ -1927,12 +2329,12 @@ function serrer() { const W = monde.large - 0.1, zf = -(monde.dist + monde.fond)
 const PLACES = [[-2.75, -5.2, 1], [2.55, -4.9, -1], [2.9, -6.0, -1], [-2.65, -6.35, 1]];
 const rival = () => mode === 'solo' ? equipe[cfg.level] : ami() ? equipe[net.host ? 2 : 1] : null;
 function placerGens() {
-  for (const [k, p] of equipe.entries()) { const joue = rival() === p && state !== 'accueil', on = joue || !xrOn; p.joue = joue; p.n.setEnabled(on); p.o.setEnabled(on); if (joue) { p.x = -0.95; p.z = 0.16; p.a = -0.10; } else { const [x, z] = PLACES[k]; p.x = x; p.z = z; p.a = Math.atan2(-(0 - x), -(-1.5 - z)); } p.n.position.set(p.x, 0, p.z); p.n.rotation.y = p.a; const t = GENS[p.qui].taille; p.o.position.set(p.x - 0.06 * t, 0.0035, p.z - 0.03 * t); p.o.scaling.set(0.72 * t, 1, 0.64 * t); }
+  for (const [k, p] of equipe.entries()) { if (p.direct) Gestes.lacher(p); Gestes.coiffer(p, ami() && net.on && rival() === p ? net.autre : null); const joue = rival() === p && state !== 'accueil', on = joue || !xrOn; p.joue = joue; p.n.setEnabled(on); p.o.setEnabled(on); if (joue) { p.x = -0.95; p.z = 0.16; p.a = -0.10; } else { const [x, z] = PLACES[k]; p.x = x; p.z = z; p.a = Math.atan2(-(0 - x), -(-1.5 - z)); } p.n.position.set(p.x, 0, p.z); p.n.rotation.y = p.a; const t = GENS[p.qui].taille; p.o.position.set(p.x - 0.06 * t, 0.0035, p.z - 0.03 * t); p.o.scaling.set(0.72 * t, 1, 0.64 * t); }
   if (state !== 'placement') D.refaireOmbres();
 }
 const say = (t, sub = '', d = 1.9) => { msg = { t, sub, until: performance.now() + d * 1000 }; ardoiseSale = true; const a = $('annonce'); a.textContent = t; if (sub) { const e = document.createElement('small'); e.textContent = sub; a.append(e); } a.classList.add('on'); clearTimeout(say.h); say.h = setTimeout(() => a.classList.remove('on'), d * 1000); };
 const taire = () => { msg = null; $('annonce').classList.remove('on'); ardoiseSale = true; };
-const NOMS = () => ['Toi', ami() ? 'Ton ami' : OPTIONS[0].v[cfg.level][1]];
+const NOMS = () => ['Toi', ami() ? net.nom : OPTIONS[0].v[cfg.level][1]];
 const REPLIQUES = [
   { bien: ['Regarde, regarde !', 'J’ai même pas visé'], rate: ['Il est lourd, ce bout de bois', 'C’est le vent !'], battu: ['On refait, on refait ?'], gagne: ['J’ai gagné, et j’ai huit ans'] },
   { bien: ['Dans le tas !', 'Ça, c’est du bois qui chante'], rate: ['Pff, trop fort', 'La quille a bougé, non ?'], battu: ['Bien joué. Un café ?'], gagne: ['Une revanche avant le sauna ?'] },
@@ -1992,27 +2394,28 @@ function reprendre(f) { // repartir d'une photo de la partie
 function accorder(a) { attendu.delete(a.n); const s = liste(a.s, 2, 0, 50), r = liste(a.r, 2, 0, 3), q = Array.isArray(a.q) && a.q.length === 12 && a.q.map(l => liste(l, 2, -10, 10)); if (!s || !r || !q || q.includes(null)) return; P.s = [s[1], s[0]]; P.r = [r[1], r[0]]; monde.q.forEach((c, i) => { if (Math.hypot(c.x - q[i][0], c.z - q[i][1]) > 1e-7) c.debout(q[i][0], q[i][1]); }); hudSale = ardoiseSale = true; }
 function pretLigne() { net.ici = true; net.tell({ k: 'pret', v: true, t: terrainIci() }); departLigne(); }
 function departLigne() { if (!net.host || !net.on || !net.ici || !amiPret || state !== 'jeu' || !['idle', 'fini'].includes(P.phase)) return; const a = terrainIci(), b = P.terrainAmi || a, t = { dist: Math.min(a.dist, b.dist), large: Math.min(a.large, b.large), fond: Math.min(a.fond, b.fond) }, qui = P.phase === 'fini' ? P.ouvre : 0; net.tell({ k: 'partie', t, qui: qui ^ 1, trois: cfg.trois }); commencer(t, qui, cfg.trois); }
-function commencer(t, qui, trois) { P.terrain = bonT(t); P.regles = { trois: trois === 'zero' ? 'zero' : 'perd' }; taire(); nouvelle(qui); placerGens(); if (qui) say('Ton ami commence', '', 1.6); else say('À toi de commencer', '', 1.6); }
+function commencer(t, qui, trois) { P.terrain = bonT(t); P.regles = { trois: trois === 'zero' ? 'zero' : 'perd' }; taire(); nouvelle(qui); placerGens(); if (qui) say(net.nom + ' commence', '', 1.6); else say('À toi de commencer', '', 1.6); }
 net.sauve = () => ['idle', 'fini'].includes(P.phase) ? null : { f: P.photo, d: P.dernier };
 net.dit = m => {
   if (m.k === '_connecte') { mode = 'ligne'; amiPret = false; net.ici = false; P.phase = 'idle'; P.terrain = null; snd.tick(true); if (state === 'accueil') { vue = 'ligne'; } placerGens(); drawDom(); if (panel.kind) dessiner(); }
+  else if (m.k === '_identite') { placerGens(); hudSale = ardoiseSale = true; if (panel.kind) dessiner(); }
   else if (m.k === '_coupe') { amiPret = false; if (state === 'jeu') say('Liaison coupée', 'on garde la partie, elle revient toute seule', 3); hudSale = ardoiseSale = true; drawDom(); }
   else if (m.k === '_retour') { if (net.ici) net.tell({ k: 'pret', v: true, t: terrainIci() }); if (P.dernier) net.tell(P.dernier); if (net.host && !['idle', 'fini'].includes(P.phase)) net.tell({ k: 'photo', f: retourner(P.photo) }); say('Liaison revenue', '', 1.4); drawDom(); }
   else if (m.k === '_parti') { if (state !== 'accueil' && ami()) { P.phase = 'idle'; if (xrOn) { state = 'menu'; mode = 'solo'; vider(); placerGens(); say('Ton ami est parti', '', 3); showPanel('menu'); } else home('ligne'); } drawDom(); }
-  else if (m.k === 'pret') { amiPret = !!m.v; if (m.t) P.terrainAmi = bonT(m.t); if (!amiPret && state === 'jeu') say('Ton ami est en pause', '', 2); departLigne(); hudSale = ardoiseSale = true; drawDom(); }
+  else if (m.k === 'pret') { amiPret = !!m.v; if (m.t) P.terrainAmi = bonT(m.t); if (!amiPret && state === 'jeu') say(net.nom + ' est en pause', '', 2); departLigne(); hudSale = ardoiseSale = true; drawDom(); }
   else if (m.k === 'partie' && !net.host) { if (state === 'jeu') commencer(m.t, m.qui ? 1 : 0, m.trois); }
   else if (m.k === 'lancer') { const l = { n: nb(m.n, 0, 1e6), p: liste(m.p, 3, -6, 6), q: liste(m.q, 4, -1, 1), v: liste(m.v, 3, -15, 15), w: liste(m.w, 3, -40, 40) }; if (l.p && l.q && l.v && l.w) recu.set(l.n, l); }
   else if (m.k === 'etat') { attendu.set(m.n, m); if (m.n === P.n - 1 && (P.phase === 'attente' || P.phase === 'fini')) accorder(m); }
   else if (m.k === 'photo' && !net.host) { if (m.f && (P.phase === 'idle' || nb(m.f.n, 0, 1e6) > P.n)) { mode = 'ligne'; if (reprendre(m.f)) placerGens(); } }
 };
-net.change = () => drawDom();
+net.change = () => { drawDom(); if (panel.kind) dessiner(); };
 
 /* ---------- les gens réagissent ---------- */
 function foule(k) { if (CALME.matches) return; for (const p of equipe) if (!p.joue || Math.random() < 0.5) { p.saut = 0.5 + 0.55 * k + Math.random() * 0.4; p.sd = Math.random() * 0.25; } }
 let cri = 9;
 function vivre(dt, now) {
   const reg = baton.actif && !monde.calme ? baton : null; for (const p of equipe) {
-    if (!p.n.isEnabled()) continue; p.t += dt; let y = 0; if (p.saut > 0) { if (p.sd > 0) p.sd -= dt; else { p.saut -= dt; y = Math.abs(Math.sin(p.saut * 9)) * 0.10; } } p.n.position.y = y; const lev = y > 0.005 ? 2.3 : 0;
+    if (!p.n.isEnabled()) continue; p.t += dt; if (p.joue && ami() && p.chef) { Gestes.parler(p, dt); if (Gestes.suivre(p, dt)) continue; } let y = 0; if (p.saut > 0) { if (p.sd > 0) p.sd -= dt; else { p.saut -= dt; y = Math.abs(Math.sin(p.saut * 9)) * 0.10; } } p.n.position.y = y; const lev = y > 0.005 ? 2.3 : 0;
     if (!CALME.matches) p.n.rotation.z = Math.sin(p.t * 0.9) * 0.012; const vx = reg ? reg.x : 0, vz = reg ? reg.z : p.joue ? monde.cz : P.phase === 'attente' || P.phase === 'bot' ? 0 : monde.cz, dx = vx - p.x, dz = vz - p.z; let a = Math.atan2(-dx, -dz) - p.a; a = Math.atan2(Math.sin(a), Math.cos(a)); const k = 1 - Math.exp(-dt * 5); p.tete.rotation.y += (clamp(a, -1.1, 1.1) - p.tete.rotation.y) * k; p.tete.rotation.x += ((reg ? clamp(Math.atan2(reg.y - 1.3, Math.hypot(dx, dz)), -0.4, 0.3) : -0.14) - p.tete.rotation.x) * k;
     if (!(p.joue && bot.bras)) for (const [i, b] of p.bras.entries()) b.rotation.x += ((lev || Math.sin(p.t * 1.1 + i * 3) * 0.05) - b.rotation.x) * (1 - Math.exp(-dt * 12));
   }
@@ -2044,8 +2447,11 @@ const bot = {
   reflechir(ms) { const t0 = performance.now(); while (performance.now() - t0 < ms) { if (!this.sim) { const l = this.L.shift(); if (!l) return true; const t = tirVers(this.p0, l.pointe, l.c.x, l.c.z); if (!t) continue; labo.copier(monde); labo.lancer(t.p, t.q, t.v, t.w); this.sim = l; } let vif = true; for (let i = 0; i < 12 && vif; i++) vif = labo.pas(); if (!vif || labo.t > 1.9) { const T = labo.q.filter(c => c.ny < 0.45 && c.y < 0.055).map(c => c.num), v = this.valeur(pointsDe(T)); if (v > this.mieux.v) this.mieux = { ...this.sim, v }; this.sim = null; } } return false; },
   tirer() { const F = FORCE[cfg.level], m = this.mieux, k = monde.dist / 3.5; return tirVers(this.p0, m.pointe, m.c.x + gauss() * F.x * k, m.c.z + gauss() * F.z * k) || tirVers(this.p0, false, m.c.x, m.c.z); },
   jouer(dt) {
-    const p = rival(), b = p.bras[1]; if (!this.plan) { // réfléchir, ou attendre le lancer de l'ami
-      const m = this.main(p, 0); main.p = [m[0], m[1] - 0.035, m[2]]; main.q = tenue(false); if (ami()) { const r = recu.get(P.n); if (!r) return; recu.delete(P.n); this.plan = r; } else { if (!this.mieux) this.idees(); const fini = this.reflechir(xrOn ? 3 : 6); if ((!fini && P.t < 2.6) || P.t < 0.7) return; this.plan = this.tirer(); } this.t = 0; this.pt = Math.abs(2 * (this.plan.q[1] * this.plan.q[2] + this.plan.q[3] * this.plan.q[0])) > 0.6; }
+    const p = rival(), b = p.bras[1]; if (ami() && p.direct) { // l'ami est en AR : on voit son vrai geste, le bâton part quand il lâche
+      const [m, q] = Gestes.tenu(p); main.p = m; if (q) main.q = q; const r = recu.get(P.n) || this.plan; if (r) { recu.delete(P.n); this.plan = null; lancer(r.p, r.q, r.v, r.w, main.p.map((v, i) => v - r.p[i])); } return;
+    }
+    if (!this.plan) { // réfléchir, ou attendre le lancer de l'ami
+      const el = ami() ? Gestes.elan * 0.55 : 0, m = this.main(p, el); if (ami()) { this.bras = true; b.rotation.x += (el - b.rotation.x) * (1 - Math.exp(-dt * 14)); } main.p = [m[0], m[1] - 0.035, m[2]]; main.q = tenue(false); if (ami()) { const r = recu.get(P.n); if (!r) return; recu.delete(P.n); this.plan = r; } else { if (!this.mieux) this.idees(); const fini = this.reflechir(xrOn ? 3 : 6); if ((!fini && P.t < 2.6) || P.t < 0.7) return; this.plan = this.tirer(); } this.t = 0; this.pt = Math.abs(2 * (this.plan.q[1] * this.plan.q[2] + this.plan.q[3] * this.plan.q[0])) > 0.6; }
     this.t += dt; this.bras = true; const t = this.t, t0 = 0.6, t1 = 1.2, t2 = 1.47; let a = 0; if (t < t0) a = 0.55 * lisse(0, t0, t); else if (t < t1) a = 0.55 - 1.55 * lisse(t0, t1, t); else a = -1.0 + 2.6 * Math.min(1, ((t - t1) / (t2 - t1 + 0.12)) ** 1.35); b.rotation.x = a; const m = this.main(p, a); main.p = [m[0], m[1] - 0.035, m[2]]; main.q = tenue(this.pt);
     if (t > t1 && a >= 0.62) { const r = this.plan; this.plan = null; this.relache = 0.5; lancer(r.p, r.q, r.v, r.w, main.p.map((v, i) => v - r.p[i])); }
   },
@@ -2128,6 +2534,48 @@ function tenirAR(dt) {
 function rayon(h, L) { h.ray.isVisible = true; h.ray.position.copyFrom(h.ro); h.ray.scaling.y = L; Q4.FromUnitVectorsToRef(V3.UpReadOnly, _d.copyFrom(h.rd).normalize(), h.ray.rotationQuaternion); }
 
 
+/* ============================================================
+   L'AMI EN CHAIR ET EN BOIS : le personnage prend la place, la tête
+   et les mains de l'ami. Commun au palet et aux quilles.
+   Paquet : [1] mode (2 en AR, 1 à l'écran), [2] élan au doigt,
+   [3] main qui tient, [4..10] tête, [11..18] et [19..26] mains.
+   ============================================================ */
+const Gestes = {
+  t: 0, B0: new V3(0, -1, 0), v: new V3(), w: new V3(), q: new Q4(), r: new Q4(), out: new V3(),
+  envoyer(now) {
+    if (!net.on || net.cut || now - this.t < 26) return; this.t = now; const L = new Array(26).fill(0), y = -D.root.rotation.y / 2, tour = new Q4(0, Math.sin(y), 0, Math.cos(y));
+    const pose = (p, q, o) => { versJeu(p, this.v); tour.multiplyToRef(q, this.q); [this.v.x, this.v.y, this.v.z, this.q.x, this.q.y, this.q.z, this.q.w].forEach((x, i) => { L[o + i] = x; }); };
+    if (xrOn && state !== 'placement') { const c = xr.baseExperience.camera; L[0] = 2; pose(c.position, c.rotationQuaternion, 3); hands.forEach((h, i) => { if (h.ok) { L[10 + i * 8] = 1; pose(h.p, h.rq, 11 + i * 8); } }); if (aLancer()) { const i = hands[mainForte].ok ? mainForte : mainForte ^ 1; L[2] = 1 + i; this.objet().forEach((x, n) => { L[14 + i * 8 + n] = x; }); } }
+    else { L[0] = 1; L[1] = flat.id !== null && aLancer() ? clamp(flat.dy / tirer0(), 0, 1.25) : 0; } net.montrer(L);
+  },
+  get vif() { return net.frais && net.geste[1] === 2; }, get elan() { return net.frais && net.geste[1] === 1 ? clamp(net.geste[2], 0, 1.25) : 0; },
+  /* le personnage suit la tête et les deux mains ; faux si l'ami joue à l'écran */
+  suivre(p, dt) {
+    if (!this.vif) { if (p.direct) this.lacher(p); return false; } const g = net.geste, k = 1 - Math.exp(-dt * 20), T = GENS[p.qui].taille, hx = clamp(g[4], -1.5, 1.5), hy = clamp(g[5], 0.3, 2.3), hz = clamp(g[6], -1.5, 2.5), f = (o, x, y, z, v) => { const [a, b, c, d] = [g[o], g[o + 1], g[o + 2], g[o + 3]], tx = 2 * (b * z - c * y), ty = 2 * (c * x - a * z), tz = 2 * (a * y - b * x); return v.set(x + d * tx + b * tz - c * ty, y + d * ty + c * tx - a * tz, z + d * tz + a * ty - b * tx); };
+    if (!p.direct) { p.direct = true; p.x0 = p.x; p.z0 = p.z; p.a0 = p.a; }
+    const r = Math.hypot(g[7], g[8], g[9], g[10]); if (r < 0.9 || r > 1.1) return true; f(7, 0, 0, -1, this.v); const lacet = Math.atan2(-this.v.x, -this.v.z), haut = Math.asin(clamp(this.v.y, -1, 1)); f(7, 1, 0, 0, this.w); const roulis = Math.asin(clamp(this.w.y, -1, 1));
+    // il reste un pas à ta gauche, là où tu le vois ; le corps ne tourne que quand la tête l'entraîne
+    p.x += (-0.95 + clamp(hx, -0.55, 0.55) - p.x) * k; p.z += (hz - 0.12 - p.z) * k; let e = lacet - p.a; e = Math.atan2(Math.sin(e), Math.cos(e)); if (Math.abs(e) > 0.45) p.a += (e - Math.sign(e) * 0.45) * (1 - Math.exp(-dt * 6)); p.n.position.set(p.x, 0, p.z); p.n.rotation.y = p.a; p.n.rotation.z = 0; p.o.position.set(p.x - 0.06 * T, 0.0035, p.z - 0.03 * T);
+    e = Math.atan2(Math.sin(lacet - p.a), Math.cos(lacet - p.a)); const R = p.tete.rotation; R.y += (clamp(e, -1.3, 1.3) - R.y) * k; R.x += (clamp(haut, -0.9, 0.7) - R.x) * k; R.z += (clamp(roulis, -0.5, 0.5) - R.z) * k;
+    const c = Math.cos(p.a), s = Math.sin(p.a); p.main = p.main || [new V3(), new V3()];
+    for (const i of [0, 1]) { const b = p.bras[i], sg = i ? 1 : -1, o = 11 + i * 8; b.rotationQuaternion = b.rotationQuaternion || Q4.RotationYawPitchRoll(0, 0, sg * 0.15); let l = 1;
+      if (g[o]) { const ex = sg * 0.19, ez = 0.07, dx = clamp(g[o + 1], -3, 3) - (hx + ex * c + ez * s), dy = clamp(g[o + 2], -1, 3) - (hy - 0.25), dz = clamp(g[o + 3], -3, 3) - (hz - ex * s + ez * c), n = Math.hypot(dx, dy, dz) || 1; l = clamp(n / 0.62, 0.78, 1); this.w.set((c * dx - s * dz) / n, dy / n, (s * dx + c * dz) / n); Q4.FromUnitVectorsToRef(this.B0, this.w, this.r); } else Q4.RotationYawPitchRollToRef(0, 0, sg * 0.15, this.r);
+      Q4.SlerpToRef(b.rotationQuaternion, this.r, 1 - Math.exp(-dt * 26), b.rotationQuaternion); b.scaling.y += (l - b.scaling.y) * k; this.B0.rotateByQuaternionToRef(b.rotationQuaternion, this.w); const q = b.position, L = 0.47 * b.scaling.y, X = (q.x + this.w.x * L) * T, Y = (q.y + this.w.y * L) * T, Z = (q.z + this.w.z * L) * T; p.main[i].set(p.x + X * c + Z * s, Y, p.z - X * s + Z * c); }
+    return true;
+  },
+  lacher(p) { p.direct = false; p.x = p.x0; p.z = p.z0; p.a = p.a0; p.n.position.set(p.x, 0, p.z); p.n.rotation.y = p.a; p.tete.rotation.z = 0; for (const b of p.bras) { b.rotationQuaternion = null; b.scaling.y = 1; } const T = GENS[p.qui].taille; p.o.position.set(p.x - 0.06 * T, 0.0035, p.z - 0.03 * T); },
+  /* ce que tient sa main, dans le repère du jeu : [position, orientation] */
+  tenu(p) { const g = net.geste, i = g[3] === 1 ? 0 : 1, m = p.main[i], o = 15 + i * 8; return [[m.x, m.y - 0.02, m.z], g[11 + i * 8] ? [g[o], g[o + 1], g[o + 2], g[o + 3]] : null]; },
+  /* le couvre-chef, le prénom et la voix ; q vaut null quand ce personnage n'est pas l'ami */
+  coiffer(p, q) {
+    if (!q && !p.chef) return; if (!p.chef) { const mk = (n, c, r) => { const m = new BABYLON.PBRMaterial(n, scene); m.albedoColor = BABYLON.Color3.FromHexString(c).toLinearSpace(); m.metallic = 0; m.roughness = r; return m; }; p.chef = Id.chapeaux(scene, p.tete, mk); p.chef.n.scaling.setAll(1.16); p.chef.n.position.set(0, 0.128 + 0.012, 0.004 - 0.07 * 1.16); p.plaque = Id.plaque(scene, p.n, FONT, 1.5); p.siens = p.tete.getChildMeshes(true).filter(m => ['couvre-chef', 'coiffe'].includes(m.name)); }
+    p.chef.n.setEnabled(!!q); for (const m of p.siens) m.setEnabled(!q); if (q) p.chef.mettre(q); p.plaque.ecrire(q); if (!q) p.plaque.placer(false);
+  },
+  parler(p, dt) { const v = Id.lueur.suivre(net.voix.niveau(), dt); Id.lueur.teindre(p.chef.tissu, net.autre); p.tete.scaling.y = 1 + v * 0.055 * (0.6 + 0.4 * Math.sin(performance.now() / 45)); p.plaque.placer(true, 0, 1.74, 0); if (D.monde.isEnabled() && performance.now() - (p.omT || 0) > 180 && Math.hypot(p.x - (p.omX || 0), p.z - (p.omZ || 0)) > 0.05) { p.omT = performance.now(); p.omX = p.x; p.omZ = p.z; D.refaireOmbres(); } },
+};
+
+Gestes.objet = () => main.q;
+
 /* ---------- placement : tes pieds sur la ligne, les quilles sur ton sol ---------- */
 let needPlace = 0, attenteAR = null;
 function placeFront() { const c = xr.baseExperience.camera, f = c.getForwardRay().direction, l = Math.hypot(f.x, f.z) || 1; D.root.position.set(c.position.x + f.x / l * 0.28, 0, c.position.z + f.z / l * 0.28); D.root.rotation.y = Math.atan2(-f.x, -f.z); }
@@ -2164,9 +2612,9 @@ function drawMenu() {
   if (page === 'reglages') { text(g, 'Réglages', 60, 160, 66, 800); button(Pn, Pn.pw - 270, 122, 210, 76, 'Retour', false, () => { page = 'menu'; dessiner(); }); let y = 240; for (const k of ['aide', 'force', 'dist', 'fond', 'large', 'trois', 'gfx', 'sound']) { if (ami() && (k === 'dist' || k === 'trois')) continue; ligneOpt(k, y, 66, 460); y += 80; } if (perf.fps) text(g, `${perf.fps} images/s`, 60, Pn.ph - 34, 26, 400, TON.doux); Pn.t.update(); return; }
   text(g, fini ? titreFin() : vif ? 'Pause' : ami() ? 'À deux en ligne' : 'Quilles finlandaises', 60, 165, 74, 800, TON.encre, 'left', FONT, W); let y = 240;
   if (vif || fini) { const E = essai() ? [0] : [0, 1], w = W / E.length; E.forEach(e => { rr(g, 60 + e * w, y, w - 8, 190, 24); g.fillStyle = e ? TON.b : TON.a; g.fill(); text(g, NOMS()[e], 96 + e * w, y + 95, 54, 700, '#fff', 'left', FONT, w * 0.5); text(g, '' + P.s[e], 60 + e * w + w - 50, y + 102, 130, 800, '#fff', 'right'); }); y += 225; for (const [a, b] of bilan()) { text(g, a, 60, y + 24, 34, 400, TON.doux); text(g, b, Pn.pw - 60, y + 24, 36, 600, TON.encre, 'right'); y += 60; } }
-  else if (ami()) text(g, amiPret ? 'Ton ami est prêt, il t’attend.' : 'Ton ami est connecté.', 60, y + 40, 40, 400, TON.doux);
+  else if (ami()) text(g, net.nom + (amiPret ? ' est là et t’attend.' : ' est connecté.'), 60, y + 40, 40, 400, TON.doux);
   else { const M = [['solo', 'Contre un habitué'], ['essai', 'Seul']], w = (W - 14) / 2; M.forEach(([k, l], i) => button(Pn, 60 + i * (w + 14), y, w, 88, l, mode === k, () => { mode = k; placerGens(); dessiner(); })); y += 112; if (mode === 'solo') { const o = OPTIONS[0], bw = (W - 14) / 2; o.v.forEach((v, i) => button(Pn, 60 + (i % 2) * (bw + 14), y + (i >> 1) * 116, bw, 104, v[1], cfg.level === v[0], () => setOpt('level', v[0]), false, v[2])); y += 244; } else { text(g, 'Atteins 50 pile avec le moins de lancers possible.', 60, y + 40, 36, 400, TON.doux, 'left', FONT, W); if (cfg.record) text(g, `Ton record : ${cfg.record} lancers`, 60, y + 100, 40, 700); y += 244; } ligneOpt('dist', y); }
-  const go = Pn.ph - 140; button(Pn, 60, go, 320, 100, vif ? 'Reprendre' : fini ? 'Rejouer' : 'Jouer', false, () => play(vif), true); let x = 396; for (const [l, w, f] of [...((vif || fini) && !ami() ? [['Changer', 180, () => { P.phase = 'idle'; vider(); placerGens(); dessiner(); }]] : []), ['Réglages', 190, () => { page = 'reglages'; dessiner(); }], ['Déplacer', 180, () => { state = 'placement'; poserTerrain(); showPanel('placement'); }], ['Quitter', 0, () => xr.baseExperience.exitXRAsync()]]) { const ww = w || Pn.pw - 60 - x; button(Pn, x, go, ww, 100, l, false, f); x += ww + 12; } Pn.t.update();
+  const go = Pn.ph - 140; button(Pn, 60, go, 320, 100, vif ? 'Reprendre' : fini ? 'Rejouer' : 'Jouer', false, () => play(vif), true); let x = 396; for (const [l, w, f] of [...((vif || fini) && !ami() ? [['Changer', 180, () => { P.phase = 'idle'; vider(); placerGens(); dessiner(); }]] : []), ['Réglages', 190, () => { page = 'reglages'; dessiner(); }], ['Déplacer', 180, () => { state = 'placement'; poserTerrain(); showPanel('placement'); }], ...(ami() ? [[net.voix.mic ? 'Micro ouvert' : 'Micro coupé', 210, () => net.voix.toggle()]] : []), ['Quitter', 0, () => xr.baseExperience.exitXRAsync()]]) { const ww = w || Pn.pw - 60 - x; button(Pn, x, go, ww, 100, l, false, f); x += ww + 12; } Pn.t.update();
 }
 function drawPlacement() {
   const Pn = panel, g = Pn.g; fondP(Pn); text(g, 'Place le terrain', 60, 165, 70, 800); text(g, 'Le cadre blanc doit tenir dans ta pièce, les quilles n’en sortent jamais.', 60, 232, 33, 400, TON.doux, 'left', FONT, Pn.pw - 120);
@@ -2191,7 +2639,7 @@ function plan2D(g, x, y, s) {
 function drawArdoise() {
   const g = ardoise.g, W = ardoise.pw, H = ardoise.ph; g.clearRect(0, 0, W, H); rr(g, 4, 4, W - 8, H - 8, 40); g.fillStyle = '#d8b888'; g.fill(); rr(g, 24, 24, W - 48, H - 48, 26); g.fillStyle = TON.encre; g.fill(); plan2D(g, W - 500, 60, 440);
   (essai() ? [0] : [0, 1]).forEach(e => { const y = 62 + e * 172; rr(g, 58, y, 500, 156, 24); g.fillStyle = e ? TON.b : TON.a; g.fill(); if (P.tour === e && P.phase !== 'fini') { g.lineWidth = 8; g.strokeStyle = COUL.soleil; g.stroke(); } text(g, NOMS()[e], 86, y + 52, 50, 700, '#fff', 'left', FONT, 300); text(g, '' + P.s[e], 530, y + 84, 132, 800, '#fff', 'right'); text(g, P.s[e] < 50 ? `reste ${reste(e)}` : '', 86, y + 114, 38, 400, 'rgba(255,255,255,.85)'); for (let i = 0; i < P.r[e]; i++) { g.beginPath(); g.arc(290 + i * 34, y + 114, 11, 0, 7); g.fillStyle = COUL.soleil; g.fill(); } });
-  const m = msg && performance.now() < msg.until ? msg : null, t = m ? m.t : aLancer() ? 'À toi de lancer' : P.phase === 'bot' ? `À ${ami() ? 'ton ami' : NOMS()[1]}` : ami() && P.phase === 'idle' ? 'En attente de ton ami' : ''; text(g, t, 62, 462, 62, 800, '#fff', 'left', FONT, 490); const s = m ? m.sub : aLancer() ? (P.c && cfg.aide ? `Tu regardes la ${P.c.num}` : 'Serre, balance, lâche') : ''; if (s) text(g, s, 64, 536, 40, 400, '#c9dcd3', 'left', FONT, 490); ardoise.t.update();
+  const m = msg && performance.now() < msg.until ? msg : null, t = m ? m.t : aLancer() ? 'À toi de lancer' : P.phase === 'bot' ? `À ${ami() ? amiNom() : NOMS()[1]}` : ami() && P.phase === 'idle' ? `En attente de ${amiNom()}` : ''; text(g, t, 62, 462, 62, 800, '#fff', 'left', FONT, 490); const s = m ? m.sub : aLancer() ? (P.c && cfg.aide ? `Tu regardes la ${P.c.num}` : 'Serre, balance, lâche') : ''; if (s) text(g, s, 64, 536, 40, 400, '#c9dcd3', 'left', FONT, 490); ardoise.t.update();
 }
 
 /* ============================================================
@@ -2228,13 +2676,13 @@ function update(now) {
     for (const h of hands) h.ray.isVisible = false; if (panel.m.isVisible) pointPanel(); if (state === 'placement') { place(dt); if (hands.some(h => h.ok && h.aDown)) placed(); } else if (state === 'jeu') { if (hands.some(h => h.ok && h.bDown)) pause(); else tenirAR(dt); }
   }
   if (state === 'jeu') { P.t += dt; if (P.phase === 'bot') bot.jouer(dt); else if (P.phase === 'vol') { if (!monde.avancer(dt)) compter(); } else if (P.phase === 'compte' && P.t > P.attente) relever(); else if (P.phase === 'releve' && P.t > 0.85) apres(); if (bot.relache > 0) { bot.relache -= dt; if (bot.relache <= 0) bot.bras = false; } }
-  if (!xrOn) cadrer(dt); flatUpdate(dt); vivre(dt, now); montrer(now);
+  if (!xrOn) cadrer(dt); flatUpdate(dt); vivre(dt, now); montrer(now); Gestes.envoyer(now);
   if (xrOn) { const on = state === 'jeu' || (state === 'menu' && P.phase !== 'idle'); ardoise.m.isVisible = on; ardoise.m.position.set(-monde.large - 0.10, 0.95, monde.cz + 0.25); ardoise.m.rotation.y = 0.42; if (msg && now > msg.until) { msg = null; ardoiseSale = true; } if (on && ardoiseSale) { ardoiseSale = false; drawArdoise(); } } else if (hudSale) hud();
   if (snd.ctx) { const c = scene.activeCamera; snd.listener(c.globalPosition, c.getForwardRay(1).direction, V3.UpReadOnly); }
 }
 function hud() {
   hudSale = false; const N = NOMS(); $('e-a').textContent = N[0]; $('e-b').textContent = N[1]; for (const [e, l] of [[0, 'a'], [1, 'b']]) { $('s-' + l).textContent = P.s[e]; $('m-' + l).textContent = P.s[e] < 50 ? `reste ${reste(e)}` : ''; $('p-' + l).innerHTML = '<u></u>'.repeat(P.r[e]); $('p-' + l).title = P.r[e] ? `${P.r[e]} raté${P.r[e] > 1 ? 's' : ''} de suite` : ''; document.querySelector('.eq.' + l).classList.toggle('tour', P.tour === e && !essai() && P.phase !== 'idle'); }
-  document.querySelector('.eq.b').hidden = essai(); $('coup').hidden = !aLancer(); $('carte').hidden = P.phase === 'idle'; if (P.phase === 'idle' && ami()) { $('conseil').hidden = false; $('conseil').textContent = amiPret ? 'La partie commence…' : 'En attente de ton ami, il doit appuyer sur Jouer'; } else if (P.phase !== 'attente') $('conseil').hidden = true;
+  document.querySelector('.eq.b').hidden = essai(); $('coup').hidden = !aLancer(); $('carte').hidden = P.phase === 'idle'; if (P.phase === 'idle' && ami()) { $('conseil').hidden = false; $('conseil').textContent = amiPret ? 'La partie commence…' : `En attente de ${amiNom()}, qui doit appuyer sur Jouer`; } else if (P.phase !== 'attente') $('conseil').hidden = true;
   $('c-plat').setAttribute('aria-pressed', !flat.pointe); $('c-pointe').setAttribute('aria-pressed', flat.pointe); const c = $('carte').getContext('2d'); c.clearRect(0, 0, 236, 236); plan2D(c, 0, 0, 236);
 }
 scene.onBeforeRenderObservable.add(() => update(performance.now()));
@@ -2266,7 +2714,7 @@ async function enterAR() {
 let veille = null; const LIGNE_OK = !!window.RTCPeerConnection && !/claude/.test(location.hostname) && window.origin !== 'null';
 async function eveil(on) { try { if (on && navigator.wakeLock && !veille) { veille = await navigator.wakeLock.request('screen'); veille.addEventListener('release', () => { veille = null; }); } else if (!on && veille) await veille.release(); } catch (e) { } }
 function vider() { baton.actif = false; main.on = false; P.T = []; P.bouge = null; bot.vide(); bot.plan = null; poserTerrain(ami() ? null : terrainIci()); monde.former(); }
-function play(suite) { snd.init(); snd.ambiance(xrOn ? 0 : 0.08); state = 'jeu'; hidePanel(); taire(); lastT = performance.now(); hudSale = ardoiseSale = true; for (const h of hands) h.tient = false; if (ami()) { if (!suite && P.phase !== 'fini') P.phase = 'idle'; poserTerrain(); placerGens(); if (!suite) say('En attente de ton ami', '', 2.5); pretLigne(); if (suite && P.phase === 'attente') conseiller(); } else { if (!suite) nouvelle(P.phase === 'fini' ? P.ouvre : 0); else { poserTerrain(); if (P.phase === 'attente') conseiller(); } placerGens(); } eveil(true); drawDom(); if (!xrOn) document.activeElement && document.activeElement.blur(); }
+function play(suite) { snd.init(); snd.ambiance(xrOn ? 0 : 0.08); state = 'jeu'; hidePanel(); taire(); lastT = performance.now(); hudSale = ardoiseSale = true; for (const h of hands) h.tient = false; if (ami()) { if (!suite && P.phase !== 'fini') P.phase = 'idle'; poserTerrain(); placerGens(); if (!suite) say('En attente de ' + amiNom(), '', 2.5); pretLigne(); if (suite && P.phase === 'attente') conseiller(); } else { if (!suite) nouvelle(P.phase === 'fini' ? P.ouvre : 0); else { poserTerrain(); if (P.phase === 'attente') conseiller(); } placerGens(); } eveil(true); drawDom(); if (!xrOn) document.activeElement && document.activeElement.blur(); }
 function pause() { if (state !== 'jeu') return; state = 'menu'; vue = 'pause'; flat.id = null; eveil(false); taire(); for (const h of hands) h.tient = false; if (ami()) { net.ici = false; net.tell({ k: 'pret', v: false }); if (P.phase === 'idle') { state = 'accueil'; vue = 'ligne'; } } drawDom(); if (xrOn) { if (state === 'accueil') state = 'menu'; showPanel('menu'); } }
 function home(v = 'accueil') { state = 'accueil'; vue = v; P.phase = 'idle'; taire(); eveil(false); snd.ambiance(0); if (v !== 'ligne') mode = 'solo'; vider(); placerGens(); drawDom(); }
 const quitter = () => { if (ami() && net.on) net.fini(true); home(); };
@@ -2279,12 +2727,14 @@ function drawDom() {
   $('sous').textContent = e === 'accueil' ? (arOk ? 'En AR, les quilles sont posées sur ton sol.' : 'En AR sur Quest, ou ici au doigt. 50 points pile pour gagner.') : e === 'essai' ? 'Atteins 50 pile avec le moins de lancers possible.' + (cfg.record ? ` Ton record est de ${cfg.record}.` : '') : e === 'pause' && fini && mode === 'solo' ? replique(P.gagnant ? 'gagne' : 'battu', 1) : e === 'pause' && ami() && net.cut ? 'Liaison coupée, elle revient toute seule.' : ''; $('sous').hidden = !$('sous').textContent; $('arriere').hidden = e === 'accueil' || e === 'pause';
   $('gens').innerHTML = opt('level').v.map((v, i) => `<button type="button" id="o-level-${i}" aria-pressed="${cfg.level === v[0]}"><b>${v[1]}</b><span>${v[2]}</span></button>`).join(''); const hote = e !== 'ligne' || (relie && net.host); $('o-partie').innerHTML = hote ? (e === 'essai' ? ['dist', 'aide'] : ['dist', 'trois']).map(k => segment(opt(k))).join('') : ''; $('options').innerHTML = OPTIONS.filter(o => !['level', 'dist', 'trois'].includes(o.k) && (!o.xr || arOk)).map(segment).join('');
   for (const o of OPTIONS) o.v.forEach((v, i) => { for (const b of document.querySelectorAll(`#o-${o.k}-${i}`)) b.onclick = () => { setOpt(o.k, v[0]); const q = $(`o-${o.k}-${i}`); q && q.focus(); }; });
-  { const st = net.status, att = st === 'attente'; $('moncode').hidden = !att; $('lecode').textContent = net.code; $('creer').hidden = relie || att || !LIGNE_OK; $('creer').disabled = st === 'ouverture' || st === 'recherche'; $('rejoindre').hidden = relie || att || !LIGNE_OK; $('etatnet').textContent = !LIGNE_OK ? 'Le jeu en ligne marche depuis la page publiée du jeu, pas depuis cet aperçu.' : net.err || (relie ? (net.cut ? 'Liaison coupée, elle revient toute seule.' : amiPret ? 'Ton ami est prêt, il t’attend.' : 'Ton ami est connecté.' + (net.host ? '' : ' Il choisit la distance.')) : { ouverture: 'Ouverture de la partie…', recherche: 'Recherche de ton ami…', attente: 'La partie commencera quand il aura rejoint.', parti: 'Ton ami est parti.' }[st] || 'Crée une partie, ou tape le code de ton ami.'); }
+  { const st = net.status, att = st === 'attente'; $('moncode').hidden = !att; $('lecode').textContent = net.code; $('creer').hidden = relie || att || !LIGNE_OK; $('creer').disabled = st === 'ouverture' || st === 'recherche'; $('rejoindre').hidden = relie || att || !LIGNE_OK; $('etatnet').textContent = !LIGNE_OK ? 'Le jeu en ligne marche depuis la page publiée du jeu, pas depuis cet aperçu.' : net.err || (relie ? (net.cut ? 'Liaison coupée, elle revient toute seule.' : net.nom + (amiPret ? ' est là et t’attend.' : ' est connecté.' + (net.host ? '' : ' La distance se règle de son côté.'))) : { ouverture: 'Ouverture de la partie…', recherche: 'Recherche de ton ami…', attente: 'La partie commencera quand il aura rejoint.', parti: 'Ton ami est parti.' }[st] || 'Crée une partie, ou tape le code de ton ami.'); }
+  { const v = net.voix, t = v.err || (v.mic ? 'Micro ouvert, couper' : 'Micro coupé, ouvrir'); $('b-micro').hidden = !net.on || (e !== 'ligne' && e !== 'pause'); $('b-micro').textContent = t; $('micro').hidden = !net.on; for (const b of [$('b-micro'), $('micro')]) b.setAttribute('aria-pressed', v.mic); $('micro').setAttribute('aria-label', v.mic ? 'Couper le micro' : 'Ouvrir le micro'); }
   $('bilan').className = essai() ? 'seul' : ''; $('n-b').parentNode.hidden = essai(); $('n-a').textContent = NOMS()[0]; $('n-b').textContent = NOMS()[1]; $('b-a').textContent = P.s[0]; $('b-b').textContent = P.s[1]; $('stats').innerHTML = bilan().map(q => `<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('');
   document.querySelector('.go').hidden = !joue; $('ar').hidden = !arOk; const l = e === 'pause' ? (fini ? 'Rejouer' : 'Reprendre') : 'Jouer'; $('ar').textContent = l + ' en AR'; $('essai').textContent = l + (arOk ? ' sur cet écran' : ''); $('essai').classList.toggle('fort', !arOk); $('changer').hidden = !window.changerJeu || e !== 'accueil'; $('regler').hidden = e === 'reglages' || e === 'regles'; $('regles').hidden = e === 'regles' || e === 'pause'; $('retour').hidden = !(e === 'pause' || (e === 'ligne' && (relie || net.status === 'attente'))); $('retour').textContent = e === 'ligne' ? 'Fermer la partie' : fini && !ami() ? 'Retour à l’accueil' : 'Quitter la partie';
 }
 const aller = v => { avant = ['reglages', 'regles'].includes(vue) ? avant : vue; vue = v; if (['solo', 'essai'].includes(v)) { mode = v; placerGens(); } drawDom(); };
 for (const k of ['solo', 'ligne', 'essai']) $('v-' + k).onclick = () => aller(k); $('regler').onclick = () => aller('reglages'); $('regles').onclick = () => aller('regles'); $('arriere').onclick = () => { if (['reglages', 'regles'].includes(vue)) vue = avant; else { if (vue === 'ligne' && (net.on || net.status)) { if (net.on) net.fini(true); net.close(); mode = 'solo'; } vue = 'accueil'; } drawDom(); };
+$('b-micro').onclick = $('micro').onclick = () => { snd.init(); net.voix.toggle(); }; Id.champs($('identite'), () => net.presenter());
 $('creer').onclick = () => { snd.init(); net.create(); }; $('rejoindre').onsubmit = e => { e.preventDefault(); snd.init(); const c = $('code').value.replace(/\D/g, ''); if (c.length === 6) net.join(c); else { net.err = 'Le code a six chiffres.'; drawDom(); } };
 $('copier').onclick = async () => { const u = location.href.split('#')[0] + '#' + net.code; try { await navigator.clipboard.writeText(u); $('copier').textContent = 'Lien copié'; } catch (e) { $('copier').textContent = 'Copie refusée, donne le code'; } setTimeout(() => { $('copier').textContent = 'Copier le lien'; }, 2200); };
 $('changer').onclick = () => window.changerJeu && window.changerJeu(); $('ar').onclick = enterAR; $('essai').onclick = () => play(state === 'menu' && P.phase !== 'fini'); $('pause').onclick = pause; $('retour').onclick = quitter; const style = p => { flat.pointe = p; hudSale = true; snd.tick(p); }; $('c-plat').onclick = () => style(false); $('c-pointe').onclick = () => style(true);
@@ -2295,7 +2745,7 @@ home(); startQuality(); engine.runRenderLoop(() => scene.render());
 if (LIGNE_OK) { const g = net.restore(); if (g) { mode = 'ligne'; net.set('connecte'); if (g.p && g.p.f && reprendre(g.p.f)) { P.dernier = g.p.d || null; if (P.dernier && P.dernier.n === P.n && P.tour === 0) { const l = P.dernier; lancer(l.p, l.q, l.v, l.w); } state = 'menu'; vue = 'pause'; } else vue = 'ligne'; placerGens(); drawDom(); } else if (/^#\d{6}$/.test(location.hash)) { vue = 'ligne'; $('code').value = location.hash.slice(1); drawDom(); } }
 if (document.fonts) Promise.all([400, 600, 700, 800].map(p => document.fonts.load(p + ' 40px Gabarito'))).then(() => { D.graver(); ardoiseSale = hudSale = true; });
 $('charge').remove();
-if (window.__banc) window.__j = { P, monde, cfg, D, cam, camS, bot, flat, hands, scene, engine, net, main, recu, equipe, play, pause, nouvelle, lancer, corriger, tirVers, viser, setOpt, panel, placed, update, vider, home, get state() { return state; }, get mode() { return mode; }, set mode(v) { mode = v; }, get xrOn() { return xrOn; }, get amiPret() { return amiPret; } };
+if (window.__banc) window.__j = { P, monde, cfg, D, cam, camS, bot, flat, hands, scene, engine, net, main, Gestes, enterAR, recu, equipe, play, pause, nouvelle, lancer, corriger, tirVers, viser, setOpt, panel, placed, update, vider, home, get state() { return state; }, get mode() { return mode; }, set mode(v) { mode = v; }, get xrOn() { return xrOn; }, get amiPret() { return amiPret; } };
 
 }</script>
 <script>
@@ -2315,7 +2765,7 @@ if (window.__banc) window.__j = { P, monde, cfg, D, cam, camS, bot, flat, hands,
   { const g = id('ec').getContext('2d'); g.fillStyle = '#f3eee0'; g.fillRect(0, 0, 1200, 52); let s = 8 * 7919; const al = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 130; i++) { g.fillStyle = al() < 0.75 ? 'rgba(40,32,28,.82)' : 'rgba(150,110,80,.5)'; g.beginPath(); g.ellipse(al() * 1200, al() * 52, 5 + al() * 22, 0.7 + al() * 1.6, 0, 0, 7); g.fill(); } }
   // un lien d'invitation (#CODE) ouvre les quilles ; recharger la page garde le jeu en cours
   const h = location.hash.slice(1), nav = range(() => performance.getEntriesByType('navigation')[0].type, ''), der = range(() => sessionStorage.getItem(CLE), null);
-  if (/^\d{6}$/.test(h) || h === 'quilles') lancer('quilles'); else if (h === 'palet') lancer('palet'); else if (nav === 'reload' && (der === 'palet' || der === 'quilles')) lancer(der);
+  if (/^\d{6}$/.test(h) || h === 'quilles') lancer('quilles'); else if (h === 'palet' || /^palet-\d{6}$/.test(h)) lancer('palet'); else if (nav === 'reload' && (der === 'palet' || der === 'quilles')) lancer(der);
 }
 </script>
 </body>

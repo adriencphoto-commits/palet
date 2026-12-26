@@ -6,9 +6,10 @@ b64 = lambda p: base64.b64encode(p.read_bytes()).decode()
 def police(dossier, nom, fichier, poids):
     return "@font-face{font-family:'%s';font-weight:%s;font-display:block;src:url(data:font/woff2;base64,%s) format('woff2')}" % (nom, poids, b64(dossier / 'polices' / fichier))
 PALET, QUILLES = R / 'source', R / 'quilles' / 'source'
+RESEAU = ['commun/ami', 'commun/voix', 'commun/net']  # le jeu à deux, partagé par les deux jeux
 JEUX = {
-    'palet': (PALET, ['formes', 'outils', 'matieres', 'physique', 'gens', 'decor', 'son', 'jeu'], [police(PALET, 'Abril Fatface', 'abril-fatface-latin-400-normal.woff2', '400'), police(PALET, 'Jost', 'jost-latin-wght-normal.woff2', '100 900')]),
-    'quilles': (QUILLES, ['formes', 'outils', 'matieres', 'physique', 'gens', 'decor', 'son', 'net', 'jeu'], [police(QUILLES, 'Gabarito', 'gabarito-latin-wght-normal.woff2', '400 900')]),
+    'palet': (PALET, ['formes', 'outils', 'matieres', 'physique', 'gens', 'decor', 'son', *RESEAU, 'jeu'], [police(PALET, 'Abril Fatface', 'abril-fatface-latin-400-normal.woff2', '400'), police(PALET, 'Jost', 'jost-latin-wght-normal.woff2', '100 900')]),
+    'quilles': (QUILLES, ['formes', 'outils', 'matieres', 'physique', 'gens', 'decor', 'son', *RESEAU, 'jeu'], [police(QUILLES, 'Gabarito', 'gabarito-latin-wght-normal.woff2', '400 900')]),
 }
 o = (R / 'accueil' / 'index.html').read_text(encoding='utf-8')
 def poser(marque, texte):
@@ -17,7 +18,8 @@ def poser(marque, texte):
     o = o.replace(marque, texte)
 poser('/*@FONTS@*/', '\n'.join(JEUX['palet'][2] + JEUX['quilles'][2]))
 for nom, (S, parties, _) in JEUX.items():
-    s = ''.join((S / (f + '.js')).read_text(encoding='utf-8') + '\n' for f in parties)
+    s = ''.join(((R if f.startswith('commun/') else S) / (f + '.js')).read_text(encoding='utf-8') + '\n' for f in parties)
+    s = s.replace('/*@GESTES@*/', (R / 'commun' / 'gestes.js').read_text(encoding='utf-8'))
     s = re.sub(r"^if \(typeof module !== 'undefined'\).*$", '', s, flags=re.M).replace("'@V@'", "'" + v + "'")
     if nom == 'palet': s = s.replace('/*@AO@*/{}/*@@*/', (S / 'ao.json').read_text())
     assert '</script' not in s
