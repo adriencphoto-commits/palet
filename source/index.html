@@ -48,7 +48,7 @@ fieldset button[aria-pressed=true]{background:var(--encre);color:#fff;font-weigh
 #annonce{position:fixed;left:0;right:0;top:calc(26% + env(safe-area-inset-top));text-align:center;font:400 clamp(32px,8vw,56px)/1.05 "Abril Fatface",Didot,Georgia,serif;color:#fff;opacity:0;transition:opacity .2s;pointer-events:none;text-shadow:0 2px 0 var(--encre),0 0 18px rgba(10,25,45,.75),0 0 4px var(--encre);padding:0 14px;z-index:2}#annonce.on{opacity:1}#annonce small{display:block;font:600 19px/1.3 Jost,system-ui,sans-serif;margin-top:6px}
 [data-etat=jeu] #menu{display:none}[data-etat=jeu] #jeu{display:block}[data-etat=menu] #annonce,[data-etat=accueil] #annonce{display:none}
 .xr #menu,.xr #jeu,.xr #annonce{display:none!important}
-#charge{position:fixed;inset:0;display:grid;place-items:center;background:var(--encre);color:#fff;z-index:9;font:400 26px/1.2 "Abril Fatface",Didot,Georgia,serif}
+#charge{position:fixed;inset:0;display:grid;place-items:center;background:var(--encre);color:#fff;z-index:9;font:400 26px/1.3 "Abril Fatface",Didot,Georgia,serif;padding:24px;text-align:center}
 @media(orientation:portrait),(max-width:760px){#menu{left:12px;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));transform:none;max-height:70dvh;padding:0 16px 8px}#tete{margin:0 -16px;padding:20px 16px 0}#tete::before{margin:-20px -16px 12px;height:33px}#titre{font-size:36px}#menu section,.go{margin-top:14px}}
 @media(max-height:480px){#menu{top:50%;bottom:auto;left:calc(12px + env(safe-area-inset-left));transform:translateY(-50%);width:min(460px,56vw);max-height:calc(100dvh - 12px);padding:0 14px 4px}#tete{margin:0 -14px;padding:20px 14px 0}#tete::before{height:20px;margin:-20px -14px 6px}#tete p,#gens span{display:none}#titre{font-size:28px}#gens{grid-template-columns:repeat(4,1fr)}#gens button{text-align:center;padding:8px 4px}#gens b{font-size:18px;margin:0}#menu section,.go{margin-top:9px;gap:8px}#carte{width:92px;height:92px}#annonce{top:14%}#basj{bottom:8px;gap:6px}#conseil{padding:4px 12px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -76,6 +76,10 @@ fieldset button[aria-pressed=true]{background:var(--encre);color:#fff;font-weigh
 <div id="annonce" role="status"></div>
 <div id="charge">On pose la planche…</div>
 <script src="https://cdn.jsdelivr.net/npm/babylonjs@9.38.1/babylon.js"></script>
+<script>
+// un message clair plutôt qu'un chargement sans fin
+addEventListener('error', () => { const c = document.getElementById('charge'); if (!c) return; let gl = null; try { gl = document.createElement('canvas').getContext('webgl2'); } catch (e) { } c.textContent = !window.BABYLON ? 'Le moteur 3D n’a pas pu se charger. Vérifie ta connexion, puis recharge la page.' : !gl ? 'Ce navigateur n’affiche pas la 3D. Essaie avec Chrome ou Safari à jour.' : 'Le jeu n’a pas pu démarrer. Recharge la page.'; c.setAttribute('role', 'alert'); });
+</script>
 <script>
 {
 /*@SRC@*/
