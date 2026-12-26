@@ -5,7 +5,7 @@ from PIL import Image, ImageFilter
 from playwright.async_api import async_playwright
 R = pathlib.Path(__file__).resolve().parent; S = R / 'source'
 B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
-CUIT = ['murs', 'granits', 'toit', 'volets', 'objets', 'bois', 'verdure', 'arche', 'battants']
+CUIT = ['murs', 'granits', 'toit', 'volets', 'objets', 'bois', 'verdure']
 js = ''.join((S / (f + '.js')).read_text() + '\n' for f in ['formes', 'outils', 'matieres', 'physique', 'gens', 'decor'])
 H = '<!DOCTYPE html><canvas id=v width=64 height=64></canvas><script src="/b.js"></script><script>window.__cuire=[];' + js + '''
 const engine=new BABYLON.Engine(document.getElementById('v'));const scene=new BABYLON.Scene(engine);scene.useRightHandedSystem=true;const D=batir(scene);
@@ -29,8 +29,8 @@ decor = ['murs', 'granits', 'toit', 'volets', 'objets', 'bois', 'verdure', 'sol'
 for n in CUIT:
     if n not in D: continue
     P, N, I = D[n]; m = decor if n in decor else [n]; o = cuire(m, P, N, 32 if n == 'verdure' else 56, 1.1 if n != 'verdure' else 0.45); ao[n] = ''.join(B64[v] for v in o); print(n, len(P), 'moyenne', round(float(o.mean()) / 63, 2))
-# le sol : une image de 13 x 13 m, x de -4 à 9, z de -10 à 3
-W = 640; g = (np.arange(W) + 0.5) / W * 13; X, Z = np.meshgrid(-4 + g, -10 + g); P = np.stack([X.ravel(), np.full(W * W, 0.002), Z.ravel()], 1); N = np.tile([0, 1, 0], (W * W, 1))
+# le sol : une image de 17 x 17 m, x de -8,3 à 8,7, z de -10 à 7
+W = 768; g = (np.arange(W) + 0.5) / W * 17; X, Z = np.meshgrid(-8.3 + g, -10 + g); P = np.stack([X.ravel(), np.full(W * W, 0.002), Z.ravel()], 1); N = np.tile([0, 1, 0], (W * W, 1))
 o = cuire([n for n in decor if n != 'sol'], P, N, 40, 1.3).reshape(W, W); im = Image.fromarray((o.astype('f4') / 63 * 255).clip(0, 255).astype('u1')).filter(ImageFilter.GaussianBlur(1.1)); b = io.BytesIO(); im.save(b, 'JPEG', quality=72); ao['_sol'] = base64.b64encode(b.getvalue()).decode()
 (S / 'ao.json').write_text(json.dumps(ao)); print('total', len(json.dumps(ao)) // 1024, 'Ko')
 for f in ['cuire.bin', 'cuire.out', 'cuire']: (R / f).unlink()

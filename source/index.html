@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Palet breton AR</title>
+<title>Palet breton</title>
 <meta name="claude:search" content="Jeu de palet breton en réalité augmentée pour casque Quest, jouable aussi à l'écran, au doigt ou à la souris. Le joueur lance des palets de fonte sur une planche de peuplier, au plus près d'un petit palet appelé maître, face à quatre habitués, à deux chacun son tour, ou à l'entraînement. En AR, le mur s'ouvre sur un quai breton avec phare, longère et voiliers. Autres noms : palets sur planche, lancer de palets, WebXR.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
@@ -24,7 +24,7 @@ button:hover{border-color:var(--encre)}button:focus-visible{outline:3px solid va
 #tete{margin:0 -22px;padding:20px 22px 0;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:12px}
 #tete::before{content:'';grid-column:1/-1;height:46px;margin:-20px -22px 16px;background:repeating-linear-gradient(var(--papier) 0 7px,var(--encre) 7px 13px)}
 #titre{font-size:clamp(36px,6vw,50px)}#arriere{min-height:44px;width:44px;padding:0;font-size:22px;line-height:1}#tete p{grid-column:1/-1;color:var(--doux);margin-top:5px}
-#menu section{display:grid;gap:12px;margin-top:18px}.go{display:grid;gap:10px;margin-top:18px;position:sticky;bottom:0;background:var(--papier);padding:4px 0;z-index:1}
+#menu section{display:grid;gap:12px;margin-top:18px}.go{display:grid;gap:10px;margin-top:18px;position:sticky;bottom:0;background:var(--papier);padding:4px 0;z-index:1}.go:has(#vr:not([hidden])){grid-template-columns:1fr 1fr}#vr{grid-column:1/-1}
 #pied{display:flex;flex-wrap:wrap;justify-content:space-between;margin-top:8px}
 #erreur{color:#a8261a;margin-top:10px}#erreur:empty{display:none}
 fieldset{border:0;margin:0;padding:0}legend{padding:0 0 5px;color:var(--doux);font-size:16px}
@@ -66,7 +66,7 @@ fieldset button[aria-pressed=true]{background:var(--encre);color:#fff;font-weigh
   <section data-v="solo duo essai" id="o-partie"></section>
   <section data-v="reglages" id="options"></section>
   <section data-v="regles"><p>Le <b>maître</b>, le petit palet de laiton, part en premier. Il doit rester sur la planche, avec trois essais au plus.</p><p>Chacun cherche ensuite à s’en approcher. Celui qui <b>n’a pas le point</b> rejoue, jusqu’à ce qu’il le prenne ou qu’il n’ait plus de palets.</p><p>Un palet qui touche le sol est perdu. Si le maître quitte la planche, la mène est annulée.</p><p>À la fin de la mène, chaque palet <b>plus proche que le meilleur palet adverse</b> vaut un point. Le premier à 12 gagne la partie.</p></section>
-  <div class="go"><button id="ar" class="fort" type="button" hidden>Jouer en AR</button><button id="essai" class="fort" type="button">Jouer</button></div>
+  <div class="go"><button id="vr" class="fort" type="button" hidden>Jouer en VR</button><button id="ar" class="fort" type="button" hidden>Jouer en AR</button><button id="essai" class="fort" type="button">Jouer</button></div>
   <p id="erreur" role="alert"></p>
   <footer id="pied"><button id="regler" class="lien" type="button">Réglages</button><button id="regles" class="lien" type="button">Les règles</button><button id="changer" class="lien" type="button" hidden>Changer de jeu</button><button id="retour" class="lien" type="button">Quitter la partie</button></footer>
 </main>

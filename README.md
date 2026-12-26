@@ -1,6 +1,6 @@
-# Palet breton et quilles finlandaises AR
+# Palet breton et quilles finlandaises
 
-Deux jeux de lancer au même endroit, en réalité augmentée (Meta Quest), ou à jouer sur téléphone et ordinateur.
+Deux jeux de lancer au même endroit, en réalité virtuelle ou augmentée (Meta Quest), ou à jouer sur téléphone et ordinateur.
 
 **Jouer : https://adriencphoto-commits.github.io/palet/**
 
@@ -8,7 +8,8 @@ Un écran d'accueil laisse choisir le jeu. Pour en ouvrir un directement, ajoute
 
 ## Palet breton
 
-- En AR, ton mur s'ouvre sur un quai d'Iroise et tu lances depuis chez toi
+- En VR, tu es sur une terrasse face à la mer d'Iroise, visible tout autour de toi
+- En AR, le quai apparaît devant toi dans une trouée de brume, ton sol et ta pièce restent visibles autour (largeur réglable)
 - Seul contre Soizic, Yann, Gwenola ou Fañch, sur quatre niveaux
 - À deux chacun son tour, ou à l'entraînement
 

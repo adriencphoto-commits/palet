@@ -21,9 +21,7 @@ class Son {
   fonte(v, f) { if (!this.ok) return; const p = this.lieu(v), g = Math.min(1, 0.15 + f / 3), r = 0.95 + Math.random() * 0.1; this.burst(p, 4200, 1.2, 0.018, 1.1 * g); this.tinte(p, 0.34 * g, r, 0.42); }
   sol(v, f) { if (!this.ok) return; const p = this.lieu(v), g = Math.min(1, 0.1 + f / 4), r = 0.94 + Math.random() * 0.12; this.burst(p, 2900, 1.1, 0.022, 1.0 * g); this.tinte(p, 0.26 * g, r * 1.12, 0.55); this.tone(p, 330, 0.04, 0.3 * g, 'triangle', 200); }
   souffle(v) { if (this.ok) this.burst(this.lieu(v), 900, 0.8, 0.22, 0.16); }
-  porte(v) { if (!this.ok) return; const p = this.lieu(v); this.burst(p, 240, 1, 0.25, 0.9); this.tone(p, 120, 0.2, 0.5, 'triangle', 70); for (let i = 0; i < 9; i++) this.tone(p, 330 + Math.sin(i * 1.3) * 70, 0.12, 0.035, 'sawtooth', 390 + i * 12, 0.25 + i * 0.12); this.burst(p, 180, 1, 0.3, 0.7, 1.45); }
   mouette(v) { if (!this.ok) return; const p = this.lieu(v); for (let i = 0; i < 4; i++) this.tone(p, 1250 - i * 40, 0.20, 0.05 - i * 0.009, 'triangle', 860, i * 0.27); }
-  bravo(v, n = 26) { if (!this.ok) return; const p = this.lieu(v); for (let i = 0; i < n; i++) this.burst(p, 1100 + Math.random() * 900, 1.3, 0.03, 0.20 * (1 - i / n * 0.7), i * 0.045 + Math.random() * 0.05); }
   tick(hi) { if (this.ok) this.tone(this.out, hi ? 1180 : 820, 0.05, 0.06, 'triangle'); }
   point(n) { if (this.ok) for (let i = 0; i < Math.min(n, 6); i++) this.tone(this.out, [523, 587, 659, 784, 880, 1047][i], 0.22, 0.12, 'triangle', 0, i * 0.12); }
   final(g) { if (this.ok) (g ? [392, 494, 587, 784, 587, 784] : [392, 349, 311, 262]).forEach((f, i) => this.tone(this.out, f, 0.4, 0.13, 'triangle', 0, i * 0.13)); }

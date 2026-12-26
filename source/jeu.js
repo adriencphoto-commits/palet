@@ -1,6 +1,6 @@
 /* ============================================================
    JEU : réglages, déroulé d'une partie, adversaires, lancer à la
-   manette en AR, lancer au doigt ou à la souris sans casque.
+   manette en VR et en AR, lancer au doigt ou à la souris sans casque.
    ============================================================ */
 const OPTIONS = [
   { k: 'level', label: 'Adversaire', v: [[0, 'Soizic', 'débute, et papote'], [1, 'Yann', 'pointe sagement'], [2, 'Gwenola', 'tire dès qu’elle peut'], [3, 'Fañch', 'rate rarement']], partie: true },
@@ -10,13 +10,13 @@ const OPTIONS = [
   { k: 'aide', label: 'Aide au lancer', v: [[2, 'Forte'], [1, 'Légère'], [0, 'Aucune']] },
   { k: 'geste', label: 'Geste à l’écran', v: [['fronde', 'Tirer et lâcher'], ['elan', 'Lancer du doigt']], ecran: true },
   { k: 'force', label: 'Force du bras', v: [[1, 'Réelle'], [1.3, 'Aidée'], [1.7, 'Petit geste']], xr: true },
-  { k: 'lieu', label: 'Décor en AR', v: [['mur', 'Le mur s’ouvre'], ['piece', 'Dans ma pièce']], xr: true },
+  { k: 'vue', label: 'Ouverture en AR', v: [[40, 'Étroite'], [58, 'Moyenne'], [78, 'Large']], xr: true },
   { k: 'gfx', label: 'Affichage', v: [['auto', 'Auto'], ['fluide', 'Fluide'], ['beau', 'Beau']] },
   { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
 ];
-const VERSION = +'@V@' || 1, cfg = { level: 1, dist: 4, but: 12, nb: 4, aide: 2, geste: 'fronde', force: 1.3, lieu: 'mur', mur: 1.8, gfx: 'auto', sound: true };
+const VERSION = +'@V@' || 1, cfg = { level: 1, dist: 4, but: 12, nb: 4, aide: 2, geste: 'fronde', force: 1.3, vue: 58, gfx: 'auto', sound: true };
 const garde = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, relis = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
-{ const s = relis('palet-ar') || {}; for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; if (s.mur > 0.8 && s.mur < 7) cfg.mur = s.mur; }
+{ const s = relis('palet-ar') || {}; for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; }
 
 const $ = id => document.getElementById(id), V3 = BABYLON.Vector3, Q4 = BABYLON.Quaternion, CALME = matchMedia('(prefers-reduced-motion:reduce)');
 const canvas = $('vue'), DPR = window.devicePixelRatio || 1, BASE = 1 / Math.min(matchMedia('(pointer:coarse)').matches ? 1.7 : 2, DPR);
@@ -24,9 +24,11 @@ const engine = new BABYLON.Engine(canvas, true, { alpha: true, stencil: false, a
 const scene = new BABYLON.Scene(engine); scene.useRightHandedSystem = true; scene.clearColor = new BABYLON.Color4(0.62, 0.78, 0.87, 1); scene.skipPointerMovePicking = true; scene.skipFrustumClipping = false;
 const cam = new BABYLON.TargetCamera('cam', new V3(1, 1.2, -2.5), scene); cam.minZ = 0.05; cam.maxZ = 900; cam.fov = 0.8;
 const D = batir(scene), snd = new Son();
-const equipe = ['soizic', 'yann', 'gwenola', 'fanch', 'rozenn', 'milo'].map(q => { const p = personne(scene, q, D.mP, D.piste); p.o = D.plat('og', D.mOmbre, 1, 1); p.o.visibility = 0.75; p.o.setEnabled(true); for (const m of p.n.getChildMeshes()) { D.portent.push(m); m.receiveShadows = false; } return p; });
+// un seul adversaire sur la terrasse, habillé la première fois qu'on le choisit
+const HABITUES = ['soizic', 'yann', 'gwenola', 'fanch'], venus = {};
+function adversaire() { const q = HABITUES[cfg.level]; if (venus[q]) return venus[q]; const p = venus[q] = personne(scene, q, D.mP, D.piste); p.o = D.plat('og', D.mOmbre, 1, 1); p.o.visibility = 0.75; for (const m of p.n.getChildMeshes()) { D.portent.push(m); if (D.sg) D.sg.addShadowCaster(m); m.receiveShadows = false; m.isPickable = false; } return p; }
 
-let state = 'accueil', mode = 'solo', xrOn = false, xr = null, vue = 'accueil', avant = 'accueil', arOk = false, ardoiseSale = true, msg = null;
+let state = 'accueil', mode = 'solo', xrOn = false, enAR = false, xr = null, vue = 'accueil', avant = 'accueil', arOk = false, vrOk = false, ardoiseSale = true, msg = null;
 const monde = new Monde(cfg.dist), P = { s: [0, 0], n: [4, 4], tour: 0, ouvre: 0, phase: 'idle', essais: 0, mene: 0, d: null, t: 0, dq: [[], []], m: null, gagnant: -1, best: 9, carreaux: 0, moy: [] };
 
 /* ---------- les palets : corps physique, objet et ombre ---------- */
@@ -57,17 +59,11 @@ function montrer() {
 /* ---------- réglages, messages ---------- */
 function apply() { snd.on = cfg.sound; snd.ambiance(cfg.sound ? snd.fond : 0); garde('palet-ar', cfg); placerDecor(); }
 function setOpt(k, v) { cfg[k] = v; if (k === 'dist' && P.phase !== 'idle' && state !== 'accueil') nouvelle(); apply(); if (k === 'gfx') startQuality(); if (k === 'level') placerGens(); drawDom(); if (panel.kind) dessiner(); ardoiseSale = true; }
-function placerDecor() {
-  monde.dist = cfg.dist; D.planche.position.z = cz(); const ar = xrOn, mur = ar && cfg.lieu === 'mur'; D.monde.setEnabled(!ar || mur); D.seuil.setEnabled(mur); D.seuil.position.z = -cfg.mur; let p = null;
-  if (mur) { D.root.computeWorldMatrix(true); const M = D.root.getWorldMatrix(), n = V3.TransformNormal(new V3(0, 0, 1), M), o = V3.TransformCoordinates(new V3(0, 0, -cfg.mur - 0.012), M); p = new BABYLON.Plane(n.x, n.y, n.z, -V3.Dot(n, o)); }
-  for (const m of D.coupes) m.clipPlane = p; placerGens();
-}
-const PLACES = [[-1.75, -1.15, 0.75], [1.62, -0.75, -0.75], [2.05, -1.35, -0.8], [-2.05, -1.95, 0.6], [1.35, -1.75, -0.6], [-1.35, -2.05, 0.5]], PLACES_TEL = [[-0.62, -1.05], [0.66, -1.10], [-0.98, -2.00], [1.02, -2.05], [-0.26, -2.45], [0.34, -2.60]], PLACES_AR = [[-2.55, -1.5, 0.75], [1.62, -0.75, -0.75], [2.05, -1.35, -0.8], [2.6, -2.1, -0.6], [1.35, -1.75, -0.6], [0.5, -3.2, -0.5]]; // autour de la planche ; en AR, la gauche est à l'ardoise
-const tel = () => !xrOn && portrait() && state !== 'accueil';
-function placerGens() {
-  let i = 0; for (const [k, p] of equipe.entries()) { const joue = k === cfg.level && mode === 'solo' && state !== 'accueil', loin = xrOn && cfg.lieu === 'piece'; p.joue = joue; const on = joue || !loin; p.n.setEnabled(on); p.o.setEnabled(on); if (joue) { p.x = -0.92; p.z = 0.16; p.a = -0.10; } else { const [x, z, a] = (xrOn ? PLACES_AR : tel() ? PLACES_TEL : PLACES)[i++]; p.x = x; p.z = cz() + z; p.a = -a + (a > 0 ? -1.2 : 1.2) + (z < -1.2 ? (a > 0 ? -0.9 : 0.9) : 0); if (a === undefined) p.a = Math.atan2(x, cz() + z) + (x > 0 ? 0.18 : -0.18); }
-    p.n.position.set(p.x, 0, p.z); p.n.rotation.y = p.a; const t = GENS[p.qui].taille; p.o.position.set(p.x - 0.06 * t, 0.0035, p.z - 0.03 * t); p.o.scaling.set(0.72 * t, 1, 0.64 * t); }
-  if (state !== 'placement') D.refaireOmbres();
+function placerDecor() { monde.dist = cfg.dist; D.planche.position.z = cz(); placerGens(); }
+function placerGens() { // l'adversaire est à ta gauche, un pas derrière la ligne ; à l'accueil, il attend près de la planche
+  const la = mode === 'solo' ? adversaire() : null; for (const q in venus) { const on = venus[q] === la; venus[q].n.setEnabled(on); venus[q].o.setEnabled(on); venus[q].joue = on; } if (la) {
+    const p = la; if (state === 'accueil') { p.x = portrait() ? -0.62 : 0.12; p.z = cz() - (portrait() ? 0.72 : 1.05); p.a = portrait() ? -2.9 : 3.4; } else { p.x = portrait() && !xrOn ? -0.95 : -1.22; p.z = 0.14; p.a = -0.24; } p.n.position.set(p.x, 0, p.z); p.n.rotation.set(0, p.a, 0); const t = GENS[p.qui].taille; p.o.position.set(p.x - 0.05 * t, 0.0035, p.z - 0.03 * t); p.o.scaling.set(0.62 * t, 1, 0.56 * t); }
+  D.refaireOmbres();
 }
 const say = (t, sub = '', d = 1.9) => { msg = { t, sub, until: performance.now() + d * 1000 }; ardoiseSale = true; const a = $('annonce'); a.textContent = t; if (sub) { const e = document.createElement('small'); e.textContent = sub; a.append(e); } a.classList.add('on'); clearTimeout(say.h); say.h = setTimeout(() => a.classList.remove('on'), d * 1000); };
 const taire = () => { msg = null; $('annonce').classList.remove('on'); ardoiseSale = true; };
@@ -106,7 +102,7 @@ function pose() { // tout s'est arrêté
   if (mien && ok) { P.best = Math.min(P.best, l); } if (mode === 'essai') P.moy.push(ok ? l : null);
   let t, s = ''; if (chasse) { t = chasse > 1 ? 'Double tir !' : 'Bien chassé !'; if (mien) P.carreaux += chasse; } else if (!ok) t = P.toucheBois ? 'Il glisse au sol' : 'À côté'; else if (l < 0.0025) t = 'Collé au maître !'; else if (l < 0.03) t = 'Superbe, ' + cm(l); else t = cm(l)[0].toUpperCase() + cm(l).slice(1);
   if (mode === 'essai') s = ok && l === P.best && P.moy.filter(q => q !== null).length > 1 ? 'ton meilleur' : ''; else if (tient && !(P.avant.e === e)) s = mode === 'duo' ? 'le point aux ' + NOMS()[e].toLowerCase() : mien ? 'tu prends le point' : replique('bien', 0.6) || nomBot() + ' prend le point'; else if (!mien) s = replique(ok && !pousse ? 'bien' : 'rate', ok ? 0.15 : 0.5);
-  say(t, s, 1.7); if ((tient && l < 0.05) || chasse) { foule(chasse || l < 0.02 ? 1 : 0.6); snd.bravo(mondeV(0, 1, cz() - 1), l < 0.02 || chasse ? 30 : 14); }
+  say(t, s, 1.7); if (!mien && ((tient && l < 0.05) || chasse)) joie(0.6);
   P.phase = 'suite'; P.attente = 1.35; P.suite = apres;
 }
 const prochain = e => P.dq[e][cfg.nb - P.n[e]];
@@ -118,20 +114,20 @@ function finMene() {
   const c = compte(); P.phase = 'compte'; P.t = 0; anneaux = new Set(c.L.slice(0, c.n).map(q => q.d)); planS('dessus');
   if (mode === 'essai') { const L = P.moy.slice(-cfg.nb), v = L.filter(q => q !== null); anneaux = new Set(c.L.slice(0, 1).map(q => q.d)); say(v.length ? 'Meilleur, ' + cm(Math.min(...v)) : 'Rien sur la planche', v.length ? `${v.length} sur ${L.length} sur la planche` : 'vise plus haut, lâche plus tôt', 2.8); P.attente = 3; P.suite = ouvrirMene; if (v.length) snd.point(2); return; }
   if (c.e < 0) { say('Mène blanche', 'aucun palet sur la planche', 2.4); P.attente = 2.5; P.suite = ouvrirMene; return; }
-  P.s[c.e] += c.n; P.ouvre = c.e; for (const q of c.L) if (humain(q.e)) P.best = Math.min(P.best, q.l); const adv = c.L.find(q => q.e !== c.e), N = NOMS()[c.e]; snd.point(c.n); foule(1); say(`${c.n} point${c.n > 1 ? 's' : ''} ${mode === 'duo' ? 'aux ' + N.toLowerCase() : c.e ? 'pour ' + N : 'pour toi'}`, `${N} ${cm(c.L[0].l)}` + (adv ? `, ${NOMS()[c.e ^ 1]} ${cm(adv.l)}` : ''), 3); hudSale = true; ardoiseSale = true; P.attente = 3.1;
+  P.s[c.e] += c.n; P.ouvre = c.e; for (const q of c.L) if (humain(q.e)) P.best = Math.min(P.best, q.l); const adv = c.L.find(q => q.e !== c.e), N = NOMS()[c.e]; snd.point(c.n); if (mode === 'solo' && c.e) joie(1); say(`${c.n} point${c.n > 1 ? 's' : ''} ${mode === 'duo' ? 'aux ' + N.toLowerCase() : c.e ? 'pour ' + N : 'pour toi'}`, `${N} ${cm(c.L[0].l)}` + (adv ? `, ${NOMS()[c.e ^ 1]} ${cm(adv.l)}` : ''), 3); hudSale = true; ardoiseSale = true; P.attente = 3.1;
   P.suite = P.s[c.e] >= cfg.but ? () => finir(c.e) : ouvrirMene;
 }
-function finir(e) { P.phase = 'fini'; P.gagnant = e; const g = mode === 'duo' || !e; snd.final(g); if (g) snd.bravo(mondeV(0, 1, cz() - 1), 60); foule(2); state = 'menu'; vue = 'pause'; planS('dessus'); taire(); drawDom(); if (xrOn) showPanel('menu'); }
+function finir(e) { P.phase = 'fini'; P.gagnant = e; const g = mode === 'duo' || !e; snd.final(g); if (!g) joie(1.4); state = 'menu'; vue = 'pause'; planS('dessus'); taire(); drawDom(); if (xrOn) showPanel('menu'); }
 
-/* ---------- les gens réagissent ---------- */
-function foule(k) { if (CALME.matches) return; for (const p of equipe) if (!p.joue || Math.random() < 0.5) { p.saut = 0.5 + 0.55 * k + Math.random() * 0.4; p.sd = Math.random() * 0.25; } }
+/* ---------- l'adversaire vit : il te regarde, suit le palet, respire, lève les bras ---------- */
+function joie(k) { const p = adversaire(); if (!CALME.matches && p.joue) p.saut = 0.6 + 0.7 * k; }
 function vivre(dt, now) {
-  const reg = monde.calme ? null : P.d; for (const p of equipe) {
-    if (!p.n.isEnabled()) continue; p.t += dt; let y = 0; if (p.saut > 0) { if (p.sd > 0) p.sd -= dt; else { p.saut -= dt; y = Math.abs(Math.sin(p.saut * 9)) * 0.10; } } p.n.position.y = y; const lev = y > 0.005 ? 2.3 : 0;
-    if (!CALME.matches) p.n.rotation.z = Math.sin(p.t * 0.9) * 0.012; const vx = reg ? reg.x : 0, vz = reg ? reg.z : p.joue ? cz() : P.phase === 'attente' || P.phase === 'bot' ? 0 : cz(), dx = vx - p.x, dz = vz - p.z; let a = Math.atan2(-dx, -dz) - p.a; a = Math.atan2(Math.sin(a), Math.cos(a)); const k = 1 - Math.exp(-dt * 5); p.tete.rotation.y += (clamp(a, -1.1, 1.1) - p.tete.rotation.y) * k; p.tete.rotation.x += ((reg ? clamp(Math.atan2(reg.y - 1.3, Math.hypot(dx, dz)), -0.4, 0.3) : -0.14) - p.tete.rotation.x) * k;
-    if (!(p.joue && bot.bras)) for (const [i, b] of p.bras.entries()) b.rotation.x += ((lev || Math.sin(p.t * 1.1 + i * 3) * 0.05) - b.rotation.x) * (1 - Math.exp(-dt * 12));
+  const reg = monde.calme ? null : P.d, p = mode === 'solo' ? adversaire() : null; if (p && p.n.isEnabled()) {
+    p.t += dt; let y = 0; if (p.saut > 0) { p.saut -= dt; y = Math.abs(Math.sin(p.saut * 8)) * 0.045; } p.n.position.y = y; const lev = p.saut > 0 ? 2.5 : 0, joue = bot.bras;
+    if (!CALME.matches) p.n.rotation.z = Math.sin(p.t * 0.7) * 0.008; if (!joue) p.n.rotation.x += (0 - p.n.rotation.x) * (1 - Math.exp(-dt * 5)); const attend = P.phase === 'attente' || state !== 'jeu', vx = reg ? reg.x : attend ? 0 : 0, vz = reg ? reg.z : attend ? 0.3 : cz(), vy = reg ? reg.y : attend ? 1.6 : 0.1, dx = vx - p.x, dz = vz - p.z, haut = 1.36 * GENS[p.qui].taille; let a = Math.atan2(-dx, -dz) - p.a; a = Math.atan2(Math.sin(a), Math.cos(a)); const k = 1 - Math.exp(-dt * 4.5); p.tete.rotation.y += (clamp(a, -1.05, 1.05) - p.tete.rotation.y) * k; p.tete.rotation.x += (clamp(Math.atan2(vy - haut, Math.hypot(dx, dz)), -0.38, 0.25) - p.tete.rotation.x) * k; p.tete.rotation.z = Math.sin(p.t * 0.43) * 0.025;
+    if (!joue) for (const [i, b] of p.bras.entries()) b.rotation.x += ((lev || Math.sin(p.t * 0.9 + i * 3) * 0.04) - b.rotation.x) * (1 - Math.exp(-dt * 9));
   }
-  const t = now / 1000; if (D.monde.isEnabled()) { for (const [i, v] of D.voiliers.entries()) { v.position.y = -1.6 + Math.sin(t * 0.8 + i * 2) * 0.06; v.rotation.z = Math.sin(t * 0.6 + i) * 0.03; } const b = D.mMer.bumpTexture; b.uOffset = t * 0.006; b.vOffset = t * 0.011; D.tEc.uOffset = Math.sin(t * 0.35) * 0.05; D.tEc.vOffset = 0.05 * Math.sin(t * 0.8); D.flotter(t); const a = t * 0.17; D.vole.position.set(Math.cos(a) * 9 + 2, 6 + Math.sin(a * 2.3) * 0.8, -19 + Math.sin(a) * 6); D.vole.rotation.y = -a + Math.PI; const f = Math.sin(t * 5) * 0.42 * (Math.sin(t * 0.7) > -0.2 ? 1 : 0.1); D.ailes[0].rotation.z = -f; D.ailes[1].rotation.z = f; if ((cri -= dt) < 0) { cri = 14 + Math.random() * 22; if (state !== 'accueil') snd.mouette(mondeV(D.vole.position.x, 6, D.vole.position.z)); } }
+  const t = now / 1000; { for (const [i, v] of D.voiliers.entries()) { v.position.y = -1.6 + Math.sin(t * 0.8 + i * 2) * 0.06; v.rotation.z = Math.sin(t * 0.6 + i) * 0.03; } const b = D.mMer.bumpTexture; b.uOffset = t * 0.006; b.vOffset = t * 0.011; D.tEc.uOffset = Math.sin(t * 0.35) * 0.05; D.tEc.vOffset = 0.05 * Math.sin(t * 0.8); D.flotter(t); const a = t * 0.17; D.vole.position.set(Math.cos(a) * 9 + 2, 6 + Math.sin(a * 2.3) * 0.8, -19 + Math.sin(a) * 6); D.vole.rotation.y = -a + Math.PI; const f = Math.sin(t * 5) * 0.42 * (Math.sin(t * 0.7) > -0.2 ? 1 : 0.1); D.ailes[0].rotation.z = -f; D.ailes[1].rotation.z = f; if ((cri -= dt) < 0) { cri = 14 + Math.random() * 22; if (state !== 'accueil') snd.mouette(mondeV(D.vole.position.x, 6, D.vole.position.z)); } }
 }
 let cri = 9;
 
@@ -144,16 +140,17 @@ function arret(t, p, q, v, spin) { // où finirait ce lancer sur une planche vid
 }
 const bot = {
   plan: null, bras: false, t: 0,
-  main(p, a) { const t = GENS[p.qui].taille, c = Math.cos(p.a), s = Math.sin(p.a), L = 0.47 * t, X = 0.198 * t, Y = 1.125 * t - L * Math.cos(a), Z = -L * Math.sin(a) - 0.03; return [p.x + X * c + Z * s, Y, p.z - X * s + Z * c]; },
+  penche: a => -0.16 * lisse(-1, 0.7, a) + 0.05 * lisse(-0.2, -1, a), // le corps accompagne le bras
+  main(p, a) { const g = GENS[p.qui], t = g.taille, c = Math.cos(p.a), s = Math.sin(p.a), L = 0.485 * t, X = (BRAS.x * g.large + 0.055) * t, Y0 = BRAS.y * t - L * Math.cos(a), Z0 = -L * Math.sin(a) - 0.02, f = this.penche(a), Y = Y0 * Math.cos(f) - Z0 * Math.sin(f), Z = Y0 * Math.sin(f) + Z0 * Math.cos(f); return [p.x + X * c + Z * s, Y, p.z - X * s + Z * c]; },
   preparer() {
-    const p = equipe[cfg.level], F = FORCE[cfg.level], p0 = this.main(p, 0.62), c = P.quoi === 'palet' ? compte() : null, mieux = c && c.e === 0 ? c.L[0] : null; let tir = false, cx, cZ, ang = 50;
+    const p = adversaire(), F = FORCE[cfg.level], p0 = this.main(p, 0.62), c = P.quoi === 'palet' ? compte() : null, mieux = c && c.e === 0 ? c.L[0] : null; let tir = false, cx, cZ, ang = 50;
     if (P.quoi === 'maitre') { cx = gauss() * 0.07; cZ = cz() + gauss() * 0.07; } else if (mieux && mieux.l < 0.075 && Math.random() < F.tir) { tir = true; ang = 20; cx = mieux.d.x; cZ = mieux.d.z + 0.045; } else { cx = P.m.x + (Math.random() - 0.5) * 0.03; cZ = P.m.z + 0.045 + Math.random() * 0.02; }
     const q = assiette(tir ? 0.02 : 0.12, Math.random() * 6), A = ang * Math.PI / 180; let tx = cx, tz = cZ, v = viserLob(p0, [tx, PLANCHE.haut + 0.006, tz], A); if (!tir) for (let i = 0; i < 2; i++) { const r = arret(P.d, p0, q, v, 11); if (r.sol) break; tx += clamp(cx - r.x, -0.12, 0.12); tz += clamp(cZ - r.z, -0.12, 0.12); v = viserLob(p0, [tx, PLANCHE.haut + 0.006, tz], A); }
     const e = (P.quoi === 'maitre' ? 0.8 : tir ? 0.55 : 1) * (cfg.dist / 4); v = viserLob(p0, [tx + gauss() * F.x * e, PLANCHE.haut + 0.006, tz + gauss() * F.z * e], A); this.plan = { q, v, p0, tir }; this.t = 0;
   },
   jouer(dt) {
-    const p = equipe[cfg.level], b = p.bras[1]; if (!this.plan) this.preparer(); this.t += dt; this.bras = true; const t = this.t, S = (a, b2, x) => lisse(a, b2, x); let a = 0; const t0 = 0.75, t1 = 1.35, t2 = 1.62;
-    if (t < t0) a = 0.55 * S(0, t0, t); else if (t < t1) a = 0.55 - 1.55 * S(t0, t1, t); else a = -1.0 + 2.6 * Math.min(1, ((t - t1) / (t2 - t1 + 0.12)) ** 1.35); b.rotation.x = a; const m = this.main(p, a); P.d.o.position.set(m[0], m[1] - 0.035, m[2]);
+    const p = adversaire(), b = p.bras[1]; if (!this.plan) this.preparer(); this.t += dt; this.bras = true; const t = this.t, S = (a, b2, x) => lisse(a, b2, x); let a = 0; const t0 = 0.75, t1 = 1.35, t2 = 1.62;
+    if (t < t0) a = 0.55 * S(0, t0, t); else if (t < t1) a = 0.55 - 1.55 * S(t0, t1, t); else a = -1.0 + 2.6 * Math.min(1, ((t - t1) / (t2 - t1 + 0.12)) ** 1.35); b.rotation.x = a; p.n.rotation.x = this.penche(a); p.bras[0].rotation.x = -a * 0.25; const m = this.main(p, a); P.d.o.position.set(...m); const q = assiette(0.10); P.d.o.rotationQuaternion.set(q[0], q[1], q[2], q[3]);
     if (t > t1 && a >= 0.62) { const { q, v, p0 } = this.plan; this.plan = null; this.relache = 0.5; lancer(p0, q, v, 11, [0, 0, 0]); }
   },
 };
@@ -242,46 +239,45 @@ function tenirAR(dt) {
 }
 function rayon(h, L) { h.ray.isVisible = true; h.ray.position.copyFrom(h.ro); h.ray.scaling.y = L; Q4.FromUnitVectorsToRef(V3.UpReadOnly, _d.copyFrom(h.rd).normalize(), h.ray.rotationQuaternion); }
 
-/* ---------- placement : tes pieds sur la ligne, le mur en face ---------- */
-let ouvert = 1, needPlace = 0, attenteAR = null;
-function placeFront() { const c = xr.baseExperience.camera, f = c.getForwardRay().direction, l = Math.hypot(f.x, f.z) || 1; D.root.position.set(c.position.x + f.x / l * 0.28, 0, c.position.z + f.z / l * 0.28); D.root.rotation.y = Math.atan2(-f.x, -f.z); }
-function place(dt) {
-  const R = D.root; let vu = false; for (const h of hands) {
-    if (!h.ok) { h.drag = null; continue; } const yaw = Math.atan2(-h.rd.x, -h.rd.z);
-    if (h.sq && !h.hot && !hands.some(o => o !== h && o.drag)) { if (!h.drag) h.drag = { x: h.p.x, z: h.p.z, yaw, rx: R.position.x, rz: R.position.z, a: R.rotation.y }; const d = h.drag; let a = yaw - d.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); const ox = d.rx - d.x, oz = d.rz - d.z, c = Math.cos(a), s = Math.sin(a); R.position.x = h.p.x + c * ox + s * oz; R.position.z = h.p.z - s * ox + c * oz; R.rotation.y = d.a + a; vu = true; break; }
-    h.drag = null; const a = R.rotation.y, fx = -Math.sin(a), fz = -Math.cos(a); if (h.side === 'left' && (h.ax || h.ay)) { R.position.x += (-fz * h.ax - fx * h.ay) * dt * 0.7; R.position.z += (fx * h.ax - fz * h.ay) * dt * 0.7; vu = true; } if (h.side === 'right') { if (Math.abs(h.ax) > Math.abs(h.ay)) R.rotation.y -= h.ax * dt * 0.9; else if (h.ay) { const m = clamp(cfg.mur - h.ay * dt * 1.3, 0.9, 6.5); if (Math.abs(m - cfg.mur) > 1e-4) { cfg.mur = m; if (panel.kind === 'placement' && Math.random() < 0.2) dessiner(); } } vu = vu || h.ax || h.ay; }
-  } if (vu) placerDecor();
+/* ---------- tes pieds sur la ligne, la planche là où tu regardes ---------- */
+let needPlace = 0, attenteAR = null;
+function placeFront() { const c = xr.baseExperience.camera, f = c.getForwardRay().direction, l = Math.hypot(f.x, f.z) || 1; D.root.position.set(c.position.x + f.x / l * 0.28, 0, c.position.z + f.z / l * 0.28); D.root.rotation.y = Math.atan2(-f.x, -f.z); D.ouvrir.place(D.root); D.refaireOmbres(); }
+
+/* ---------- en VR, tes mains : le pouce dessus, l'index dessous, comme on tient un palet ---------- */
+let mainsVR = null;
+function faireMains() {
+  const m = D.mP.clone('main-joueur'); m.roughness = 0.62; mainsVR = [-1, 1].map(s => {
+    const T = new Tas(), pc = '#dda584', o = (x, y, z) => [x * s, y, z]; T.grille(10, 16, (u, v) => { const a = v * 6.28318, z = 0.070 - u * 0.096, k = [0.62, 0.70, 0.80, 0.92, 1, 1.02, 1.02, 1, 0.94, 0.78, 0.30][Math.round(u * 10)]; return o(0.022 + Math.cos(a) * 0.0165 * (0.75 + 0.25 * k) - 0.004 * u, -0.036 + 0.006 * u + Math.sin(a) * 0.041 * k, z); }, null, pc, { ferme: true });
+    const doigt = (P, r) => { let q = P; for (let j = 0; j < 2; j++) q = [q[0], ...q.flatMap((p, i) => i + 1 < q.length ? [p.map((v, n) => v * 0.75 + q[i + 1][n] * 0.25), p.map((v, n) => v * 0.25 + q[i + 1][n] * 0.75)] : []), q[q.length - 1]]; T.corde(q.map(p => o(...p)), [r, r * 0.84], pc, 10); T.boule(...o(...P[P.length - 1]), r * 0.86, pc, { n: 6, N: 10 }); };
+    doigt([[0.018, -0.006, 0.034], [0.006, 0.008, 0.004], [0.003, 0.006, -0.034], [0.001, 0.001, -0.062]], 0.0105); doigt([[0.022, -0.010, -0.012], [0.024, -0.016, -0.046], [0.013, -0.024, -0.070], [0.000, -0.025, -0.080]], 0.0092); [[-0.031, 0.0094, 0], [-0.049, 0.0090, 0.004], [-0.065, 0.0080, 0.010]].forEach(([y, r, d]) => doigt([[0.022, y, -0.010 + d], [0.021, y - 0.002, -0.044 + d], [0.000, y - 0.003, -0.052 + d], [-0.013, y - 0.002, -0.030 + d], [-0.008, y, -0.012 + d]], r));
+    T.grille(72, 20, (u, v) => { const a = v * 6.28318, z = 0.060 + u * 0.24, r = 0.034 + 0.012 * u + (u < 0.05 ? 0.002 : 0) + 0.0012 * Math.sin(u * 40 + a * 2); return o(0.022 + 0.010 * u + Math.cos(a) * r, -0.036 - 0.055 * u + Math.sin(a) * r * 1.08, z); }, null, (p, n, u) => u < 0.10 ? '#f3eee0' && lin3('#f3eee0') : (u * 9) % 1 < 0.42 ? lin3('#1b2c52') : lin3('#f3eee0'), { ferme: true }); const f = o(0.032, -0.091, 0.300); T.tour([[0, 0], [0.047, 0.0005]], f[0], f[1], f[2], '#26211e', 14); const q = T.fini(scene, 'main-joueur', m, null); q.isPickable = false; q.rotationQuaternion = new Q4(); q.setEnabled(false); return q; });
 }
-function placed() { pulseAll(0.4, 30); ouvert = 0; garde('palet-ar', cfg); placerDecor(); if (cfg.lieu === 'mur') { snd.porte(mondeV(0, 1.2, -cfg.mur)); snd.ambiance(0.16); } else snd.ambiance(0); if (attenteAR) { const f = attenteAR; attenteAR = null; f(); } else { state = 'menu'; showPanel('menu'); } }
+function montrerMains() { if (!mainsVR) return; hands.forEach((h, i) => { const m = mainsVR[i], on = xrOn && !enAR && h.ok; if (m.isEnabled() !== on) m.setEnabled(on); if (on) { m.position.copyFrom(h.ro); m.rotationQuaternion.copyFrom(h.rq); } }); }
 
 /* ============================================================
-   PANNEAUX EN AR
+   PANNEAUX DANS LE CASQUE
    ============================================================ */
 const TON = { papier: '#fbf8ee', encre: '#13284a', doux: '#51617c', filet: 'rgba(19,40,74,.22)', rouge: '#d63f2a', bleu: '#1d5fa6' }, FONT = 'Jost, Futura, system-ui, sans-serif', AFFICHE = '"Abril Fatface", Didot, Georgia, serif';
 function mkPanel(name, w, h, pw, ph) {
   const t = new BABYLON.DynamicTexture(name, { width: pw, height: ph }, scene, true), m = BABYLON.MeshBuilder.CreatePlane(name, { width: w, height: h, sideOrientation: BABYLON.Mesh.DOUBLESIDE }, scene), k = new BABYLON.StandardMaterial(name, scene); t.hasAlpha = true; t.anisotropicFilteringLevel = 8; k.disableLighting = true; k.emissiveColor = BABYLON.Color3.Black(); k.diffuseColor = BABYLON.Color3.Black(); k.specularColor = BABYLON.Color3.Black(); k.emissiveTexture = t; k.opacityTexture = t; k.backFaceCulling = false; k.imageProcessingConfiguration = new BABYLON.ImageProcessingConfiguration();
   const uv = m.getVerticesData('uv'), pos = m.getVerticesData('position'), nor = m.getVerticesData('normal'); for (let i = 0; i < uv.length / 2; i++) uv[i * 2] = nor[i * 3 + 2] > 0 ? pos[i * 3] / w + 0.5 : 0.5 - pos[i * 3] / w; m.setVerticesData('uv', uv); m.material = k; m.parent = D.piste; m.isVisible = false; m.isPickable = false; return { m, t, g: t.getContext(), w, h, pw, ph, btn: [], kind: '' };
 }
-const panel = mkPanel('panneau', 0.74, 0.58, 1200, 940), ardoise = mkPanel('ardoise', 1.10, 0.62, 1100, 620); panel.m.position.set(0, 1.38, -0.82); panel.m.alphaIndex = 50; ardoise.m.alphaIndex = 10;
+const panel = mkPanel('panneau', 0.74, 0.58, 1200, 940), ardoise = mkPanel('ardoise', 1.10, 0.62, 1100, 620); panel.m.position.set(0, 1.38, -0.82);
+const chevalet = (() => { const T = new Tas(), c = '#8a5f34'; for (const s of [-1, 1]) { T.corde([[s * 0.47, 0, 0.0], [s * 0.30, 1.42, -0.055]], 0.016, c, 8); } T.corde([[0, 0, -0.42], [0, 1.38, -0.055]], 0.015, c, 8); T.boite(1.0, 0.030, 0.05, 0, 0.635, 0.012, 0, c, 1, { b: 0.005 }); const m = T.fini(scene, 'chevalet', D.mP, D.piste); m.isPickable = false; m.setEnabled(false); D.portent.push(m); return m; })(); panel.m.alphaIndex = 50; ardoise.m.alphaIndex = 10;
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 function text(g, s, x, y, size, w = 400, c = TON.encre, al = 'left', f = FONT, max) { g.font = `${w} ${size}px ${f}`; g.fillStyle = c; g.textAlign = al; g.textBaseline = 'middle'; max ? g.fillText(s, x, y, max) : g.fillText(s, x, y); }
 function button(Pn, x, y, w, h, label, on, fn, strong, sub) { const g = Pn.g, id = label + x + y, hot = hands.some(q => q.hot && q.hot.id === id), plein = on || strong; rr(g, x, y, w, h, 14); g.fillStyle = plein ? (hot ? '#234577' : TON.encre) : hot ? '#e3e7ea' : 'rgba(0,0,0,0)'; g.fill(); g.lineWidth = 3; g.strokeStyle = plein ? TON.encre : TON.filet; g.stroke(); const c = plein ? '#fff' : TON.encre; text(g, label, x + w / 2, y + h / 2 - (sub ? h * 0.15 : 0), sub ? 40 : Math.min(40, h * 0.46), plein ? 600 : 400, c, 'center', FONT, w - 20); if (sub) text(g, sub, x + w / 2, y + h * 0.74, 27, 400, plein ? '#c9d6e8' : TON.doux, 'center', FONT, w - 16); Pn.btn.push({ id, x, y, w, h, fn }); }
 function fondP(Pn) { const g = Pn.g; Pn.btn = []; g.clearRect(0, 0, Pn.pw, Pn.ph); rr(g, 3, 3, Pn.pw - 6, Pn.ph - 6, 30); g.fillStyle = TON.papier; g.fill(); g.save(); g.clip(); g.fillStyle = TON.encre; for (let i = 0; i < 4; i++) g.fillRect(0, 14 + i * 22, Pn.pw, 11); g.restore(); }
 let page = 'menu';
-function dessiner() { panel.kind === 'menu' ? drawMenu() : drawPlacement(); }
+function dessiner() { drawMenu(); }
 function ligneOpt(k, y, h = 68, x0 = 400) { const o = OPTIONS.find(q => q.k === k), g = panel.g, ww = panel.pw - 60 - x0, n = o.v.length, bw = (ww - (n - 1) * 10) / n; text(g, o.label, 60, y + h / 2, 33, 400, TON.doux, 'left', FONT, x0 - 80); o.v.forEach((v, i) => button(panel, x0 + i * (bw + 10), y, bw, h, v[1], cfg[k] === v[0], () => setOpt(k, v[0]))); }
 function drawMenu() {
   const Pn = panel, g = Pn.g, vif = P.phase !== 'fini' && P.phase !== 'idle' && state === 'menu', fini = P.phase === 'fini', W = Pn.pw - 120; fondP(Pn);
-  if (page === 'reglages') { text(g, 'Réglages', 60, 160, 66, 400, TON.encre, 'left', AFFICHE); button(Pn, Pn.pw - 270, 122, 210, 76, 'Retour', false, () => { page = 'menu'; dessiner(); }); let y = 240; for (const k of ['aide', 'force', 'dist', 'nb', 'but', 'gfx', 'sound']) { ligneOpt(k, y, 72, 440); y += 90; } if (perf.fps) text(g, `${perf.fps} images/s`, 60, Pn.ph - 34, 26, 400, TON.doux); Pn.t.update(); return; }
+  if (page === 'reglages') { text(g, 'Réglages', 60, 160, 66, 400, TON.encre, 'left', AFFICHE); button(Pn, Pn.pw - 270, 122, 210, 76, 'Retour', false, () => { page = 'menu'; dessiner(); }); let y = 232; const L = [...(enAR ? ['vue'] : []), 'aide', 'force', 'dist', 'nb', 'but', 'gfx', 'sound'], pas = enAR ? 80 : 90; for (const k of L) { ligneOpt(k, y, pas - 14, 440); y += pas; } if (perf.fps) text(g, `${perf.fps} images/s`, 60, Pn.ph - 34, 26, 400, TON.doux); Pn.t.update(); return; }
   text(g, fini ? (mode === 'duo' ? `Les ${NOMS()[P.gagnant].toLowerCase()} gagnent !` : P.gagnant ? nomBot() + ' gagne' : 'Gagné !') : vif ? 'Pause' : 'Palet breton', 60, 165, 78, 400, TON.encre, 'left', AFFICHE, W); let y = 240;
   if (vif || fini) { if (mode !== 'essai') { const w = W / 2; [0, 1].forEach(e => { rr(g, 60 + e * w, y, w - 8, 190, 14); g.fillStyle = e ? TON.bleu : TON.rouge; g.fill(); text(g, NOMS()[e], 96 + e * w, y + 95, 56, 400, '#fff', 'left', AFFICHE); text(g, '' + P.s[e], 60 + e * w + w - 50, y + 100, 130, 400, '#fff', 'right', AFFICHE); }); y += 225; } for (const [a, b] of bilan()) { text(g, a, 60, y + 24, 34, 400, TON.doux); text(g, b, Pn.pw - 60, y + 24, 36, 600, TON.encre, 'right'); y += 60; } }
   else { const M = [['solo', 'Contre un habitué'], ['duo', 'Chacun son tour'], ['essai', 'Entraînement']], w = (W - 20) / 3; M.forEach(([k, l], i) => button(Pn, 60 + i * (w + 10), y, w, 88, l, mode === k, () => { mode = k; placerGens(); dessiner(); })); y += 112; if (mode === 'solo') { const o = OPTIONS[0], bw = (W - 14) / 2; o.v.forEach((v, i) => button(Pn, 60 + (i % 2) * (bw + 14), y + (i >> 1) * 116, bw, 104, v[1], cfg.level === v[0], () => setOpt('level', v[0]), false, v[2])); y += 244; } ligneOpt('dist', y); y += 84; if (mode !== 'essai') ligneOpt('but', y); }
-  const go = Pn.ph - 140; button(Pn, 60, go, 320, 100, vif ? 'Reprendre' : fini ? 'Revanche' : 'Jouer', false, () => play(vif), true); let x = 396; for (const [l, w, f] of [...(vif || fini ? [['Changer', 180, () => { P.phase = 'idle'; vider(); placerGens(); dessiner(); }]] : []), ['Réglages', 190, () => { page = 'reglages'; dessiner(); }], ['Déplacer', 180, () => { state = 'placement'; showPanel('placement'); }], ['Quitter', 0, () => xr.baseExperience.exitXRAsync()]]) { const ww = w || Pn.pw - 60 - x; button(Pn, x, go, ww, 100, l, false, f); x += ww + 12; } Pn.t.update();
-}
-function drawPlacement() {
-  const Pn = panel, g = Pn.g, m = cfg.lieu === 'mur', bw = (Pn.pw - 134) / 2; fondP(Pn); text(g, 'Place le jeu', 60, 165, 74, 400, TON.encre, 'left', AFFICHE); button(Pn, 60, 226, bw, 118, 'Le mur s’ouvre', m, () => setOpt('lieu', 'mur'), false, 'sur un quai breton, sans marcher'); button(Pn, 74 + bw, 226, bw, 118, 'Dans ma pièce', !m, () => setOpt('lieu', 'piece'), false, `il faut ${cfg.dist + 1} m devant toi`);
-  const L = [['Mets-toi derrière la ligne', 'la ligne blanche au sol'], ['Gâchette', 'tout suit ta main'], ['Stick gauche', 'avancer, reculer, décaler'], ['Stick droit', m ? 'tourner, régler le mur : ' + cfg.mur.toFixed(1).replace('.', ',') + ' m' : 'tourner']]; L.forEach((l, i) => { const y = 400 + i * 74; text(g, l[0], 60, y, 36, 600); text(g, l[1], 560, y, 36, 400, TON.doux, 'left', FONT, 580); g.fillStyle = TON.filet; g.fillRect(60, y + 36, Pn.pw - 120, 2); });
-  ligneOpt('dist', 690, 66); button(Pn, 60, Pn.ph - 150, Pn.pw - 120, 112, 'C’est bien placé', false, placed, true); Pn.t.update();
+  const go = Pn.ph - 140; button(Pn, 60, go, 300, 100, vif ? 'Reprendre' : fini ? 'Revanche' : 'Jouer', false, () => play(vif), true); let x = 372; for (const [l, w, f] of [...(vif || fini ? [['Changer', 180, () => { P.phase = 'idle'; vider(); placerGens(); dessiner(); }]] : []), ['Réglages', 190, () => { page = 'reglages'; dessiner(); }], ['Recentrer', 200, () => { placeFront(); placerDecor(); }], ['Quitter', 0, () => xr.baseExperience.exitXRAsync()]]) { const ww = w || Pn.pw - 60 - x; button(Pn, x, go, ww, 100, l, false, f); x += ww + 12; } Pn.t.update();
 }
 function showPanel(k) { page = 'menu'; if (!xrOn) return; panel.kind = k; panel.m.isVisible = true; for (const h of hands) { h.hot = null; h.drag = null; } dessiner(); }
 function hidePanel() { panel.kind = ''; panel.m.isVisible = false; for (const h of hands) { h.ray.isVisible = false; h.hot = null; } }
@@ -310,7 +306,7 @@ const camS = { p: new V3(), c: new V3(), vu: new V3(0, 0.3, -4), plan: 'accueil'
 function planS(p) { camS.plan = p; }
 function cadrer(dt) {
   const port = portrait(), a = innerWidth / innerHeight, B = camS, z = cz(); let k = 4.2, f = port ? 0.86 : 0.74; const loin = l => { const d = Math.atan(Math.tan(f / 2) * a); return Math.max(0.75, l / Math.tan(Math.min(d, f / 2) * 0.86)); }; if (port && state !== 'accueil' && P.phase !== 'fini' && (B.plan === 'dessus' || P.phase === 'suite')) f = 0.52;
-  if (state === 'accueil' || P.phase === 'fini') { orbite += CALME.matches ? 0 : dt; const w = 0.42 + Math.sin(orbite * 0.13) * 0.30, d = port ? 4.1 : 2.4; B.p.set(Math.sin(w) * d + 0.2, port ? 1.30 : 1.0, z + Math.cos(w) * d); B.c.set(port ? -0.30 : -0.75, port ? -0.38 : 0.55, z - 0.4); k = 2.2; }
+  if (state === 'accueil' || P.phase === 'fini') { orbite += CALME.matches ? 0 : dt; const w = 0.42 + Math.sin(orbite * 0.13) * 0.30, d = port ? 4.7 : 2.6; B.p.set(Math.sin(w) * d + 0.2, port ? 1.30 : 1.0, z + Math.cos(w) * d); B.c.set(port ? -0.30 : -0.75, port ? -0.38 : 0.55, z - 0.4); k = 2.2; }
   else if (B.plan === 'vol' && P.d) { const d = P.d, t = clamp(P.t / 0.75, 0, 1), L = loin(0.44); if (port) { f = 0.56; const l = 0.42 / Math.tan(Math.atan(Math.tan(0.28) * a) * 0.90); B.p.set(0.10, 0.40 + 0.24 * l, z + l * 0.97); B.c.set(d.x * 0.2, 0.50 + (1 - t) * 0.35, z); } else { B.p.set(0.12, 0.55 + 0.30 * L, z + 0.2 + L * 0.92); B.c.set(d.x * 0.25, 0.16 + (1 - t) * 0.6, z); } k = 3.4; }
   else if (B.plan === 'dessus') { const L = loin(0.40); B.p.set(0.0, L * 0.98, z + L * 0.42); B.c.set(0, 0, z - (port ? 0.16 : 0.04)); k = 3; }
   else if (P.phase === 'bot') { B.p.set(port ? -0.15 : 0.45, 1.62, port ? 3.1 : 2.15); B.c.set(port ? -0.62 : -0.40, port ? 0.86 : 0.98, -1.6); k = 3.2; }
@@ -322,8 +318,8 @@ function cadrer(dt) {
 /* ============================================================
    FLUIDITÉ
    ============================================================ */
-const perf = { q: 0, n: 0, slow: 0, t: 0, fps: 0, hz: 60, rest: 2 }, KEY = () => 'palet-q-' + (xrOn ? 'ar' : 'ecran');
-function setQuality(q) { perf.q = q; perf.rest = 2; perf.n = perf.slow = perf.t = 0; const o = [2048, 2048, 1024, 0][q]; if (setQuality.o !== o) { setQuality.o = o; D.ombrer(o); } if (xrOn) { const s = xr && xr.baseExperience.sessionManager.session, l = s && s.renderState && s.renderState.baseLayer; if (l && 'fixedFoveation' in l) l.fixedFoveation = [0.2, 0.6, 1, 1][q]; } else engine.setHardwareScalingLevel(BASE * [1, 1.15, 1.4, 1.9][q]); }
+const perf = { q: 0, n: 0, slow: 0, t: 0, fps: 0, hz: 60, rest: 2 }, KEY = () => 'palet-q-' + (xrOn ? enAR ? 'ar2' : 'vr' : 'ecran');
+function setQuality(q) { perf.q = q; perf.rest = 2; perf.n = perf.slow = perf.t = 0; const o = [2048, 2048, 1024, 0][q]; if (setQuality.o !== o) { setQuality.o = o; D.ombrer(o); } if (xrOn) { const s = xr && xr.baseExperience.sessionManager.session, l = s && s.renderState && s.renderState.baseLayer; if (l && 'fixedFoveation' in l) l.fixedFoveation = [0, 0.4, 0.8, 1][q]; } else engine.setHardwareScalingLevel(BASE * [1, 1.15, 1.4, 1.9][q]); }
 function startQuality() { let q = 0; if (cfg.gfx === 'fluide') q = 2; else if (cfg.gfx === 'auto') q = clamp(+relis(KEY()) || 0, 0, 3); if (!xrOn) perf.hz = 60; setQuality(q); }
 function watch(raw) { if (raw > 0.5) return; perf.n++; perf.t += raw; if (raw > 1.35 / perf.hz) perf.slow++; if (perf.t < 1.5) return; perf.fps = Math.round(perf.n / perf.t); const bad = perf.slow / perf.n; perf.n = perf.slow = perf.t = 0; if (perf.rest > 0) { perf.rest--; return; } if (cfg.gfx === 'auto' && bad > 0.25 && perf.q < 3) { setQuality(perf.q + (perf.fps < perf.hz * 0.5 && perf.q < 2 ? 2 : 1)); garde(KEY(), perf.q); } }
 
@@ -335,13 +331,13 @@ function update(now) {
   const raw = (now - lastT) / 1000, dt = Math.min(0.1, Math.max(0.001, raw)); lastT = now; watch(raw);
   if (xrOn) {
     const sm = xr.baseExperience.sessionManager; if (sm.session.visibilityState === 'hidden') return; if (sm.currentFrame) readPads(sm.currentFrame, sm.referenceSpace);
-    if (needPlace && xr.baseExperience.camera.position.y > 0.3 && --needPlace === 0) { placeFront(); placerDecor(); D.root.setEnabled(true); showPanel('placement'); }
-    for (const h of hands) h.ray.isVisible = false; if (panel.m.isVisible) pointPanel(); if (state === 'placement') { place(dt); if (hands.some(h => h.ok && h.aDown)) placed(); } else if (state === 'jeu') { if (hands.some(h => h.ok && h.bDown)) pause(); else tenirAR(dt); }
-    ouvert = Math.min(1, ouvert + dt / 1.7); const u = state === 'placement' ? 0 : ouvert * ouvert * (3 - 2 * ouvert); D.battants[0].rotation.y = u * 1.92; D.battants[1].rotation.y = -u * 1.92; if (state === 'placement') ouvert = 0;
+    if (needPlace && xr.baseExperience.camera.position.y > 0.3 && --needPlace === 0) { placeFront(); placerDecor(); D.root.setEnabled(true); D.ouvrir.a = 0; if (attenteAR) { const f = attenteAR; attenteAR = null; f(); } }
+    for (const h of hands) h.ray.isVisible = false; if (panel.m.isVisible) pointPanel(); if (state === 'jeu') { if (hands.some(h => h.ok && h.bDown)) pause(); else tenirAR(dt); }
+    if (enAR) D.ouvrir.avancer(dt, cfg.vue); montrerMains();
   }
   if (state === 'jeu') { P.t += dt; const v = monde.avancer(dt); if (P.phase === 'bot') { if (P.t > 0.35) bot.jouer(dt); } else if (P.phase === 'vol') { if (P.t > 7) for (const d of pieces) d.dort = true; if (!v || monde.calme) pose(); } else if ((P.phase === 'suite' || P.phase === 'compte') && P.t > P.attente) { const f = P.suite; P.phase = 'entre'; f(); } if (bot.relache > 0) { bot.relache -= dt; if (bot.relache <= 0) bot.bras = false; } }
-  flatUpdate(dt); vivre(dt, now); montrer();
-  if (xrOn) { const on = state === 'jeu' || (state === 'menu' && P.phase !== 'idle'); ardoise.m.isVisible = on; ardoise.m.position.set(-1.30, 0.88, cz() + 0.10); ardoise.m.rotation.y = 0.27; if (msg && now > msg.until) { msg = null; ardoiseSale = true; } if (on && ardoiseSale) { ardoiseSale = false; drawArdoise(); } }
+  D.suivreOmbres(dt); flatUpdate(dt); vivre(dt, now); montrer();
+  if (xrOn) { const on = state === 'jeu' || (state === 'menu' && P.phase !== 'idle'); ardoise.m.isVisible = on; chevalet.setEnabled(on); ardoise.m.position.set(-1.35, 0.98, cz() + 0.05); chevalet.position.set(-1.35, 0, cz() + 0.05); ardoise.m.rotation.y = chevalet.rotation.y = 0.29; if (msg && now > msg.until) { msg = null; ardoiseSale = true; } if (on && ardoiseSale) { ardoiseSale = false; drawArdoise(); } }
   else { cadrer(dt); if (hudSale) hud(); }
   if (snd.ctx) { const c = scene.activeCamera; snd.listener(c.globalPosition, c.getForwardRay(1).direction, V3.UpReadOnly); }
 }
@@ -352,24 +348,24 @@ function hud() {
 scene.onBeforeRenderObservable.add(() => update(performance.now()));
 
 /* ============================================================
-   SESSION AR
+   SESSION VR OU AR
    ============================================================ */
-async function enterAR() {
-  snd.init(); $('erreur').textContent = ''; const reprise = state === 'menu' && P.phase !== 'fini';
+async function enterXR(ar) {
+  snd.init(); $('erreur').textContent = ''; const reprise = state === 'menu' && P.phase !== 'fini', nette = clamp(+relis('palet-q-' + (ar ? 'ar2' : 'vr')) || 0, 0, 3) < 2 && cfg.gfx !== 'fluide' ? 1.2 : 1;
   try {
     if (!xr) {
-      xr = await BABYLON.WebXRDefaultExperience.CreateAsync(scene, { disableDefaultUI: true, disableTeleportation: true, disablePointerSelection: true, disableNearInteraction: true, disableHandTracking: true, ignoreNativeCameraTransformation: true, inputOptions: { doNotLoadControllerMeshes: true, disableOnlineControllerRepository: true }, optionalFeatures: false });
+      xr = await BABYLON.WebXRDefaultExperience.CreateAsync(scene, { disableDefaultUI: true, disableTeleportation: true, disablePointerSelection: true, disableNearInteraction: true, disableHandTracking: true, ignoreNativeCameraTransformation: true, inputOptions: { doNotLoadControllerMeshes: true, disableOnlineControllerRepository: true }, optionalFeatures: false, outputCanvasOptions: { canvasOptions: { antialias: true, depth: true, stencil: false, alpha: true, framebufferScaleFactor: nette } } });
       xr.baseExperience.onStateChangedObservable.add(s => {
         if (s === BABYLON.WebXRState.IN_XR) {
-          xrOn = true; document.body.classList.add('xr'); scene.clearColor = new BABYLON.Color4(0, 0, 0, 0); state = 'placement'; ouvert = 0; for (const h of hands) h.tient = false; D.root.setEnabled(false); needPlace = 3; lastT = performance.now(); ardoiseSale = true; xr.baseExperience.camera.maxZ = 900; snd.ambiance(0);
-          const ses = xr.baseExperience.sessionManager.session, fr = ses.supportedFrameRates; if (fr && ses.updateTargetFrameRate) { const l = Array.from(fr); perf.hz = l.includes(90) ? 90 : l.includes(72) ? 72 : Math.max(...l); ses.updateTargetFrameRate(perf.hz).catch(() => { perf.hz = 72; }); } startQuality();
+          xrOn = true; document.body.classList.add('xr'); scene.clearColor = enAR ? new BABYLON.Color4(0, 0, 0, 0) : new BABYLON.Color4(0.62, 0.78, 0.87, 1); state = 'menu'; if (!enAR && !mainsVR) faireMains(); for (const h of hands) h.tient = false; D.root.setEnabled(false); needPlace = 10; lastT = performance.now(); ardoiseSale = true; xr.baseExperience.camera.maxZ = 900; snd.ambiance(0); const rs = xr.baseExperience.sessionManager.referenceSpace; if (rs && rs.addEventListener) rs.addEventListener('reset', () => { needPlace = Math.max(needPlace, 2); });
+          const ses = xr.baseExperience.sessionManager.session, fr = ses.supportedFrameRates; if (fr && ses.updateTargetFrameRate) { const l = Array.from(fr); perf.hz = l.includes(72) ? 72 : Math.min(...l.filter(q => q >= 60).concat(120)); if (!l.includes(perf.hz)) perf.hz = l[0]; ses.updateTargetFrameRate(perf.hz).catch(() => { perf.hz = 72; }); } startQuality();
         } else if (s === BABYLON.WebXRState.NOT_IN_XR && xrOn) {
-          xrOn = false; attenteAR = null; document.body.classList.remove('xr'); scene.clearColor = new BABYLON.Color4(0.62, 0.78, 0.87, 1); scene.activeCamera = cam; ardoise.m.isVisible = false; hidePanel(); D.root.position.setAll(0); D.root.rotation.y = 0; D.root.setEnabled(true); startQuality(); lastT = performance.now(); camS.pret = false; hudSale = true; if (P.phase === 'idle' || P.phase === 'fini') home(); else { state = 'menu'; vue = 'pause'; placerDecor(); drawDom(); } snd.ambiance(state === 'accueil' ? 0 : 0.10);
+          xrOn = enAR = false; D.ouvrir.actif(false); montrerMains(); chevalet.setEnabled(false); attenteAR = null; document.body.classList.remove('xr'); scene.clearColor = new BABYLON.Color4(0.62, 0.78, 0.87, 1); scene.activeCamera = cam; ardoise.m.isVisible = false; hidePanel(); D.root.position.setAll(0); D.root.rotation.y = 0; D.root.setEnabled(true); startQuality(); lastT = performance.now(); camS.pret = false; hudSale = true; if (P.phase === 'idle' || P.phase === 'fini') home(); else { state = 'menu'; vue = 'pause'; placerDecor(); drawDom(); } snd.ambiance(state === 'accueil' ? 0 : 0.10);
         }
       });
     }
-    attenteAR = () => play(reprise); await xr.baseExperience.enterXRAsync('immersive-ar', 'local-floor');
-  } catch (e) { attenteAR = null; $('erreur').textContent = 'L’AR n’a pas pu démarrer : ' + (e && e.message || e); }
+    if (xr.renderTarget && xr.renderTarget._options && xr.renderTarget._options.canvasOptions) xr.renderTarget._options.canvasOptions.framebufferScaleFactor = nette; enAR = ar; D.ouvrir.actif(ar); attenteAR = () => play(reprise); await xr.baseExperience.enterXRAsync(ar ? 'immersive-ar' : 'immersive-vr', 'local-floor');
+  } catch (e) { attenteAR = null; if (!xrOn) { enAR = false; D.ouvrir.actif(false); } $('erreur').textContent = (ar ? 'L’AR' : 'La VR') + ' n’a pas pu démarrer : ' + (e && e.message || e); }
 }
 
 /* ============================================================
@@ -377,7 +373,7 @@ async function enterAR() {
    ============================================================ */
 let veille = null;
 async function eveil(on) { try { if (on && navigator.wakeLock && !veille) { veille = await navigator.wakeLock.request('screen'); veille.addEventListener('release', () => { veille = null; }); } else if (!on && veille) await veille.release(); } catch (e) { } }
-function play(resume) { snd.init(); snd.ambiance(xrOn ? (cfg.lieu === 'mur' ? 0.16 : 0) : 0.10); state = 'jeu'; hidePanel(); taire(); lastT = performance.now(); hudSale = true; ardoiseSale = true; for (const h of hands) h.tient = false; if (!resume) nouvelle(); else { placerDecor(); if (P.phase === 'attente') conseiller(); } eveil(true); drawDom(); if (!xrOn) document.activeElement && document.activeElement.blur(); }
+function play(resume) { snd.init(); snd.ambiance(xrOn && !enAR ? 0.16 : 0.10); state = 'jeu'; hidePanel(); taire(); lastT = performance.now(); hudSale = true; ardoiseSale = true; for (const h of hands) h.tient = false; if (!resume) nouvelle(); else { placerDecor(); if (P.phase === 'attente') conseiller(); } eveil(true); drawDom(); if (!xrOn) document.activeElement && document.activeElement.blur(); }
 function pause() { if (state !== 'jeu') return; state = 'menu'; vue = 'pause'; flat.id = null; eveil(false); taire(); for (const h of hands) h.tient = false; drawDom(); if (xrOn) showPanel('menu'); }
 function home() { state = 'accueil'; vue = 'accueil'; P.phase = 'idle'; taire(); eveil(false); snd.ambiance(0); vitrine(); placerDecor(); drawDom(); }
 function vitrine() { vider(); mode = 'solo'; const z = cz(), y = PLANCHE.haut + PALET.H; P.m.poser(0.03, PLANCHE.haut + MAITRE.H, z - 0.02); [[0, 0, 0.09, 0.02, 0.4], [0, 1, -0.05, 0.10, 1.2], [1, 0, -0.04, -0.07, 2], [1, 1, 0.19, -0.13, 0.2], [0, 2, -0.21, 0.05, 2.6], [1, 2, 0.12, 0.20, 1]].forEach(([e, i, x, dz, a]) => P.dq[e][i].poser(x, y, z + dz, [0, Math.sin(a), 0, Math.cos(a)])); }
@@ -387,18 +383,18 @@ const segment = o => `<fieldset><legend>${o.label}</legend><div>${o.v.map((v, i)
 function drawDom() {
   const e = ecran(), fini = P.phase === 'fini', opt = k => OPTIONS.find(o => o.k === k), joue = ['solo', 'duo', 'essai', 'pause'].includes(e); document.body.dataset.etat = state; if (drawDom.v !== e + state) { drawDom.v = e + state; $('menu').scrollTop = 0; } for (const q of document.querySelectorAll('#menu section')) q.hidden = !q.dataset.v.split(' ').includes(e);
   $('titre').textContent = e === 'reglages' ? 'Réglages' : e === 'regles' ? 'Les règles' : e === 'solo' ? 'Contre qui ?' : e === 'duo' ? 'À deux' : e === 'essai' ? 'Entraînement' : e === 'pause' ? (fini ? (mode === 'duo' ? `Les ${NOMS()[P.gagnant].toLowerCase()} gagnent !` : P.gagnant ? nomBot() + ' gagne' : 'Gagné !') : 'Pause') : 'Palet breton';
-  $('sous').textContent = e === 'accueil' ? (arOk ? 'En AR, ton mur s’ouvre sur le quai.' : 'En AR sur Quest, ou ici au doigt.') : e === 'duo' ? 'Sur le même appareil, on se passe le palet.' : e === 'essai' ? 'Le maître est posé, tu lances sans compter.' : e === 'pause' && fini && mode === 'solo' ? replique(P.gagnant ? 'gagne' : 'battu', 1) : ''; $('sous').hidden = !$('sous').textContent; $('arriere').hidden = e === 'accueil' || e === 'pause';
-  $('gens').innerHTML = opt('level').v.map((v, i) => `<button type="button" id="o-level-${i}" aria-pressed="${cfg.level === v[0]}"><b>${v[1]}</b><span>${v[2]}</span></button>`).join(''); $('o-partie').innerHTML = (e === 'essai' ? ['dist', 'aide'] : ['dist', 'but']).map(k => segment(opt(k))).join(''); $('options').innerHTML = OPTIONS.filter(o => !['level', 'dist', 'but'].includes(o.k) && (!o.xr || arOk)).map(segment).join('');
+  $('sous').textContent = e === 'accueil' ? (vrOk ? 'Sur une terrasse face à la mer d’Iroise.' : 'En VR ou en AR sur Quest, ou ici au doigt.') : e === 'duo' ? 'Sur le même appareil, on se passe le palet.' : e === 'essai' ? 'Le maître est posé, tu lances sans compter.' : e === 'pause' && fini && mode === 'solo' ? replique(P.gagnant ? 'gagne' : 'battu', 1) : ''; $('sous').hidden = !$('sous').textContent; $('arriere').hidden = e === 'accueil' || e === 'pause';
+  $('gens').innerHTML = opt('level').v.map((v, i) => `<button type="button" id="o-level-${i}" aria-pressed="${cfg.level === v[0]}"><b>${v[1]}</b><span>${v[2]}</span></button>`).join(''); $('o-partie').innerHTML = (e === 'essai' ? ['dist', 'aide'] : ['dist', 'but']).map(k => segment(opt(k))).join(''); $('options').innerHTML = OPTIONS.filter(o => !['level', 'dist', 'but'].includes(o.k) && (!o.xr || (o.k === 'vue' ? arOk : arOk || vrOk))).map(segment).join('');
   for (const o of OPTIONS) o.v.forEach((v, i) => { for (const b of document.querySelectorAll(`#o-${o.k}-${i}`)) b.onclick = () => { setOpt(o.k, v[0]); const q = $(`o-${o.k}-${i}`); q && q.focus(); }; });
   $('bilan').hidden = mode === 'essai'; $('n-a').textContent = NOMS()[0]; $('n-b').textContent = NOMS()[1]; $('b-a').textContent = P.s[0]; $('b-b').textContent = P.s[1]; $('stats').innerHTML = bilan().map(q => `<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('');
-  document.querySelector('.go').hidden = !joue; $('ar').hidden = !arOk; const l = e === 'pause' ? (fini ? 'Revanche' : 'Reprendre') : 'Jouer'; $('ar').textContent = l + ' en AR'; $('essai').textContent = l + (arOk ? ' sur cet écran' : ''); $('essai').classList.toggle('fort', !arOk); $('changer').hidden = !window.changerJeu || e !== 'accueil'; $('regler').hidden = e === 'reglages' || e === 'regles'; $('regles').hidden = e === 'regles' || e === 'pause'; $('retour').hidden = e !== 'pause'; $('retour').textContent = fini ? 'Retour à l’accueil' : 'Quitter la partie';
+  document.querySelector('.go').hidden = !joue; $('ar').hidden = !arOk; $('vr').hidden = !vrOk; const casque = arOk || vrOk, l = e === 'pause' ? (fini ? 'Revanche' : 'Reprendre') : 'Jouer'; $('vr').textContent = l + ' en VR'; $('ar').textContent = l + ' en AR'; $('ar').classList.toggle('fort', !vrOk); $('essai').textContent = casque ? 'Sur cet écran' : l; $('essai').classList.toggle('fort', !casque); $('changer').hidden = !window.changerJeu || e !== 'accueil'; $('regler').hidden = e === 'reglages' || e === 'regles'; $('regles').hidden = e === 'regles' || e === 'pause'; $('retour').hidden = e !== 'pause'; $('retour').textContent = fini ? 'Retour à l’accueil' : 'Quitter la partie';
 }
 const aller = v => { avant = ['reglages', 'regles'].includes(vue) ? avant : vue; vue = v; if (['solo', 'duo', 'essai'].includes(v)) mode = v; drawDom(); };
 for (const k of ['solo', 'duo', 'essai']) $('v-' + k).onclick = () => aller(k); $('regler').onclick = () => aller('reglages'); $('regles').onclick = () => aller('regles'); $('arriere').onclick = () => { vue = ['reglages', 'regles'].includes(vue) ? avant : 'accueil'; drawDom(); };
-$('changer').onclick = () => window.changerJeu && window.changerJeu(); $('ar').onclick = enterAR; $('essai').onclick = () => play(state === 'menu' && P.phase !== 'fini'); $('pause').onclick = pause; $('retour').onclick = home; $('c-lob').onclick = () => { flat.tir = false; hudSale = true; }; $('c-tir').onclick = () => { flat.tir = true; hudSale = true; };
+$('changer').onclick = () => window.changerJeu && window.changerJeu(); $('ar').onclick = () => enterXR(true); $('vr').onclick = () => enterXR(false); $('essai').onclick = () => play(state === 'menu' && P.phase !== 'fini'); $('pause').onclick = pause; $('retour').onclick = home; $('c-lob').onclick = () => { flat.tir = false; hudSale = true; }; $('c-tir').onclick = () => { flat.tir = true; hudSale = true; };
 addEventListener('keydown', e => { if (e.key === 'Escape') state === 'jeu' ? pause() : state === 'menu' && P.phase !== 'fini' && play(true); }); let port0 = innerWidth < innerHeight; addEventListener('resize', () => { engine.resize(); if (portrait() !== port0) { port0 = portrait(); placerGens(); } }); document.addEventListener('visibilitychange', () => { lastT = performance.now(); if (!document.hidden && state === 'jeu') eveil(true); });
-(async () => { let ok = false; try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) { } arOk = ok; drawDom(); })();
+(async () => { const tel = /Android/.test(navigator.userAgent) && /Mobile/.test(navigator.userAgent) && !/Oculus|Quest|Pico/i.test(navigator.userAgent), va = async m => { try { return !!navigator.xr && !tel && await navigator.xr.isSessionSupported(m); } catch (e) { return false; } }; vrOk = await va('immersive-vr'); arOk = await va('immersive-ar'); drawDom(); })(); // un téléphone n'a pas de manettes : il joue au doigt
 home(); startQuality(); engine.runRenderLoop(() => scene.render());
 if (document.fonts) Promise.all([document.fonts.load('40px "Abril Fatface"'), document.fonts.load('40px Jost'), document.fonts.load('600 40px Jost')]).then(() => { D.graver(); ardoiseSale = true; hudSale = true; });
 $('charge').remove();
-if (window.__banc) window.__j = { P, monde, cfg, pieces, D, cam, camS, bot, flat, hands, scene, engine, play, nouvelle, compte, lancer, corriger, vitesseMain, arret, lancerBot: () => bot.preparer(), get state() { return state; }, get mode() { return mode; }, set mode(v) { mode = v; }, setOpt, panel, placed, update, FORCE, main0, classement };
+if (window.__banc) window.__j = { P, monde, cfg, pieces, D, cam, camS, bot, flat, hands, scene, engine, play, nouvelle, compte, lancer, corriger, vitesseMain, arret, lancerBot: () => bot.preparer(), get state() { return state; }, get mode() { return mode; }, set mode(v) { mode = v; }, setOpt, panel, placeFront, enterXR, adversaire, joie, setQuality, get mains() { return mainsVR; }, update, FORCE, main0, classement };
