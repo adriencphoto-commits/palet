@@ -62,9 +62,10 @@ function placerDecor() {
   if (mur) { D.root.computeWorldMatrix(true); const M = D.root.getWorldMatrix(), n = V3.TransformNormal(new V3(0, 0, 1), M), o = V3.TransformCoordinates(new V3(0, 0, -cfg.mur - 0.012), M); p = new BABYLON.Plane(n.x, n.y, n.z, -V3.Dot(n, o)); }
   for (const m of D.coupes) m.clipPlane = p; placerGens();
 }
-const PLACES = [[-1.75, -1.15, 0.75], [1.62, -0.75, -0.75], [2.05, -1.35, -0.8], [-2.05, -1.95, 0.6], [1.35, -1.75, -0.6], [-1.35, -2.05, 0.5]], PLACES_AR = [[-2.55, -1.5, 0.75], [1.62, -0.75, -0.75], [2.05, -1.35, -0.8], [2.6, -2.1, -0.6], [1.35, -1.75, -0.6], [0.5, -3.2, -0.5]]; // autour de la planche ; en AR, la gauche est à l'ardoise
+const PLACES = [[-1.75, -1.15, 0.75], [1.62, -0.75, -0.75], [2.05, -1.35, -0.8], [-2.05, -1.95, 0.6], [1.35, -1.75, -0.6], [-1.35, -2.05, 0.5]], PLACES_TEL = [[-0.62, -1.05], [0.66, -1.10], [-0.98, -2.00], [1.02, -2.05], [-0.26, -2.45], [0.34, -2.60]], PLACES_AR = [[-2.55, -1.5, 0.75], [1.62, -0.75, -0.75], [2.05, -1.35, -0.8], [2.6, -2.1, -0.6], [1.35, -1.75, -0.6], [0.5, -3.2, -0.5]]; // autour de la planche ; en AR, la gauche est à l'ardoise
+const tel = () => !xrOn && portrait() && state !== 'accueil';
 function placerGens() {
-  let i = 0; for (const [k, p] of equipe.entries()) { const joue = k === cfg.level && mode === 'solo' && state !== 'accueil', loin = xrOn && cfg.lieu === 'piece'; p.joue = joue; const on = joue || !loin; p.n.setEnabled(on); p.o.setEnabled(on); if (joue) { p.x = -0.92; p.z = 0.16; p.a = -0.10; } else { const [x, z, a] = (xrOn ? PLACES_AR : PLACES)[i++]; p.x = x; p.z = cz() + z; p.a = -a + (a > 0 ? -1.2 : 1.2) + (z < -1.2 ? (a > 0 ? -0.9 : 0.9) : 0); }
+  let i = 0; for (const [k, p] of equipe.entries()) { const joue = k === cfg.level && mode === 'solo' && state !== 'accueil', loin = xrOn && cfg.lieu === 'piece'; p.joue = joue; const on = joue || !loin; p.n.setEnabled(on); p.o.setEnabled(on); if (joue) { p.x = -0.92; p.z = 0.16; p.a = -0.10; } else { const [x, z, a] = (xrOn ? PLACES_AR : tel() ? PLACES_TEL : PLACES)[i++]; p.x = x; p.z = cz() + z; p.a = -a + (a > 0 ? -1.2 : 1.2) + (z < -1.2 ? (a > 0 ? -0.9 : 0.9) : 0); if (a === undefined) p.a = Math.atan2(x, cz() + z) + (x > 0 ? 0.18 : -0.18); }
     p.n.position.set(p.x, 0, p.z); p.n.rotation.y = p.a; const t = GENS[p.qui].taille; p.o.position.set(p.x - 0.06 * t, 0.0035, p.z - 0.03 * t); p.o.scaling.set(0.72 * t, 1, 0.64 * t); }
   if (state !== 'placement') D.refaireOmbres();
 }
@@ -173,14 +174,16 @@ function corriger(p, v) {
 /* ============================================================
    SANS CASQUE : tirer vers le bas et lâcher, ou lancer du doigt
    ============================================================ */
-const flat = { id: null, x: 0, y: 0, dx: 0, dy: 0, t: 0, h: [], tir: false }, points = Array.from({ length: 26 }, () => { const m = BABYLON.MeshBuilder.CreateSphere('pt', { diameter: 0.022, segments: 6 }, scene); m.material = points0(); m.parent = D.piste; m.isPickable = false; m.setEnabled(false); return m; }), mire = D.plat('mire', D.mAnn, 0.11, 0.11);
-function points0() { return points0.m || (points0.m = D.lum('pts', '#ffffff', 0.92)); }
-const portrait = () => innerWidth < innerHeight, main0 = () => portrait() ? [0.03, 1.15, -0.36] : [0.12, 1.10, -0.40];
+let lancesTel = relis('palet-lances') ? 1 : 0;
+const flat = { id: null, x: 0, y: 0, dx: 0, dy: 0, t: 0, h: [], tir: false }, points = Array.from({ length: 26 }, () => { const m = BABYLON.MeshBuilder.CreateSphere('pt', { diameter: 0.022, segments: 6 }, scene); m.material = points0(); m.parent = D.piste; m.isPickable = false; m.setEnabled(false); return m; }), mire = D.plat('mire', D.mMire, 0.12, 0.12);
+function points0() { return points0.m || (points0.m = D.lum('pts', '#fffaf0', 1)); }
+{ const m = D.lum('cerne', '#13284a', 1); m.sideOrientation = BABYLON.Material.ClockWiseSideOrientation; for (const p of points) { const c = BABYLON.MeshBuilder.CreateSphere('cerne', { diameter: 0.034, segments: 6, sideOrientation: BABYLON.Mesh.BACKSIDE }, scene); m.sideOrientation = null; c.material = m; c.parent = p; c.isPickable = false; } } // points clairs cernés de marine, lisibles sur la pierre comme sur le ciel
+const portrait = () => innerWidth < innerHeight, main0 = () => portrait() ? [0.0, 0.85, -0.30] : [0.12, 1.10, -0.40], cloche = () => (portrait() ? 42 : 50) * Math.PI / 180, glisse = () => portrait() && !flat.tir ? 0.10 : 0.04;
 const tirer0 = () => clamp(Math.min(innerHeight * 0.30, 300), 120, 300);
 function visee() { // du geste à l'endroit visé, avec le bras qui balance
-  const L = tirer0(), u = clamp(flat.dy / L, 0, 1.25), t = flat.t, b = [0.055, 0.036, 0.024][cfg.aide] * (cfg.dist / 4) * Math.min(1, t * 1.2); return { u, x: -flat.dx / L * 0.62 + Math.sin(t * 1.9) * b, z: cz() + 0.72 - (u - 0.22) / 0.78 * 1.30 + Math.cos(t * 1.45) * b * 1.25 };
+  const L = tirer0(), u = clamp(flat.dy / L, 0, 1.25), t = flat.t, b = [0.055, 0.036, 0.024][cfg.aide] * (cfg.dist / 4) * Math.min(1, t * 1.2); return { u, x: -flat.dx / L * 0.62 + Math.sin(t * 1.9) * b, z: cz() + 0.68 + glisse() - (u - 0.22) / 0.78 * 1.30 + Math.cos(t * 1.45) * b * 1.25 };
 }
-function tirFronde() { const { x, z } = visee(), p = [P.d.o.position.x, P.d.o.position.y, P.d.o.position.z], A = (flat.tir ? 21 : 50) * Math.PI / 180; return { p, v: viserLob(p, [x, PLANCHE.haut + 0.006, z], A) }; }
+function tirFronde() { const { x, z } = visee(), p = [P.d.o.position.x, P.d.o.position.y, P.d.o.position.z], A = flat.tir ? 0.3665 : cloche(); return { p, v: viserLob(p, [x, PLANCHE.haut + 0.006, z], A) }; }
 canvas.addEventListener('pointerdown', e => {
   if (xrOn || state !== 'jeu') return; if (P.phase === 'suite' || P.phase === 'compte') { P.t = Math.max(P.t, P.attente - 0.05); return; } if (!aLancer() || flat.id !== null) return; flat.id = e.pointerId; flat.x = e.clientX; flat.y = e.clientY; flat.dx = flat.dy = flat.t = 0; flat.h = [[performance.now(), e.clientX, e.clientY]]; try { canvas.setPointerCapture(e.pointerId); } catch (_) { } vibre(8);
 });
@@ -188,17 +191,18 @@ canvas.addEventListener('pointermove', e => { if (e.pointerId !== flat.id) retur
 for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => {
   if (e.pointerId !== flat.id) return; flat.id = null; if (!aLancer() || n !== 'pointerup') return;
   if (cfg.geste === 'elan') {
-    const t = performance.now(), H = flat.h.filter(q => t - q[0] < 110); if (H.length < 2) return conseiller(); const a = H[0], b = H[H.length - 1], dt = Math.max(0.012, (b[0] - a[0]) / 1000), vy = (a[2] - b[2]) / dt / innerHeight, vx = (b[1] - a[1]) / dt / innerHeight; if (vy < 0.35) return conseiller('Glisse ton doigt vers le haut, d’un coup sec');
-    const c = cible(), k = 1 - [0, 0.38, 0.66][cfg.aide], p = main0(), ez = -Math.log(vy / 1.9) * -0.85, ex = vx / vy * cfg.dist * 0.55, A = (flat.tir ? 21 : 50) * Math.PI / 180; return lancer(p, assiette(flat.tir ? 0.02 : 0.12), viserLob(p, [c[0] + ex * k, PLANCHE.haut + 0.006, c[1] + 0.05 - ez * k], A), 11, [0, 0, 0]);
+    lancesTel++; const t = performance.now(), H = flat.h.filter(q => t - q[0] < 110); if (H.length < 2) return conseiller(); const a = H[0], b = H[H.length - 1], dt = Math.max(0.012, (b[0] - a[0]) / 1000), vy = (a[2] - b[2]) / dt / innerHeight, vx = (b[1] - a[1]) / dt / innerHeight; if (vy < 0.35) return conseiller('Glisse ton doigt vers le haut, d’un coup sec');
+    const c = cible(), k = 1 - [0, 0.38, 0.66][cfg.aide], p = main0(), ez = -Math.log(vy / 1.9) * -0.85, ex = vx / vy * cfg.dist * 0.55, A = flat.tir ? 0.3665 : cloche(); return lancer(p, assiette(flat.tir ? 0.02 : 0.12), viserLob(p, [c[0] + ex * k, PLANCHE.haut + 0.006, c[1] + glisse() - ez * k], A), 11, [0, 0, 0]);
   }
-  if (flat.dy < tirer0() * 0.16) return conseiller(); const { p, v } = tirFronde(); if (v) lancer(p, assiette(flat.tir ? 0.02 : 0.12), v, 11, [0, 0, 0]);
+  if (flat.dy < tirer0() * 0.16) return conseiller(); const { p, v } = tirFronde(); if (v) { lancesTel++; garde('palet-lances', 1); } if (v) lancer(p, assiette(flat.tir ? 0.02 : 0.12), v, 11, [0, 0, 0]);
 });
-function conseiller(t) { if (xrOn) return; const f = $('conseil'); f.textContent = t || (cfg.geste === 'elan' ? 'Glisse ton doigt vers le haut et lâche' : P.quoi === 'maitre' ? 'Lance le maître : pose le doigt, tire vers le bas, lâche' : 'Pose le doigt, tire vers le bas, lâche'); f.hidden = !t && P.mene > 1 && mode !== 'essai'; }
+function conseiller(t) { if (xrOn) return; const f = $('conseil'); f.textContent = t || (cfg.geste === 'elan' ? 'Glisse ton doigt vers le haut et lâche' : P.quoi === 'maitre' ? 'Lance le maître : tire vers le bas, lâche' : 'Tire vers le bas, puis lâche'); f.hidden = !t && P.mene > 1 && mode !== 'essai'; }
 function flatUpdate(dt) {
+  const gd = aLancer() && !xrOn && flat.id === null && !lancesTel && P.t > 0.8; if (gd !== flatUpdate.g) { flatUpdate.g = gd; $('guide').hidden = !gd; }
   const on = aLancer() && !xrOn; let n = 0; mire.setEnabled(false); if (on) {
     const m = main0(), o = P.d.o, tient = flat.id !== null; if (tient) flat.t += dt; const u = tient && cfg.geste === 'fronde' ? visee().u : 0, k = 1 - Math.exp(-dt * 16), now = performance.now() / 1000; let hy = m[1] - u * 0.10, hx = m[0]; if (tient && cfg.geste === 'elan') { hy = m[1] + clamp(-flat.dy / innerHeight, -0.2, 0.3) * 0.5; hx = m[0] + clamp(flat.dx / innerHeight, -0.3, 0.3) * 0.5; }
     o.position.x += (hx - o.position.x) * k; o.position.y += (hy + (tient ? 0 : Math.sin(now * 2) * 0.004) - o.position.y) * k; o.position.z += (m[2] + u * 0.22 - o.position.z) * k; const q = assiette(0.32 - u * 0.2); o.rotationQuaternion.set(q[0], q[1], q[2], q[3]);
-    if (tient && cfg.geste === 'fronde' && flat.dy > tirer0() * 0.16) { const { p, v } = tirFronde(); if (v) { const r = chute(p, v, PLANCHE.haut + 0.006), part = [0.30, 0.62, 1][cfg.aide]; n = Math.round(points.length * part); for (let i = 0; i < n; i++) { const t = r.t * (i + 1) / points.length; points[i].setEnabled(true); points[i].position.set(p[0] + v[0] * t, p[1] + v[1] * t - GRAV / 2 * t * t, p[2] + v[2] * t); points[i].scaling.setAll(0.55 + 0.6 * i / points.length); } if (cfg.aide === 2) { const { x, z } = visee(); mire.setEnabled(true); mire.position.set(x, PLANCHE.haut + 0.0022, z); } } }
+    if (tient && cfg.geste === 'fronde' && flat.dy > tirer0() * 0.16) { const { p, v } = tirFronde(); if (v) { const r = chute(p, v, PLANCHE.haut + 0.006), part = [0.30, 0.62, 1][cfg.aide]; n = Math.round(points.length * part); for (let i = 0; i < n; i++) { const t = r.t * (i + 1) / points.length; points[i].setEnabled(true); points[i].position.set(p[0] + v[0] * t, p[1] + v[1] * t - GRAV / 2 * t * t, p[2] + v[2] * t); points[i].scaling.setAll(0.55 + 0.6 * i / points.length); } if (cfg.aide === 2) { const n0 = performance.now(); if (n0 - (mire.t0 || 0) > 90) { mire.t0 = n0; const a = arret(P.d, p, assiette(flat.tir ? 0.02 : 0.12), v, 11); mire.a = a.sol ? null : [a.x, a.z]; } if (mire.a) { mire.setEnabled(true); const g = 1 - Math.exp(-dt * 14); mire.position.set(mire.position.x + (mire.a[0] - mire.position.x) * g, PLANCHE.haut + 0.0022, mire.position.z + (mire.a[1] - mire.position.z) * g); } } } }
   } for (let i = n; i < points.length; i++) if (points[i].isEnabled()) points[i].setEnabled(false);
 }
 
@@ -305,13 +309,13 @@ function drawArdoise() {
 const camS = { p: new V3(), c: new V3(), vu: new V3(0, 0.3, -4), plan: 'accueil', k: 4, f: 0.8 }; let orbite = 0;
 function planS(p) { camS.plan = p; }
 function cadrer(dt) {
-  const port = portrait(), a = innerWidth / innerHeight, B = camS, z = cz(), demi = Math.atan(Math.tan(cam.fov / 2) * a); let k = 4.2, f = port ? 0.86 : 0.74; const loin = l => Math.max(0.75, l / Math.tan(Math.min(demi, cam.fov / 2) * 0.86));
-  if (state === 'accueil' || P.phase === 'fini') { orbite += CALME.matches ? 0 : dt; const w = 0.42 + Math.sin(orbite * 0.13) * 0.30, d = port ? 3.9 : 2.4; B.p.set(Math.sin(w) * d + 0.2, port ? 1.30 : 1.0, z + Math.cos(w) * d); B.c.set(port ? 0.0 : -0.75, port ? -0.42 : 0.55, z - 0.4); k = 2.2; }
-  else if (B.plan === 'vol' && P.d) { const d = P.d, t = clamp(P.t / 0.75, 0, 1), L = loin(0.44); B.p.set(0.12, 0.55 + 0.30 * L, z + 0.2 + L * 0.92); B.c.set(d.x * 0.25, 0.16 + (1 - t) * 0.6, z); k = 3.4; }
+  const port = portrait(), a = innerWidth / innerHeight, B = camS, z = cz(); let k = 4.2, f = port ? 0.86 : 0.74; const loin = l => { const d = Math.atan(Math.tan(f / 2) * a); return Math.max(0.75, l / Math.tan(Math.min(d, f / 2) * 0.86)); }; if (port && state !== 'accueil' && P.phase !== 'fini' && (B.plan === 'dessus' || P.phase === 'suite')) f = 0.52;
+  if (state === 'accueil' || P.phase === 'fini') { orbite += CALME.matches ? 0 : dt; const w = 0.42 + Math.sin(orbite * 0.13) * 0.30, d = port ? 4.1 : 2.4; B.p.set(Math.sin(w) * d + 0.2, port ? 1.30 : 1.0, z + Math.cos(w) * d); B.c.set(port ? -0.30 : -0.75, port ? -0.38 : 0.55, z - 0.4); k = 2.2; }
+  else if (B.plan === 'vol' && P.d) { const d = P.d, t = clamp(P.t / 0.75, 0, 1), L = loin(0.44); if (port) { f = 0.56; const l = 0.42 / Math.tan(Math.atan(Math.tan(0.28) * a) * 0.90); B.p.set(0.10, 0.40 + 0.24 * l, z + l * 0.97); B.c.set(d.x * 0.2, 0.50 + (1 - t) * 0.35, z); } else { B.p.set(0.12, 0.55 + 0.30 * L, z + 0.2 + L * 0.92); B.c.set(d.x * 0.25, 0.16 + (1 - t) * 0.6, z); } k = 3.4; }
   else if (B.plan === 'dessus') { const L = loin(0.40); B.p.set(0.0, L * 0.98, z + L * 0.42); B.c.set(0, 0, z - (port ? 0.16 : 0.04)); k = 3; }
   else if (P.phase === 'bot') { B.p.set(port ? -0.15 : 0.45, 1.62, port ? 3.1 : 2.15); B.c.set(port ? -0.62 : -0.40, port ? 0.86 : 0.98, -1.6); k = 3.2; }
-  else { B.p.set(port ? 0 : 0.0, 1.60, port ? 0.95 : 0.78); B.c.set(0, port ? 0.42 : 0.46, z); k = 4.6; f = port ? [0, 0, 0, 0.62, 0.53, 0.47][cfg.dist] : [0, 0, 0, 0.62, 0.53, 0.48][cfg.dist]; }
-  if (P.phase === 'suite' && P.t < P.attente - 0.15 && B.plan === 'vol') { const d = P.d, bon = valide(d) && valide(P.m), x = bon ? (d.x + P.m.x) / 2 : 0, w = bon ? (d.z + P.m.z) / 2 : z, L = loin(bon ? clamp(Math.hypot(d.x - P.m.x, d.z - P.m.z) / 2 + 0.13, 0.17, 0.42) : 0.42); B.p.set(x * 0.8 + 0.05, L * 0.62, w + L * 0.80); B.c.set(x, 0.02, w); k = 3; }
+  else { const R = 2.55; B.p.set(0, 1.60, port ? R : 0.78); B.c.set(0, port ? 1.60 - 0.130 * (R - z) : 0.46, z); k = 4.6; f = port ? [0, 0, 0, 0.47, 0.41, 0.37][cfg.dist] * clamp(0.5 / a, 0.9, 1.12) : [0, 0, 0, 0.62, 0.53, 0.48][cfg.dist]; }
+  if (P.phase === 'suite' && P.t < P.attente - 0.15 && B.plan === 'vol') { const d = P.d, bon = valide(d) && valide(P.m), x = bon ? (d.x + P.m.x) / 2 : 0, w = bon ? (d.z + P.m.z) / 2 : z, L = loin(bon ? clamp(Math.hypot(d.x - P.m.x, d.z - P.m.z) / 2 + 0.13, 0.17, 0.42) : 0.42); B.p.set(x * 0.8 + 0.05, L * 0.62, w + L * 0.80); B.c.set(x, port ? 0.10 : 0.02, w); k = 4.4; }
   k = CALME.matches || !camS.pret ? 1 : 1 - Math.exp(-dt * k); camS.pret = true; V3.LerpToRef(cam.position, B.p, k, cam.position); V3.LerpToRef(B.vu, B.c, k, B.vu); cam.fov += (f - cam.fov) * k; cam.setTarget(B.vu);
 }
 
@@ -342,7 +346,7 @@ function update(now) {
   if (snd.ctx) { const c = scene.activeCamera; snd.listener(c.globalPosition, c.getForwardRay(1).direction, V3.UpReadOnly); }
 }
 function hud() {
-  hudSale = false; const N = NOMS(), pts = e => Array.from({ length: cfg.nb }, (_, i) => `<u${i < P.n[e] ? '' : ' class="v"'}></u>`).join(''); $('e-a').textContent = mode === 'essai' ? 'Palets' : N[0]; $('e-b').textContent = N[1]; $('s-a').textContent = mode === 'essai' ? '' : P.s[0]; $('s-b').textContent = P.s[1]; $('p-a').innerHTML = pts(0); $('p-b').innerHTML = pts(1); document.querySelector('.eq.b').hidden = mode === 'essai'; document.querySelector('.eq.a').classList.toggle('tour', P.tour === 0 && mode !== 'essai'); document.querySelector('.eq.b').classList.toggle('tour', P.tour === 1); $('coup').hidden = !(aLancer() && P.quoi === 'palet'); if (P.phase !== 'attente') $('conseil').hidden = true;
+  hudSale = false; const N = NOMS(), pts = e => Array.from({ length: cfg.nb }, (_, i) => `<u${i < P.n[e] ? '' : ' class="v"'}></u>`).join(''); $('e-a').textContent = mode === 'essai' ? 'Palets' : N[0]; $('e-b').textContent = N[1]; $('s-a').textContent = mode === 'essai' ? '' : P.s[0]; $('s-b').textContent = P.s[1]; $('p-a').innerHTML = pts(0); $('p-b').innerHTML = pts(1); document.querySelector('.eq.b').hidden = mode === 'essai'; document.querySelector('.eq.a').classList.toggle('tour', P.tour === 0 && mode !== 'essai'); document.querySelector('.eq.b').classList.toggle('tour', P.tour === 1); $('coup').hidden = !(aLancer() && P.quoi === 'palet'); $('carte').hidden = !P.m.actif;  if (P.phase !== 'attente') $('conseil').hidden = true;
   $('c-lob').setAttribute('aria-pressed', !flat.tir); $('c-tir').setAttribute('aria-pressed', flat.tir); const c = $('carte').getContext('2d'); c.clearRect(0, 0, 236, 236); plan2D(c, 0, 0, 236);
 }
 scene.onBeforeRenderObservable.add(() => update(performance.now()));
@@ -392,7 +396,7 @@ function drawDom() {
 const aller = v => { avant = ['reglages', 'regles'].includes(vue) ? avant : vue; vue = v; if (['solo', 'duo', 'essai'].includes(v)) mode = v; drawDom(); };
 for (const k of ['solo', 'duo', 'essai']) $('v-' + k).onclick = () => aller(k); $('regler').onclick = () => aller('reglages'); $('regles').onclick = () => aller('regles'); $('arriere').onclick = () => { vue = ['reglages', 'regles'].includes(vue) ? avant : 'accueil'; drawDom(); };
 $('ar').onclick = enterAR; $('essai').onclick = () => play(state === 'menu' && P.phase !== 'fini'); $('pause').onclick = pause; $('retour').onclick = home; $('c-lob').onclick = () => { flat.tir = false; hudSale = true; }; $('c-tir').onclick = () => { flat.tir = true; hudSale = true; };
-addEventListener('keydown', e => { if (e.key === 'Escape') state === 'jeu' ? pause() : state === 'menu' && P.phase !== 'fini' && play(true); }); addEventListener('resize', () => engine.resize()); document.addEventListener('visibilitychange', () => { lastT = performance.now(); if (!document.hidden && state === 'jeu') eveil(true); });
+addEventListener('keydown', e => { if (e.key === 'Escape') state === 'jeu' ? pause() : state === 'menu' && P.phase !== 'fini' && play(true); }); let port0 = innerWidth < innerHeight; addEventListener('resize', () => { engine.resize(); if (portrait() !== port0) { port0 = portrait(); placerGens(); } }); document.addEventListener('visibilitychange', () => { lastT = performance.now(); if (!document.hidden && state === 'jeu') eveil(true); });
 (async () => { let ok = false; try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) { } arOk = ok; drawDom(); })();
 home(); startQuality(); engine.runRenderLoop(() => scene.render());
 if (document.fonts) Promise.all([document.fonts.load('40px "Abril Fatface"'), document.fonts.load('40px Jost'), document.fonts.load('600 40px Jost')]).then(() => { D.graver(); ardoiseSale = true; hudSale = true; });

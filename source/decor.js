@@ -172,7 +172,7 @@ function batir(scene) {
 
   /* ombres douces au sol, anneaux de score */
   const doux = (n, f) => { const m = new B.StandardMaterial(n, scene), t = texFrom(scene, n, 128, 128, (g, w) => { g.clearRect(0, 0, w, w); f(g); }); t.hasAlpha = true; m.disableLighting = true; m.emissiveColor = C3.White(); m.opacityTexture = t; m.zOffset = -0.05; m.imageProcessingConfiguration = new B.ImageProcessingConfiguration(); return m; };
-  const mOmbre = doux('ombre', g => { const q = g.createRadialGradient(64, 64, 10, 64, 64, 63); q.addColorStop(0, 'rgba(0,0,0,.82)'); q.addColorStop(0.45, 'rgba(0,0,0,.42)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); }); mOmbre.emissiveColor = new C3(0.04, 0.035, 0.06); const mAnn = doux('anneau', g => { g.strokeStyle = '#fff'; g.lineWidth = 12; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.stroke(); }); mAnn.emissiveColor = C3.FromHexString('#ffd257');
+  const mOmbre = doux('ombre', g => { const q = g.createRadialGradient(64, 64, 10, 64, 64, 63); q.addColorStop(0, 'rgba(0,0,0,.82)'); q.addColorStop(0.45, 'rgba(0,0,0,.42)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); }); mOmbre.emissiveColor = new C3(0.04, 0.035, 0.06); const mAnn = doux('anneau', g => { g.strokeStyle = '#fff'; g.lineWidth = 12; g.beginPath(); g.arc(64, 64, 54, 0, 7); g.stroke(); }); mAnn.emissiveColor = C3.FromHexString('#ffd257'); const mMire = doux('mire', g => { for (const [l, c] of [[20, '#fffaf0'], [11, '#d63f2a']]) { g.strokeStyle = c; g.lineWidth = l; g.beginPath(); g.arc(64, 64, 50, 0, 7); g.stroke(); } g.fillStyle = '#d63f2a'; g.beginPath(); g.arc(64, 64, 8, 0, 7); g.fill(); }); mMire.emissiveTexture = mMire.opacityTexture; mMire.emissiveColor = C3.Black();
   const mCarre = doux('carre', g => { const im = g.createImageData(128, 128); for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const a = Math.max(0, Math.abs(x - 63.5) - 44), b = Math.max(0, Math.abs(y - 63.5) - 44), d = Math.hypot(a, b) / 19; im.data[(y * 128 + x) * 4 + 3] = 215 * Math.max(0, 1 - d) ** 2; } g.putImageData(im, 0, 0); }); mCarre.emissiveColor = mOmbre.emissiveColor;
   const plat = (n, m, w = 1, h = 1) => { const q = MB.CreateGround(n, { width: w, height: h }, scene); q.material = m; q.parent = piste; q.isPickable = false; q.alphaIndex = 1; q.setEnabled(false); return q; };
   const ombrePl = plat('op', mCarre, 0.99, 0.99); ombrePl.parent = planche; ombrePl.position.y = 0.002; ombrePl.setEnabled(true);
@@ -195,12 +195,13 @@ function batir(scene) {
   seuil.setEnabled(false);
 
   /* ordre de dessin : le masque avant tout le reste, le ciel en dernier */
-  const rang = m => m === masque ? 0 : m === dome ? 2 : 1; scene.setRenderingOrder(0, (a, b) => rang(a.getMesh()) - rang(b.getMesh()));
+  const RANG = { masque: 0, objets: 2, bois: 2, verdure: 2, granits: 2, volets: 2, murs: 3, toit: 3, sol: 4, large: 5, mer: 6, dome: 7 }, rang = m => { const k = RANG[m.name]; return k === undefined ? 1 : k; }; // du plus proche au plus lointain : rien n'est peint pour être recouvert
+  scene.setRenderingOrder(0, (a, b) => rang(a.getMesh()) - rang(b.getMesh()));
   const coupes = [mM, mS, mA, mG, mB, mC, mPq, mVo, mFan, mV];
 
   /* une passe d'ombres, refaite seulement quand quelque chose a bougé */
   let sg = null; const portent = []; const ombrer = taille => { if (sg) { sg.dispose(); sg = null; } if (!taille) return; sun.position.set(0.4 - SOLEIL[0] * 15, 0.6 - SOLEIL[1] * 15, -4.4 - SOLEIL[2] * 15); sun.shadowMinZ = 0.5; sun.shadowMaxZ = 34; sun.autoUpdateExtends = false; sun.orthoLeft = -9; sun.orthoRight = 9; sun.orthoTop = 6.6; sun.orthoBottom = -6.6; sg = new B.ShadowGenerator(taille, sun); sg.usePercentageCloserFiltering = true; sg.filteringQuality = 1; sg.bias = 0.0012; sg.normalBias = 0.012; sg.darkness = 0; for (const m of [...fixes, fan, corps, barr, ligne, ...portent]) sg.addShadowCaster(m); const s = sg.getShadowMap(); s.refreshRate = B.RenderTargetTexture.REFRESHRATE_RENDER_ONCE; scene.executeWhenReady(() => s.resetRefreshCounter()); }, refaireOmbres = () => { if (sg) sg.getShadowMap().resetRefreshCounter(); };
-  return { root, monde, piste, planche, seuil, battants, arche, mMer, voiliers, vole, ailes, sun, mP, formePalet, plat, mOmbre, mAnn, lum, marquer, raboter, graver: () => { graver(); graverLinteau(); }, bq, fixes, sol, ombrer, refaireOmbres, portent, flotter, tEc, coupes, get sg() { return sg; } };
+  return { root, monde, piste, planche, seuil, battants, arche, mMer, voiliers, vole, ailes, sun, mP, formePalet, plat, mOmbre, mAnn, mMire, lum, marquer, raboter, graver: () => { graver(); graverLinteau(); }, bq, fixes, sol, ombrer, refaireOmbres, portent, flotter, tEc, coupes, get sg() { return sg; } };
 }
 /* la planche de peuplier : cinq lames, nœuds, centre poli par les palets */
 function plateau(S) {
