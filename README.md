@@ -32,3 +32,5 @@ Un écran d'accueil laisse choisir le jeu. Pour en ouvrir un directement, ajoute
 - `cuire.py` et `cuire.c` : précalculent l'ombre ambiante du quai (`source/ao.json`), à relancer si la géométrie change
 
 Polices Abril Fatface, Jost et Gabarito sous licence SIL OFL (textes dans les dossiers `polices/`). Moteur 3D Babylon.js et PeerJS chargés depuis jsDelivr.
+
+Sons du dossier `sons/` (mer, lac, palets, quilles et hourra) créés avec ElevenLabs (elevenlabs.io), offre gratuite, usage non commercial.

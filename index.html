@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8"><meta name="robots" content="noindex">
-<title>Palet breton et quilles</title>
+<title>Palet breton et quilles · sons elevenlabs.io</title>
 <meta name="claude:search" content="Deux jeux de lancer en réalité augmentée pour casque Quest, jouables aussi à l'écran, au doigt ou à la souris. Un écran d'accueil propose le palet breton, sur un quai avec phare et longère, ou les quilles finlandaises, au bord d'un lac, à 50 points pile. Adversaires sur quatre niveaux, et jeu à deux en ligne pour les quilles. Autres noms : palets sur planche, jeu de quilles, lancer de bâton, WebXR.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
@@ -149,6 +149,7 @@ fieldset button[aria-pressed=true]{background:var(--encre);color:#fff;font-weigh
   <section data-v="regles"><p>Le <b>maître</b>, le petit palet de laiton, part en premier. Il doit rester sur la planche, avec trois essais au plus.</p><p>Chacun cherche ensuite à s’en approcher. Celui qui <b>n’a pas le point</b> rejoue, jusqu’à ce qu’il le prenne ou qu’il n’ait plus de palets.</p><p>Un palet qui touche le sol est perdu. Si le maître quitte la planche, la mène est annulée.</p><p>À la fin de la mène, chaque palet <b>plus proche que le meilleur palet adverse</b> vaut un point. Le premier à 12 gagne la partie.</p></section>
   <div class="go"><button id="vr" class="fort" type="button" hidden>Jouer en VR</button><button id="ar" class="fort" type="button" hidden>Jouer en AR</button><button id="essai" class="fort" type="button">Jouer</button></div>
   <p id="erreur" role="alert"></p>
+  <section data-v="accueil" style="opacity:.65;font-size:13px">Sons : elevenlabs.io</section>
   <footer id="pied"><button id="regler" class="lien" type="button">Réglages</button><button id="regles" class="lien" type="button">Les règles</button><button id="changer" class="lien" type="button" hidden>Changer de jeu</button><button id="retour" class="lien" type="button">Quitter la partie</button></footer>
 </main>
 <div id="jeu">
@@ -173,6 +174,7 @@ fieldset button[aria-pressed=true]{background:var(--encre);color:#fff;font-weigh
   <section data-v="regles"><p>Le but est d’arriver à <b>50 points pile</b>.</p><p>Une seule quille tombée rapporte <b>son numéro</b>. Plusieurs quilles rapportent <b>le nombre de quilles</b> tombées.</p><p>Une quille appuyée sur une autre ou sur le bâton ne compte pas. Après chaque lancer, les quilles se redressent là où elles sont tombées, et le jeu s’étale.</p><p>Au-delà de 50, on redescend à 25. Trois lancers de suite sans rien toucher, et c’est perdu.</p></section>
   <div class="go"><button id="ar" class="fort" type="button" hidden>Jouer en AR</button><button id="essai" class="fort" type="button">Jouer</button></div>
   <p id="erreur" role="alert"></p>
+  <section data-v="accueil" style="opacity:.65;font-size:13px">Sons : elevenlabs.io</section>
   <footer id="pied"><button id="regler" class="lien" type="button">Réglages</button><button id="regles" class="lien" type="button">Les règles</button><button id="changer" class="lien" type="button" hidden>Changer de jeu</button><button id="retour" class="lien" type="button">Quitter la partie</button></footer>
 </main>
 <div id="jeu">
@@ -806,21 +808,26 @@ function plateau(S) {
 class Son {
   constructor() { this.on = true; this.fond = 0; }
   init() {
-    if (this.ctx) { this.ctx.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.ctx = new A();
+    if (this.ctx) { this.ctx.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.ctx = new A(); this.charger(); document.addEventListener('visibilitychange', () => { this.dort = document.hidden; document.hidden ? c.suspend() : c.resume(); });
     this.out = c.createDynamicsCompressor(); this.out.connect(c.destination); const n = c.sampleRate * 2, b = this.noise = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     // la mer : un bruit filtré qui va et vient
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = this.mer = c.createGain(), m = c.createGain(), l = c.createOscillator(), k = c.createGain(); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = 520; m.gain.value = 0.6; l.frequency.value = 0.11; k.gain.value = 0.35; l.connect(k).connect(m.gain); g.gain.value = 0; s.connect(f).connect(m).connect(g).connect(this.out); s.start(); l.start();
   }
+  /* sons enregistrés du dossier sons/ (créés avec ElevenLabs) ; si un fichier manque, le son synthétisé joue à sa place */
+  charger() { this.e = {}; for (const n of ['mer', 'bois', 'fonte']) fetch('sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) { this.e[n] = b; if (this.charge) this.charge(n); } }).catch(() => { }); }
+  jouer(n, o, g = 1, r = 1) { const b = this.e[n], c = this.ctx; if (!b) return false; const s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.playbackRate.value = r; a.gain.value = g; s.connect(a).connect(o); s.start(); return true; }
+  boucle(n) { const c = this.ctx, s = c.createBufferSource(), a = c.createGain(); s.buffer = this.e[n]; s.loop = true; a.gain.value = 0; s.connect(a).connect(this.out); s.start(); return a.gain; }
+  charge(n) { if (n === 'mer') { this.tapis = this.boucle(n); this.ambiance(this.fond); } }
   get ok() { return this.ctx && this.on; }
-  ambiance(v) { this.fond = v; if (this.mer) this.mer.gain.setTargetAtTime(this.on ? v : 0, this.ctx.currentTime, 0.7); }
+  ambiance(v) { this.fond = v; if (!this.mer) return; const t = this.ctx.currentTime, k = this.on ? v : 0; this.mer.gain.setTargetAtTime(this.tapis ? 0 : k, t, 0.7); if (this.tapis) this.tapis.setTargetAtTime(k * 1.6, t, 0.7); }
   lieu(v) { const p = this.ctx.createPanner(); p.panningModel = 'equalpower'; p.refDistance = 1.6; p.rolloffFactor = 0.6; if (p.positionX) { p.positionX.value = v.x; p.positionY.value = v.y; p.positionZ.value = v.z; } else p.setPosition(v.x, v.y, v.z); p.connect(this.out); setTimeout(() => p.disconnect(), 4000); return p; }
-  listener(p, f, u) { if (!this.ctx) return; const l = this.ctx.listener; if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = f.x; l.forwardY.value = f.y; l.forwardZ.value = f.z; l.upX.value = u.x; l.upY.value = u.y; l.upZ.value = u.z; } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); } }
+  listener(p, f, u) { if (!this.ctx) return; if (this.dort) { this.dort = false; this.ctx.resume(); } const l = this.ctx.listener; if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = f.x; l.forwardY.value = f.y; l.forwardZ.value = f.z; l.upX.value = u.x; l.upY.value = u.y; l.upZ.value = u.z; } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); } }
   tone(dst, f, dur, g, type = 'sine', f1, delay = 0) { const c = this.ctx, t = c.currentTime + delay, o = c.createOscillator(), a = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + 0.002); a.gain.exponentialRampToValueAtTime(1e-4, t + dur); o.connect(a).connect(dst); o.start(t); o.stop(t + dur + 0.02); }
   burst(dst, f, q, dur, g, delay = 0) { const c = this.ctx, t = c.currentTime + delay, s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = this.noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + 0.0015); a.gain.exponentialRampToValueAtTime(1e-4, t + dur); s.connect(b).connect(a).connect(dst); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.02); }
   // la fonte qui s'écrase dans le peuplier : un coup sourd, un « clac », un peu de métal
-  bois(v, f) { if (!this.ok) return; const p = this.lieu(v), g = Math.min(1, f / 5), r = 0.94 + Math.random() * 0.12; this.tone(p, 175 * r, 0.13, 1.1 * g, 'triangle', 82 * r); this.tone(p, 410 * r, 0.05, 0.5 * g, 'triangle', 260); this.burst(p, 1700 * r, 0.7, 0.035, 1.5 * g); this.burst(p, 420, 0.8, 0.07, 0.9 * g); this.tinte(p, 0.10 * g, r, 0.16); }
+  bois(v, f) { if (!this.ok) return; const p = this.lieu(v), g = Math.min(1, f / 5), r = 0.94 + Math.random() * 0.12; if (this.jouer('bois', p, 1.1 * g, r)) return; this.tone(p, 175 * r, 0.13, 1.1 * g, 'triangle', 82 * r); this.tone(p, 410 * r, 0.05, 0.5 * g, 'triangle', 260); this.burst(p, 1700 * r, 0.7, 0.035, 1.5 * g); this.burst(p, 420, 0.8, 0.07, 0.9 * g); this.tinte(p, 0.10 * g, r, 0.16); }
   tinte(p, g, r, d) { for (const [f, a, k] of [[3140, 1, 1], [4870, 0.6, 0.7], [7420, 0.35, 0.45], [2210, 0.5, 0.8]]) this.tone(p, f * r, d * k, g * a); }
-  fonte(v, f) { if (!this.ok) return; const p = this.lieu(v), g = Math.min(1, 0.15 + f / 3), r = 0.95 + Math.random() * 0.1; this.burst(p, 4200, 1.2, 0.018, 1.1 * g); this.tinte(p, 0.34 * g, r, 0.42); }
+  fonte(v, f) { if (!this.ok) return; const p = this.lieu(v), g = Math.min(1, 0.15 + f / 3), r = 0.95 + Math.random() * 0.1; if (this.jouer('fonte', p, 0.9 * g, r)) return; this.burst(p, 4200, 1.2, 0.018, 1.1 * g); this.tinte(p, 0.34 * g, r, 0.42); }
   sol(v, f) { if (!this.ok) return; const p = this.lieu(v), g = Math.min(1, 0.1 + f / 4), r = 0.94 + Math.random() * 0.12; this.burst(p, 2900, 1.1, 0.022, 1.0 * g); this.tinte(p, 0.26 * g, r * 1.12, 0.55); this.tone(p, 330, 0.04, 0.3 * g, 'triangle', 200); }
   souffle(v) { if (this.ok) this.burst(this.lieu(v), 900, 0.8, 0.22, 0.16); }
   mouette(v) { if (!this.ok) return; const p = this.lieu(v); for (let i = 0; i < 4; i++) this.tone(p, 1250 - i * 40, 0.20, 0.05 - i * 0.009, 'triangle', 860, i * 0.27); }
@@ -1132,7 +1139,7 @@ const OPTIONS = [
   { k: 'gfx', label: 'Affichage', v: [['auto', 'Auto'], ['fluide', 'Fluide'], ['beau', 'Beau']] },
   { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
 ];
-const VERSION = +'202612261144' || 1, cfg = { level: 1, dist: 4, but: 12, nb: 4, aide: 2, geste: 'fronde', force: 1.3, vue: 58, gfx: 'auto', sound: true };
+const VERSION = +'202612261543' || 1, cfg = { level: 1, dist: 4, but: 12, nb: 4, aide: 2, geste: 'fronde', force: 1.3, vue: 58, gfx: 'auto', sound: true };
 const garde = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, relis = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 { const s = relis('palet-ar') || {}; for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; }
 
@@ -2169,23 +2176,28 @@ function batir(scene) {
 class Son {
   constructor() { this.on = true; this.fond = 0; }
   init() {
-    if (this.ctx) { this.ctx.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.ctx = new A();
+    if (this.ctx) { this.ctx.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.ctx = new A(); this.charger(); document.addEventListener('visibilitychange', () => { this.dort = document.hidden; document.hidden ? c.suspend() : c.resume(); });
     this.out = c.createDynamicsCompressor(); this.out.connect(c.destination); const n = c.sampleRate * 2, b = this.noise = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     // le lac et le vent dans les bouleaux
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = this.mer = c.createGain(), m = c.createGain(), l = c.createOscillator(), k = c.createGain(); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = 380; m.gain.value = 0.6; l.frequency.value = 0.11; k.gain.value = 0.35; l.connect(k).connect(m.gain); g.gain.value = 0; s.connect(f).connect(m).connect(g).connect(this.out); s.start(); l.start();
   }
+  /* sons enregistrés du dossier sons/ (créés avec ElevenLabs) ; si un fichier manque, le son synthétisé joue à sa place */
+  charger() { this.e = {}; for (const n of ['lac', 'quille', 'hourra']) fetch('sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) { this.e[n] = b; if (this.charge) this.charge(n); } }).catch(() => { }); }
+  jouer(n, o, g = 1, r = 1) { const b = this.e[n], c = this.ctx; if (!b) return false; const s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.playbackRate.value = r; a.gain.value = g; s.connect(a).connect(o); s.start(); return true; }
+  boucle(n) { const c = this.ctx, s = c.createBufferSource(), a = c.createGain(); s.buffer = this.e[n]; s.loop = true; a.gain.value = 0; s.connect(a).connect(this.out); s.start(); return a.gain; }
+  charge(n) { if (n === 'lac') { this.tapis = this.boucle(n); this.ambiance(this.fond); } }
   get ok() { return this.ctx && this.on; }
-  ambiance(v) { this.fond = v; if (this.mer) this.mer.gain.setTargetAtTime(this.on ? v : 0, this.ctx.currentTime, 0.7); }
+  ambiance(v) { this.fond = v; if (!this.mer) return; const t = this.ctx.currentTime, k = this.on ? v : 0; this.mer.gain.setTargetAtTime(this.tapis ? 0 : k, t, 0.7); if (this.tapis) this.tapis.setTargetAtTime(k * 1.6, t, 0.7); }
   lieu(v) { const p = this.ctx.createPanner(); p.panningModel = 'equalpower'; p.refDistance = 1.6; p.rolloffFactor = 0.6; if (p.positionX) { p.positionX.value = v.x; p.positionY.value = v.y; p.positionZ.value = v.z; } else p.setPosition(v.x, v.y, v.z); p.connect(this.out); setTimeout(() => p.disconnect(), 4000); return p; }
-  listener(p, f, u) { if (!this.ctx) return; const l = this.ctx.listener; if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = f.x; l.forwardY.value = f.y; l.forwardZ.value = f.z; l.upX.value = u.x; l.upY.value = u.y; l.upZ.value = u.z; } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); } }
+  listener(p, f, u) { if (!this.ctx) return; if (this.dort) { this.dort = false; this.ctx.resume(); } const l = this.ctx.listener; if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = f.x; l.forwardY.value = f.y; l.forwardZ.value = f.z; l.upX.value = u.x; l.upY.value = u.y; l.upZ.value = u.z; } else { l.setPosition(p.x, p.y, p.z); l.setOrientation(f.x, f.y, f.z, u.x, u.y, u.z); } }
   tone(dst, f, dur, g, type = 'sine', f1, delay = 0) { const c = this.ctx, t = c.currentTime + delay, o = c.createOscillator(), a = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + 0.002); a.gain.exponentialRampToValueAtTime(1e-4, t + dur); o.connect(a).connect(dst); o.start(t); o.stop(t + dur + 0.02); }
   burst(dst, f, q, dur, g, delay = 0) { const c = this.ctx, t = c.currentTime + delay, s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = this.noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + 0.0015); a.gain.exponentialRampToValueAtTime(1e-4, t + dur); s.connect(b).connect(a).connect(dst); s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.02); }
   // le bouleau sec : deux partiels de lame, un claquement, un souffle de bois
-  bois(v, f) { if (!this.ok) return; const p = this.lieu(v), g = Math.min(1, 0.12 + f / 4), r = 0.88 + Math.random() * 0.26; this.tone(p, 760 * r, 0.085, 0.75 * g, 'sine', 720 * r); this.tone(p, 1980 * r, 0.045, 0.40 * g, 'sine', 1900 * r); this.tone(p, 3350 * r, 0.022, 0.20 * g); this.burst(p, 2600 * r, 0.9, 0.016, 1.0 * g); this.burst(p, 900 * r, 1.2, 0.04, 0.5 * g); }
+  bois(v, f) { if (!this.ok) return; const p = this.lieu(v), g = Math.min(1, 0.12 + f / 4), r = 0.88 + Math.random() * 0.26; if (this.jouer('quille', p, 0.9 * g, r)) return; this.tone(p, 760 * r, 0.085, 0.75 * g, 'sine', 720 * r); this.tone(p, 1980 * r, 0.045, 0.40 * g, 'sine', 1900 * r); this.tone(p, 3350 * r, 0.022, 0.20 * g); this.burst(p, 2600 * r, 0.9, 0.016, 1.0 * g); this.burst(p, 900 * r, 1.2, 0.04, 0.5 * g); }
   sol(v, f) { if (!this.ok) return; const p = this.lieu(v), g = Math.min(1, 0.08 + f / 5), r = 0.92 + Math.random() * 0.16; this.tone(p, 235 * r, 0.10, 0.7 * g, 'triangle', 130 * r); this.burst(p, 620 * r, 0.8, 0.05, 0.9 * g); this.tone(p, 700 * r, 0.04, 0.25 * g); }
   souffle(v) { if (this.ok) this.burst(this.lieu(v), 900, 0.8, 0.22, 0.16); }
   coucou(v) { if (!this.ok) return; const p = this.lieu(v); for (let i = 0; i < 3; i++) { this.tone(p, 698, 0.16, 0.055, 'sine', 690, i * 1.05); this.tone(p, 554, 0.26, 0.05, 'sine', 546, i * 1.05 + 0.27); } }
-  bravo(v, n = 26) { if (!this.ok) return; const p = this.lieu(v); for (let i = 0; i < n; i++) this.burst(p, 1100 + Math.random() * 900, 1.3, 0.03, 0.20 * (1 - i / n * 0.7), i * 0.045 + Math.random() * 0.05); }
+  bravo(v, n = 26) { if (!this.ok) return; const p = this.lieu(v); if (this.jouer('hourra', p, n > 30 ? 1.6 : 1, 0.97 + Math.random() * 0.06)) return; for (let i = 0; i < n; i++) this.burst(p, 1100 + Math.random() * 900, 1.3, 0.03, 0.20 * (1 - i / n * 0.7), i * 0.045 + Math.random() * 0.05); }
   tick(hi) { if (this.ok) this.tone(this.out, hi ? 1180 : 820, 0.05, 0.06, 'triangle'); }
   point(n) { if (this.ok) for (let i = 0; i < Math.min(n, 6); i++) this.tone(this.out, [523, 587, 659, 784, 880, 1047][i], 0.22, 0.12, 'triangle', 0, i * 0.12); }
   final(g) { if (this.ok) (g ? [392, 494, 587, 784, 587, 784] : [392, 349, 311, 262]).forEach((f, i) => this.tone(this.out, f, 0.4, 0.13, 'triangle', 0, i * 0.13)); }
@@ -2493,7 +2505,7 @@ const OPTIONS = [
   { k: 'gfx', label: 'Affichage', v: [['auto', 'Auto'], ['fluide', 'Fluide'], ['beau', 'Beau']] },
   { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
 ];
-const VERSION = +'202612261144' || 1, cfg = { level: 1, dist: 3, trois: 'perd', aide: 2, force: 1.3, fond: 1.2, large: 1.1, gfx: 'auto', sound: true, record: 0 };
+const VERSION = +'202612261543' || 1, cfg = { level: 1, dist: 3, trois: 'perd', aide: 2, force: 1.3, fond: 1.2, large: 1.1, gfx: 'auto', sound: true, record: 0 };
 const garde = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, relis = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 { const s = relis('quilles-ar') || {}; for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; if (s.record > 0) cfg.record = s.record | 0; }
 
@@ -2980,7 +2992,7 @@ if (window.__banc) window.__j = { P, monde, cfg, D, cam, camS, bot, flat, hands,
   const echec = () => { const c = id('charge'); if (!c) return; const gl = range(() => document.createElement('canvas').getContext('webgl2'), null); c.textContent = !window.BABYLON ? 'Le moteur 3D n’a pas pu se charger. Vérifie ta connexion, puis recharge la page.' : !gl ? 'Ce navigateur n’affiche pas la 3D. Essaie avec Chrome ou Safari à jour.' : 'Le jeu n’a pas pu démarrer. Recharge la page.'; c.setAttribute('role', 'alert'); };
   addEventListener('error', echec); let lance = false;
   const lancer = async n => {
-    if (lance) return; lance = true; range(() => sessionStorage.setItem(CLE, n)); id('habit-choix').media = 'not all'; id('habit-' + n).media = 'all'; document.title = n === 'palet' ? 'Palet breton' : 'Quilles finlandaises AR'; document.body.dataset.etat = 'accueil'; id('choix').remove(); document.body.prepend(id('corps-' + n).content.cloneNode(true));
+    if (lance) return; lance = true; range(() => sessionStorage.setItem(CLE, n)); id('habit-choix').media = 'not all'; id('habit-' + n).media = 'all'; document.title = (n === 'palet' ? 'Palet breton' : 'Quilles finlandaises AR') + ' · sons elevenlabs.io'; document.body.dataset.etat = 'accueil'; id('choix').remove(); document.body.prepend(id('corps-' + n).content.cloneNode(true));
     try { await moteur; } catch (e) { return echec(); } await new Promise(ok => { requestAnimationFrame(() => setTimeout(ok, 30)); setTimeout(ok, 400); }); const s = document.createElement('script'); s.textContent = id('code-' + n).textContent; document.body.append(s);
   };
   window.changerJeu = () => { range(() => sessionStorage.removeItem(CLE)); range(() => history.replaceState(null, '', location.pathname + location.search)); location.reload(); };

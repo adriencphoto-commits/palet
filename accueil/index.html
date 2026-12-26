@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8"><meta name="robots" content="noindex">
-<title>Palet breton et quilles</title>
+<title>Palet breton et quilles · sons elevenlabs.io</title>
 <meta name="claude:search" content="Deux jeux de lancer en réalité augmentée pour casque Quest, jouables aussi à l'écran, au doigt ou à la souris. Un écran d'accueil propose le palet breton, sur un quai avec phare et longère, ou les quilles finlandaises, au bord d'un lac, à 50 points pile. Adversaires sur quatre niveaux, et jeu à deux en ligne pour les quilles. Autres noms : palets sur planche, jeu de quilles, lancer de bâton, WebXR.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
@@ -49,7 +49,7 @@ html,body{height:100%;margin:0;background:#13284a}
   const echec = () => { const c = id('charge'); if (!c) return; const gl = range(() => document.createElement('canvas').getContext('webgl2'), null); c.textContent = !window.BABYLON ? 'Le moteur 3D n’a pas pu se charger. Vérifie ta connexion, puis recharge la page.' : !gl ? 'Ce navigateur n’affiche pas la 3D. Essaie avec Chrome ou Safari à jour.' : 'Le jeu n’a pas pu démarrer. Recharge la page.'; c.setAttribute('role', 'alert'); };
   addEventListener('error', echec); let lance = false;
   const lancer = async n => {
-    if (lance) return; lance = true; range(() => sessionStorage.setItem(CLE, n)); id('habit-choix').media = 'not all'; id('habit-' + n).media = 'all'; document.title = n === 'palet' ? 'Palet breton' : 'Quilles finlandaises AR'; document.body.dataset.etat = 'accueil'; id('choix').remove(); document.body.prepend(id('corps-' + n).content.cloneNode(true));
+    if (lance) return; lance = true; range(() => sessionStorage.setItem(CLE, n)); id('habit-choix').media = 'not all'; id('habit-' + n).media = 'all'; document.title = (n === 'palet' ? 'Palet breton' : 'Quilles finlandaises AR') + ' · sons elevenlabs.io'; document.body.dataset.etat = 'accueil'; id('choix').remove(); document.body.prepend(id('corps-' + n).content.cloneNode(true));
     try { await moteur; } catch (e) { return echec(); } await new Promise(ok => { requestAnimationFrame(() => setTimeout(ok, 30)); setTimeout(ok, 400); }); const s = document.createElement('script'); s.textContent = id('code-' + n).textContent; document.body.append(s);
   };
   window.changerJeu = () => { range(() => sessionStorage.removeItem(CLE)); range(() => history.replaceState(null, '', location.pathname + location.search)); location.reload(); };
