@@ -1,0 +1,400 @@
+/* ============================================================
+   JEU : réglages, déroulé d'une partie, adversaires, lancer à la
+   manette en AR, lancer au doigt ou à la souris sans casque.
+   ============================================================ */
+const OPTIONS = [
+  { k: 'level', label: 'Adversaire', v: [[0, 'Soizic', 'débute, et papote'], [1, 'Yann', 'pointe sagement'], [2, 'Gwenola', 'tire dès qu’elle peut'], [3, 'Fañch', 'rate rarement']], partie: true },
+  { k: 'dist', label: 'Distance de la planche', v: [[3, '3 m'], [4, '4 m'], [5, '5 m, officiel']], partie: true },
+  { k: 'but', label: 'Partie en', v: [[6, '6 points'], [12, '12 points']], partie: true },
+  { k: 'nb', label: 'Palets chacun', v: [[4, '4'], [6, '6']], partie: true },
+  { k: 'aide', label: 'Aide au lancer', v: [[2, 'Forte'], [1, 'Légère'], [0, 'Aucune']] },
+  { k: 'geste', label: 'Geste à l’écran', v: [['fronde', 'Tirer et lâcher'], ['elan', 'Lancer du doigt']], ecran: true },
+  { k: 'force', label: 'Force du bras', v: [[1, 'Réelle'], [1.3, 'Aidée'], [1.7, 'Petit geste']], xr: true },
+  { k: 'lieu', label: 'Décor en AR', v: [['mur', 'Le mur s’ouvre'], ['piece', 'Dans ma pièce']], xr: true },
+  { k: 'gfx', label: 'Affichage', v: [['auto', 'Auto'], ['fluide', 'Fluide'], ['beau', 'Beau']] },
+  { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
+];
+const VERSION = +'@V@' || 1, cfg = { level: 1, dist: 4, but: 12, nb: 4, aide: 2, geste: 'fronde', force: 1.3, lieu: 'mur', mur: 1.8, gfx: 'auto', sound: true };
+const garde = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, relis = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+{ const s = relis('palet-ar') || {}; for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; if (s.mur > 0.8 && s.mur < 7) cfg.mur = s.mur; }
+
+const $ = id => document.getElementById(id), V3 = BABYLON.Vector3, Q4 = BABYLON.Quaternion, CALME = matchMedia('(prefers-reduced-motion:reduce)');
+const canvas = $('vue'), DPR = window.devicePixelRatio || 1, BASE = 1 / Math.min(matchMedia('(pointer:coarse)').matches ? 1.7 : 2, DPR);
+const engine = new BABYLON.Engine(canvas, true, { alpha: true, stencil: false, audioEngine: false, xrCompatible: true }); engine.setHardwareScalingLevel(BASE);
+const scene = new BABYLON.Scene(engine); scene.useRightHandedSystem = true; scene.clearColor = new BABYLON.Color4(0.62, 0.78, 0.87, 1); scene.skipPointerMovePicking = true; scene.skipFrustumClipping = false;
+const cam = new BABYLON.TargetCamera('cam', new V3(1, 1.2, -2.5), scene); cam.minZ = 0.05; cam.maxZ = 900; cam.fov = 0.8;
+const D = batir(scene), snd = new Son();
+const equipe = ['soizic', 'yann', 'gwenola', 'fanch', 'rozenn', 'milo'].map(q => { const p = personne(scene, q, D.mP, D.piste); p.o = D.plat('og', D.mOmbre, 1, 1); p.o.visibility = 0.75; p.o.setEnabled(true); for (const m of p.n.getChildMeshes()) { D.portent.push(m); m.receiveShadows = false; } return p; });
+
+let state = 'accueil', mode = 'solo', xrOn = false, xr = null, vue = 'accueil', avant = 'accueil', arOk = false, ardoiseSale = true, msg = null;
+const monde = new Monde(cfg.dist), P = { s: [0, 0], n: [4, 4], tour: 0, ouvre: 0, phase: 'idle', essais: 0, mene: 0, d: null, t: 0, dq: [[], []], m: null, gagnant: -1, best: 9, carreaux: 0, moy: [] };
+
+/* ---------- les palets : corps physique, objet et ombre ---------- */
+const pieces = [];
+function creer(t, i, e) { const d = new Disque(t, i); d.e = e; d.o = D.formePalet(t, i, e < 0); d.s = D.plat('os', D.mOmbre, 1, 1); d.an = D.plat('an', D.mAnn, 1, 1); d.x0 = 0; monde.L.push(d); pieces.push(d); return d; }
+for (const e of [0, 1]) for (let i = 0; i < 6; i++) P.dq[e].push(creer(PALET, e * 6 + i, e)); P.m = creer(MAITRE, 12, -1);
+const cz = () => monde.cz, valide = d => d.actif && !d.sol && monde.surPlanche(d, d.R * 0.9), ecart = d => Math.max(0, Math.hypot(d.x - P.m.x, d.z - P.m.z) - d.R - P.m.R);
+function classement() { return [...P.dq[0], ...P.dq[1]].filter(d => valide(d) && d.dort).map(d => ({ d, e: d.e, l: ecart(d), c: Math.hypot(d.x - P.m.x, d.z - P.m.z) })).sort((a, b) => a.c - b.c); }
+function compte() { const L = classement(); if (!L.length) return { e: -1, n: 0, L }; const e = L[0].e; let n = 0; while (n < L.length && L[n].e === e) n++; return { e, n, L }; }
+const cm = l => l < 0.0025 ? 'collé au maître' : 'à ' + (l * 100).toFixed(l < 0.1 ? 1 : 0).replace('.', ',') + ' cm';
+const [bqx, bqz] = D.bq;
+function ranger(d) { // un palet qui attend est empilé sur la barrique
+  if (d.e < 0) { d.o.position.set(bqx, 0.715 + d.H, bqz + 0.02); d.o.rotationQuaternion.set(0, 0, 0, 1); return; }
+  const i = P.dq[d.e].indexOf(d); d.o.position.set(bqx + (d.e ? 0.085 : -0.055), 0.715 + d.H + (P.dq[d.e].length - 1 - i) * d.H * 2, bqz + 0.10); d.o.rotationQuaternion.set(0, Math.sin(i * 0.7), 0, Math.cos(i * 0.7));
+}
+let anneaux = false;
+function montrer() {
+  const n = mode === 'essai' ? [cfg.nb, 0] : [cfg.nb, cfg.nb]; for (const d of pieces) {
+    const i = d.e < 0 ? 0 : P.dq[d.e].indexOf(d), vis = d.e < 0 || i < n[d.e]; d.o.setEnabled(vis); if (!vis) { d.s.setEnabled(false); d.an.setEnabled(false); continue; }
+    if (d.tenu) { d.s.setEnabled(false); d.an.setEnabled(false); continue; } if (!d.actif) { ranger(d); d.s.setEnabled(false); d.an.setEnabled(false); continue; }
+    d.o.position.set(d.x, d.y, d.z); d.o.rotationQuaternion.set(d.q[0], d.q[1], d.q[2], d.q[3]);
+    // l'ombre s'écarte et s'adoucit avec la hauteur : c'est elle qui dit où le palet va tomber
+    const sur = Math.abs(d.x) < 0.36 && Math.abs(d.z - cz()) < 0.36, y = sur ? PLANCHE.haut : 0, h = Math.max(0, d.y - d.H - y), k = h / -SOLEIL[1], sx = d.x + SOLEIL[0] * k * 0.35, sz = d.z + SOLEIL[2] * k * 0.35, e = d.R * (2.55 + Math.min(4.5, h * 3.6)); d.s.setEnabled(true); d.s.position.set(sx, y + 0.0009, sz); d.s.scaling.set(e, 1, e * (0.4 + 0.6 * Math.max(Math.abs(d.ny), Math.min(1, h * 3))));
+    const a = anneaux && anneaux.has(d); d.an.setEnabled(!!a); if (a) { const p = d.R * 2 * (1.38 + Math.sin(performance.now() / 170) * 0.05); d.an.position.set(d.x, d.y + d.H + 0.0012, d.z); d.an.scaling.set(p, 1, p); }
+  }
+}
+
+/* ---------- réglages, messages ---------- */
+function apply() { snd.on = cfg.sound; snd.ambiance(cfg.sound ? snd.fond : 0); garde('palet-ar', cfg); placerDecor(); }
+function setOpt(k, v) { cfg[k] = v; if (k === 'dist' && P.phase !== 'idle' && state !== 'accueil') nouvelle(); apply(); if (k === 'gfx') startQuality(); if (k === 'level') placerGens(); drawDom(); if (panel.kind) dessiner(); ardoiseSale = true; }
+function placerDecor() {
+  monde.dist = cfg.dist; D.planche.position.z = cz(); const ar = xrOn, mur = ar && cfg.lieu === 'mur'; D.monde.setEnabled(!ar || mur); D.seuil.setEnabled(mur); D.seuil.position.z = -cfg.mur; let p = null;
+  if (mur) { D.root.computeWorldMatrix(true); const M = D.root.getWorldMatrix(), n = V3.TransformNormal(new V3(0, 0, 1), M), o = V3.TransformCoordinates(new V3(0, 0, -cfg.mur - 0.012), M); p = new BABYLON.Plane(n.x, n.y, n.z, -V3.Dot(n, o)); }
+  for (const m of D.coupes) m.clipPlane = p; placerGens();
+}
+const PLACES = [[-1.75, -1.15, 0.75], [1.62, -0.75, -0.75], [2.05, -1.35, -0.8], [-2.05, -1.95, 0.6], [1.35, -1.75, -0.6], [-1.35, -2.05, 0.5]], PLACES_AR = [[-2.55, -1.5, 0.75], [1.62, -0.75, -0.75], [2.05, -1.35, -0.8], [2.6, -2.1, -0.6], [1.35, -1.75, -0.6], [0.5, -3.2, -0.5]]; // autour de la planche ; en AR, la gauche est à l'ardoise
+function placerGens() {
+  let i = 0; for (const [k, p] of equipe.entries()) { const joue = k === cfg.level && mode === 'solo' && state !== 'accueil', loin = xrOn && cfg.lieu === 'piece'; p.joue = joue; const on = joue || !loin; p.n.setEnabled(on); p.o.setEnabled(on); if (joue) { p.x = -0.92; p.z = 0.16; p.a = -0.10; } else { const [x, z, a] = (xrOn ? PLACES_AR : PLACES)[i++]; p.x = x; p.z = cz() + z; p.a = -a + (a > 0 ? -1.2 : 1.2) + (z < -1.2 ? (a > 0 ? -0.9 : 0.9) : 0); }
+    p.n.position.set(p.x, 0, p.z); p.n.rotation.y = p.a; const t = GENS[p.qui].taille; p.o.position.set(p.x - 0.06 * t, 0.0035, p.z - 0.03 * t); p.o.scaling.set(0.72 * t, 1, 0.64 * t); }
+  if (state !== 'placement') D.refaireOmbres();
+}
+const say = (t, sub = '', d = 1.9) => { msg = { t, sub, until: performance.now() + d * 1000 }; ardoiseSale = true; const a = $('annonce'); a.textContent = t; if (sub) { const e = document.createElement('small'); e.textContent = sub; a.append(e); } a.classList.add('on'); clearTimeout(say.h); say.h = setTimeout(() => a.classList.remove('on'), d * 1000); };
+const taire = () => { msg = null; $('annonce').classList.remove('on'); ardoiseSale = true; };
+const nomBot = () => OPTIONS[0].v[cfg.level][1], NOMS = () => mode === 'duo' ? ['Rouges', 'Bleus'] : ['Toi', nomBot()], humain = e => e === 0 || mode !== 'solo';
+const REPLIQUES = [
+  { bien: ['Oh ben ça alors !', 'J’ai fermé les yeux'], rate: ['Bah, c’est le vent', 'Il était lourd, celui-là'], battu: ['Une bolée, pour fêter ça ?'], gagne: ['Moi ? J’ai gagné ?'] },
+  { bien: ['Posé, tranquille', 'Comme à la maison'], rate: ['Un peu court', 'La planche a bougé, non ?'], battu: ['Bien joué, rien à dire'], gagne: ['Une revanche ?'] },
+  { bien: ['Et paf !', 'Allez, du balai'], rate: ['J’ai visé trop fort', 'Tant pis, je retire'], battu: ['La prochaine, je tire tout'], gagne: ['Trop facile !'] },
+  { bien: ['Quarante ans de métier', 'Le bois parle, faut l’écouter'], rate: ['Hm.', 'Le soleil dans l’œil'], battu: ['Toi, tu iras loin'], gagne: ['Reviens dimanche'] },
+];
+const replique = (k, p = 0.45) => { if (mode !== 'solo' || Math.random() > p) return ''; const l = REPLIQUES[cfg.level][k]; return `« ${l[Math.floor(Math.random() * l.length)]} »`; };
+
+/* ============================================================
+   DÉROULÉ
+   ============================================================ */
+const enMain = () => P.phase === 'attente' ? P.d : null, aLancer = () => state === 'jeu' && P.phase === 'attente';
+function vider() { for (const d of pieces) { d.actif = false; d.dort = true; d.tenu = false; d.sol = false; } anneaux = false; }
+function nouvelle() { P.s = [0, 0]; P.ouvre = 0; P.gagnant = -1; P.mene = 0; P.best = 9; P.carreaux = 0; P.moy = []; D.raboter(); placerDecor(); ouvrirMene(); }
+function ouvrirMene() {
+  vider(); P.mene++; P.n = [cfg.nb, mode === 'essai' ? 0 : cfg.nb]; P.essais = 0; P.tour = P.ouvre; ardoiseSale = true; planS('jeu');
+  if (mode === 'essai') { const a = () => (Math.random() - 0.5) * 0.34; P.m.poser(a(), PLANCHE.haut + P.m.H, cz() + a(), [0, 0, 0, 1]); P.tour = 0; return donner(P.dq[0][0], 'palet'); }
+  donner(P.m, 'maitre');
+}
+// c'est au joueur du tour de lancer d
+function donner(d, quoi) { P.d = d; P.quoi = quoi; P.t = 0; d.actif = false; d.sol = false; d.tenu = true; P.phase = humain(P.tour) ? 'attente' : 'bot'; bot.plan = null; flat.id = null; planS('jeu'); ardoiseSale = true; hudSale = true; if (P.phase === 'attente') { d.o.rotationQuaternion.set(0, 0, 0, 1); conseiller(); } }
+function lancer(p, q, v, spin, w) { const d = P.d; d.tenu = false; d.lancer(p, q, v, spin, w); d.x0 = p[0]; P.phase = 'vol'; P.t = 0; P.avant = P.quoi === 'palet' ? compte() : null; P.mvt = P.avant && P.avant.L.map(q2 => ({ d: q2.d, x: q2.d.x, z: q2.d.z })); P.toucheBois = false; if (P.quoi === 'palet') P.n[P.tour]--; snd.souffle(mondeV(p[0], p[1], p[2])); hudSale = true; ardoiseSale = true; $('conseil').hidden = true; planS('vol'); }
+function pose() { // tout s'est arrêté
+  const d = P.d, e = P.tour, mien = humain(e); P.t = 0; hudSale = true; ardoiseSale = true;
+  if (P.quoi === 'maitre') {
+    if (valide(d)) { say('Le maître est posé', mode === 'duo' ? NOMS()[e] + ' commencent' : mien ? 'à toi de t’en approcher' : '', 1.4); P.suite = () => donner(prochain(e), 'palet'); }
+    else { P.essais++; if (P.essais < 3) { say('Hors de la planche', `encore ${3 - P.essais} essai${P.essais < 2 ? 's' : ''}`, 1.4); P.suite = () => donner(P.m, 'maitre'); } else { P.essais = 0; P.tour = P.ouvre = e ^ 1; say('Trois essais ratés', (mode === 'duo' ? 'aux ' + NOMS()[P.tour].toLowerCase() : humain(P.tour) ? 'à toi' : 'à ' + nomBot()) + ' de lancer le maître', 1.8); P.suite = () => donner(P.m, 'maitre'); } }
+    P.attente = 1.2; P.phase = 'suite'; return;
+  }
+  if (!valide(P.m)) { say('Le maître est sorti', 'mène annulée, on recommence', 2.4); P.phase = 'suite'; P.attente = 2.3; P.suite = ouvrirMene; return; }
+  const c = compte(), ok = valide(d), l = ok ? ecart(d) : 9, tient = c.e === e && c.L[0] && c.L[0].d === d, chasse = P.mvt.filter(q => q.d.e !== e && !valide(q.d)).length, pousse = P.mvt.some(q => q.d.e !== e && Math.hypot(q.d.x - q.x, q.d.z - q.z) > 0.05);
+  if (mien && ok) { P.best = Math.min(P.best, l); } if (mode === 'essai') P.moy.push(ok ? l : null);
+  let t, s = ''; if (chasse) { t = chasse > 1 ? 'Double tir !' : 'Bien chassé !'; if (mien) P.carreaux += chasse; } else if (!ok) t = P.toucheBois ? 'Il glisse au sol' : 'À côté'; else if (l < 0.0025) t = 'Collé au maître !'; else if (l < 0.03) t = 'Superbe, ' + cm(l); else t = cm(l)[0].toUpperCase() + cm(l).slice(1);
+  if (mode === 'essai') s = ok && l === P.best && P.moy.filter(q => q !== null).length > 1 ? 'ton meilleur' : ''; else if (tient && !(P.avant.e === e)) s = mode === 'duo' ? 'le point aux ' + NOMS()[e].toLowerCase() : mien ? 'tu prends le point' : replique('bien', 0.6) || nomBot() + ' prend le point'; else if (!mien) s = replique(ok && !pousse ? 'bien' : 'rate', ok ? 0.15 : 0.5);
+  say(t, s, 1.7); if ((tient && l < 0.05) || chasse) { foule(chasse || l < 0.02 ? 1 : 0.6); snd.bravo(mondeV(0, 1, cz() - 1), l < 0.02 || chasse ? 30 : 14); }
+  P.phase = 'suite'; P.attente = 1.35; P.suite = apres;
+}
+const prochain = e => P.dq[e][cfg.nb - P.n[e]];
+function apres() {
+  if (mode === 'essai') { if (P.n[0] > 0) return donner(prochain(0), 'palet'); return finMene(); }
+  if (!P.n[0] && !P.n[1]) return finMene(); const c = compte(); let e; if (c.e < 0) e = P.tour ^ 1; else if (P.n[0] === cfg.nb || P.n[1] === cfg.nb) e = P.n[0] === cfg.nb ? 0 : 1; else e = c.e ^ 1; if (!P.n[e]) e ^= 1; P.tour = e; donner(prochain(e), 'palet');
+}
+function finMene() {
+  const c = compte(); P.phase = 'compte'; P.t = 0; anneaux = new Set(c.L.slice(0, c.n).map(q => q.d)); planS('dessus');
+  if (mode === 'essai') { const L = P.moy.slice(-cfg.nb), v = L.filter(q => q !== null); anneaux = new Set(c.L.slice(0, 1).map(q => q.d)); say(v.length ? 'Meilleur, ' + cm(Math.min(...v)) : 'Rien sur la planche', v.length ? `${v.length} sur ${L.length} sur la planche` : 'vise plus haut, lâche plus tôt', 2.8); P.attente = 3; P.suite = ouvrirMene; if (v.length) snd.point(2); return; }
+  if (c.e < 0) { say('Mène blanche', 'aucun palet sur la planche', 2.4); P.attente = 2.5; P.suite = ouvrirMene; return; }
+  P.s[c.e] += c.n; P.ouvre = c.e; for (const q of c.L) if (humain(q.e)) P.best = Math.min(P.best, q.l); const adv = c.L.find(q => q.e !== c.e), N = NOMS()[c.e]; snd.point(c.n); foule(1); say(`${c.n} point${c.n > 1 ? 's' : ''} ${mode === 'duo' ? 'aux ' + N.toLowerCase() : c.e ? 'pour ' + N : 'pour toi'}`, `${N} ${cm(c.L[0].l)}` + (adv ? `, ${NOMS()[c.e ^ 1]} ${cm(adv.l)}` : ''), 3); hudSale = true; ardoiseSale = true; P.attente = 3.1;
+  P.suite = P.s[c.e] >= cfg.but ? () => finir(c.e) : ouvrirMene;
+}
+function finir(e) { P.phase = 'fini'; P.gagnant = e; const g = mode === 'duo' || !e; snd.final(g); if (g) snd.bravo(mondeV(0, 1, cz() - 1), 60); foule(2); state = 'menu'; vue = 'pause'; planS('dessus'); taire(); drawDom(); if (xrOn) showPanel('menu'); }
+
+/* ---------- les gens réagissent ---------- */
+function foule(k) { if (CALME.matches) return; for (const p of equipe) if (!p.joue || Math.random() < 0.5) { p.saut = 0.5 + 0.55 * k + Math.random() * 0.4; p.sd = Math.random() * 0.25; } }
+function vivre(dt, now) {
+  const reg = monde.calme ? null : P.d; for (const p of equipe) {
+    if (!p.n.isEnabled()) continue; p.t += dt; let y = 0; if (p.saut > 0) { if (p.sd > 0) p.sd -= dt; else { p.saut -= dt; y = Math.abs(Math.sin(p.saut * 9)) * 0.10; } } p.n.position.y = y; const lev = y > 0.005 ? 2.3 : 0;
+    if (!CALME.matches) p.n.rotation.z = Math.sin(p.t * 0.9) * 0.012; const vx = reg ? reg.x : 0, vz = reg ? reg.z : p.joue ? cz() : P.phase === 'attente' || P.phase === 'bot' ? 0 : cz(), dx = vx - p.x, dz = vz - p.z; let a = Math.atan2(-dx, -dz) - p.a; a = Math.atan2(Math.sin(a), Math.cos(a)); const k = 1 - Math.exp(-dt * 5); p.tete.rotation.y += (clamp(a, -1.1, 1.1) - p.tete.rotation.y) * k; p.tete.rotation.x += ((reg ? clamp(Math.atan2(reg.y - 1.3, Math.hypot(dx, dz)), -0.4, 0.3) : -0.14) - p.tete.rotation.x) * k;
+    if (!(p.joue && bot.bras)) for (const [i, b] of p.bras.entries()) b.rotation.x += ((lev || Math.sin(p.t * 1.1 + i * 3) * 0.05) - b.rotation.x) * (1 - Math.exp(-dt * 12));
+  }
+  const t = now / 1000; if (D.monde.isEnabled()) { for (const [i, v] of D.voiliers.entries()) { v.position.y = -1.6 + Math.sin(t * 0.8 + i * 2) * 0.06; v.rotation.z = Math.sin(t * 0.6 + i) * 0.03; } const b = D.mMer.bumpTexture; b.uOffset = t * 0.006; b.vOffset = t * 0.011; D.tEc.uOffset = Math.sin(t * 0.35) * 0.05; D.tEc.vOffset = 0.05 * Math.sin(t * 0.8); D.flotter(t); const a = t * 0.17; D.vole.position.set(Math.cos(a) * 9 + 2, 6 + Math.sin(a * 2.3) * 0.8, -19 + Math.sin(a) * 6); D.vole.rotation.y = -a + Math.PI; const f = Math.sin(t * 5) * 0.42 * (Math.sin(t * 0.7) > -0.2 ? 1 : 0.1); D.ailes[0].rotation.z = -f; D.ailes[1].rotation.z = f; if ((cri -= dt) < 0) { cri = 14 + Math.random() * 22; if (state !== 'accueil') snd.mouette(mondeV(D.vole.position.x, 6, D.vole.position.z)); } }
+}
+let cri = 9;
+
+/* ---------- l'adversaire ---------- */
+const gauss = () => { let s = 0; for (let i = 0; i < 6; i++) s += Math.random(); return (s - 3) / 0.7071; }; // écart type 1
+const FORCE = [{ x: 0.125, z: 0.20, tir: 0.05 }, { x: 0.075, z: 0.115, tir: 0.22 }, { x: 0.055, z: 0.080, tir: 0.75 }, { x: 0.028, z: 0.042, tir: 0.50 }];
+const labo = new Monde(4), cobaye = new Disque(PALET); labo.L.push(cobaye);
+function arret(t, p, q, v, spin) { // où finirait ce lancer sur une planche vide
+  labo.dist = cfg.dist; Object.assign(cobaye, { R: t.R, H: t.H, M: t.M, Ia: t.Ia, It: t.It }); cobaye.lancer(p, q, v, spin); let n = 0; while (labo.pas(PAS) && n++ < 6000); return cobaye;
+}
+const bot = {
+  plan: null, bras: false, t: 0,
+  main(p, a) { const t = GENS[p.qui].taille, c = Math.cos(p.a), s = Math.sin(p.a), L = 0.47 * t, X = 0.198 * t, Y = 1.125 * t - L * Math.cos(a), Z = -L * Math.sin(a) - 0.03; return [p.x + X * c + Z * s, Y, p.z - X * s + Z * c]; },
+  preparer() {
+    const p = equipe[cfg.level], F = FORCE[cfg.level], p0 = this.main(p, 0.62), c = P.quoi === 'palet' ? compte() : null, mieux = c && c.e === 0 ? c.L[0] : null; let tir = false, cx, cZ, ang = 50;
+    if (P.quoi === 'maitre') { cx = gauss() * 0.07; cZ = cz() + gauss() * 0.07; } else if (mieux && mieux.l < 0.075 && Math.random() < F.tir) { tir = true; ang = 20; cx = mieux.d.x; cZ = mieux.d.z + 0.045; } else { cx = P.m.x + (Math.random() - 0.5) * 0.03; cZ = P.m.z + 0.045 + Math.random() * 0.02; }
+    const q = assiette(tir ? 0.02 : 0.12, Math.random() * 6), A = ang * Math.PI / 180; let tx = cx, tz = cZ, v = viserLob(p0, [tx, PLANCHE.haut + 0.006, tz], A); if (!tir) for (let i = 0; i < 2; i++) { const r = arret(P.d, p0, q, v, 11); if (r.sol) break; tx += clamp(cx - r.x, -0.12, 0.12); tz += clamp(cZ - r.z, -0.12, 0.12); v = viserLob(p0, [tx, PLANCHE.haut + 0.006, tz], A); }
+    const e = (P.quoi === 'maitre' ? 0.8 : tir ? 0.55 : 1) * (cfg.dist / 4); v = viserLob(p0, [tx + gauss() * F.x * e, PLANCHE.haut + 0.006, tz + gauss() * F.z * e], A); this.plan = { q, v, p0, tir }; this.t = 0;
+  },
+  jouer(dt) {
+    const p = equipe[cfg.level], b = p.bras[1]; if (!this.plan) this.preparer(); this.t += dt; this.bras = true; const t = this.t, S = (a, b2, x) => lisse(a, b2, x); let a = 0; const t0 = 0.75, t1 = 1.35, t2 = 1.62;
+    if (t < t0) a = 0.55 * S(0, t0, t); else if (t < t1) a = 0.55 - 1.55 * S(t0, t1, t); else a = -1.0 + 2.6 * Math.min(1, ((t - t1) / (t2 - t1 + 0.12)) ** 1.35); b.rotation.x = a; const m = this.main(p, a); P.d.o.position.set(m[0], m[1] - 0.035, m[2]);
+    if (t > t1 && a >= 0.62) { const { q, v, p0 } = this.plan; this.plan = null; this.relache = 0.5; lancer(p0, q, v, 11, [0, 0, 0]); }
+  },
+};
+
+/* ============================================================
+   CHOCS : son, vibration, marque dans le bois
+   ============================================================ */
+let dernierChoc = 0; const mondeV = (x, y, z) => V3.TransformCoordinates(new V3(x, y, z), D.root.getWorldMatrix());
+monde.choc = c => { const n = performance.now(), fort = c.v; if (c.mat === 'bois') P.toucheBois = true; if (n - dernierChoc < 28 && fort < (monde.vf || 0)) return; if (n - dernierChoc >= 28) monde.vf = 0; if (fort <= monde.vf) return; monde.vf = fort; dernierChoc = n; const v = mondeV(c.x, c.y, c.z); snd[c.mat](v, fort); if (c.mat === 'bois' && fort > 1.2) D.marquer(c.x, c.z - cz(), fort); if (fort > 0.8) { pulseAll(clamp(fort / 7, 0.08, 0.7), 26); vibre(Math.min(26, fort * 4)); } };
+const vibre = ms => { if (!xrOn && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } };
+
+/* ---------- l'aide : elle ramène un lancer vers la cible, sans le faire à ta place ---------- */
+const cible = () => P.quoi === 'maitre' ? [0, cz()] : [P.m.x, P.m.z];
+function corriger(p, v) {
+  const y = PLANCHE.haut + 0.006, r = chute(p, v, y), a = [0, 0.38, 0.66][cfg.aide], vh = Math.hypot(v[0], v[2]); if (!r || !a || vh < 0.4 || v[2] > -0.3) return v; const A = clamp(Math.atan2(v[1], vh), 0.10, 1.25), c = cible(), gl = 0.11 * lisse(0.95, 0.35, A), ex = r.x - c[0], ez = r.z - (c[1] + gl), e = Math.hypot(ex, ez), k = 1 - a * Math.exp(-((e / 1.15) ** 2)); return viserLob(p, [c[0] + ex * k, y, c[1] + gl + ez * k], A) || v;
+}
+
+/* ============================================================
+   SANS CASQUE : tirer vers le bas et lâcher, ou lancer du doigt
+   ============================================================ */
+const flat = { id: null, x: 0, y: 0, dx: 0, dy: 0, t: 0, h: [], tir: false }, points = Array.from({ length: 26 }, () => { const m = BABYLON.MeshBuilder.CreateSphere('pt', { diameter: 0.022, segments: 6 }, scene); m.material = points0(); m.parent = D.piste; m.isPickable = false; m.setEnabled(false); return m; }), mire = D.plat('mire', D.mAnn, 0.11, 0.11);
+function points0() { return points0.m || (points0.m = D.lum('pts', '#ffffff', 0.92)); }
+const portrait = () => innerWidth < innerHeight, main0 = () => portrait() ? [0.03, 1.15, -0.36] : [0.12, 1.10, -0.40];
+const tirer0 = () => clamp(Math.min(innerHeight * 0.30, 300), 120, 300);
+function visee() { // du geste à l'endroit visé, avec le bras qui balance
+  const L = tirer0(), u = clamp(flat.dy / L, 0, 1.25), t = flat.t, b = [0.055, 0.036, 0.024][cfg.aide] * (cfg.dist / 4) * Math.min(1, t * 1.2); return { u, x: -flat.dx / L * 0.62 + Math.sin(t * 1.9) * b, z: cz() + 0.72 - (u - 0.22) / 0.78 * 1.30 + Math.cos(t * 1.45) * b * 1.25 };
+}
+function tirFronde() { const { x, z } = visee(), p = [P.d.o.position.x, P.d.o.position.y, P.d.o.position.z], A = (flat.tir ? 21 : 50) * Math.PI / 180; return { p, v: viserLob(p, [x, PLANCHE.haut + 0.006, z], A) }; }
+canvas.addEventListener('pointerdown', e => {
+  if (xrOn || state !== 'jeu') return; if (P.phase === 'suite' || P.phase === 'compte') { P.t = Math.max(P.t, P.attente - 0.05); return; } if (!aLancer() || flat.id !== null) return; flat.id = e.pointerId; flat.x = e.clientX; flat.y = e.clientY; flat.dx = flat.dy = flat.t = 0; flat.h = [[performance.now(), e.clientX, e.clientY]]; try { canvas.setPointerCapture(e.pointerId); } catch (_) { } vibre(8);
+});
+canvas.addEventListener('pointermove', e => { if (e.pointerId !== flat.id) return; flat.dx = e.clientX - flat.x; flat.dy = e.clientY - flat.y; flat.h.push([performance.now(), e.clientX, e.clientY]); if (flat.h.length > 24) flat.h.shift(); });
+for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => {
+  if (e.pointerId !== flat.id) return; flat.id = null; if (!aLancer() || n !== 'pointerup') return;
+  if (cfg.geste === 'elan') {
+    const t = performance.now(), H = flat.h.filter(q => t - q[0] < 110); if (H.length < 2) return conseiller(); const a = H[0], b = H[H.length - 1], dt = Math.max(0.012, (b[0] - a[0]) / 1000), vy = (a[2] - b[2]) / dt / innerHeight, vx = (b[1] - a[1]) / dt / innerHeight; if (vy < 0.35) return conseiller('Glisse ton doigt vers le haut, d’un coup sec');
+    const c = cible(), k = 1 - [0, 0.38, 0.66][cfg.aide], p = main0(), ez = -Math.log(vy / 1.9) * -0.85, ex = vx / vy * cfg.dist * 0.55, A = (flat.tir ? 21 : 50) * Math.PI / 180; return lancer(p, assiette(flat.tir ? 0.02 : 0.12), viserLob(p, [c[0] + ex * k, PLANCHE.haut + 0.006, c[1] + 0.05 - ez * k], A), 11, [0, 0, 0]);
+  }
+  if (flat.dy < tirer0() * 0.16) return conseiller(); const { p, v } = tirFronde(); if (v) lancer(p, assiette(flat.tir ? 0.02 : 0.12), v, 11, [0, 0, 0]);
+});
+function conseiller(t) { if (xrOn) return; const f = $('conseil'); f.textContent = t || (cfg.geste === 'elan' ? 'Glisse ton doigt vers le haut et lâche' : P.quoi === 'maitre' ? 'Lance le maître : pose le doigt, tire vers le bas, lâche' : 'Pose le doigt, tire vers le bas, lâche'); f.hidden = !t && P.mene > 1 && mode !== 'essai'; }
+function flatUpdate(dt) {
+  const on = aLancer() && !xrOn; let n = 0; mire.setEnabled(false); if (on) {
+    const m = main0(), o = P.d.o, tient = flat.id !== null; if (tient) flat.t += dt; const u = tient && cfg.geste === 'fronde' ? visee().u : 0, k = 1 - Math.exp(-dt * 16), now = performance.now() / 1000; let hy = m[1] - u * 0.10, hx = m[0]; if (tient && cfg.geste === 'elan') { hy = m[1] + clamp(-flat.dy / innerHeight, -0.2, 0.3) * 0.5; hx = m[0] + clamp(flat.dx / innerHeight, -0.3, 0.3) * 0.5; }
+    o.position.x += (hx - o.position.x) * k; o.position.y += (hy + (tient ? 0 : Math.sin(now * 2) * 0.004) - o.position.y) * k; o.position.z += (m[2] + u * 0.22 - o.position.z) * k; const q = assiette(0.32 - u * 0.2); o.rotationQuaternion.set(q[0], q[1], q[2], q[3]);
+    if (tient && cfg.geste === 'fronde' && flat.dy > tirer0() * 0.16) { const { p, v } = tirFronde(); if (v) { const r = chute(p, v, PLANCHE.haut + 0.006), part = [0.30, 0.62, 1][cfg.aide]; n = Math.round(points.length * part); for (let i = 0; i < n; i++) { const t = r.t * (i + 1) / points.length; points[i].setEnabled(true); points[i].position.set(p[0] + v[0] * t, p[1] + v[1] * t - GRAV / 2 * t * t, p[2] + v[2] * t); points[i].scaling.setAll(0.55 + 0.6 * i / points.length); } if (cfg.aide === 2) { const { x, z } = visee(); mire.setEnabled(true); mire.position.set(x, PLANCHE.haut + 0.0022, z); } } }
+  } for (let i = n; i < points.length; i++) if (points[i].isEnabled()) points[i].setEnabled(false);
+}
+
+/* ============================================================
+   MANETTES : le palet suit la main, la vitesse au lâcher fait tout
+   ============================================================ */
+const mkHand = side => ({ side, src: null, ok: false, p: new V3(), ro: new V3(), rd: new V3(), rq: new Q4(), sq: false, tr: false, b4: false, b5: false, ax: 0, ay: 0, ray: null, hot: null, drag: null, H: [], tient: false });
+const hands = [mkHand('left'), mkHand('right')], mRay = D.lum('rayon', '#ffe08a', 0.6); let mainForte = 1;
+for (const h of hands) { h.ray = BABYLON.MeshBuilder.CreateCylinder('rayon', { height: 1, diameterTop: 0.0012, diameterBottom: 0.004, tessellation: 8 }, scene); h.ray.bakeTransformIntoVertices(BABYLON.Matrix.Translation(0, 0.5, 0)); h.ray.material = mRay; h.ray.isVisible = false; h.ray.isPickable = false; h.ray.rotationQuaternion = new Q4(); }
+function pulse(h, a, ms) { const g = h.src && h.src.gamepad, act = g && g.hapticActuators && g.hapticActuators[0]; if (act && act.pulse) try { act.pulse(clamp(a, 0, 1), ms); } catch (e) { } }
+function pulseAll(a, ms) { if (xrOn) for (const h of hands) pulse(h, a, ms); }
+function readPads(frame, ref) {
+  for (const h of hands) { h.ok = false; h.src = null; }
+  for (const src of frame.session.inputSources) {
+    if (src.handedness === 'none' || src.hand || !src.gripSpace) continue; const h = hands[src.handedness === 'left' ? 0 : 1], sq0 = h.sq, tr0 = h.tr, a = frame.getPose(src.targetRaySpace, ref), g = frame.getPose(src.gripSpace, ref); h.src = src; if (!a || !g) continue; h.ok = true;
+    const p = a.transform.position, m = a.transform.matrix, o = a.transform.orientation, k = g.transform.position; h.ro.set(p.x, p.y, p.z); h.rd.set(-m[8], -m[9], -m[10]); h.rq.set(o.x, o.y, o.z, o.w); h.p.set(k.x, k.y, k.z);
+    const b = src.gamepad ? src.gamepad.buttons : [], val = i => b[i] ? b[i].value || +b[i].pressed : 0, dn = i => !!(b[i] && b[i].pressed), v = Math.max(val(1), val(0)); h.sq = sq0 ? v > 0.40 : v > 0.55; h.tr = val(0) > 0.5; h.aDown = dn(4) && !h.b4; h.b4 = dn(4); h.bDown = dn(5) && !h.b5; h.b5 = dn(5); const x = src.gamepad ? src.gamepad.axes : []; h.ax = Math.abs(x[2] || 0) > 0.15 ? x[2] : 0; h.ay = Math.abs(x[3] || 0) > 0.15 ? x[3] : 0; h.sqDown = h.sq && !sq0; h.trDown = h.tr && !tr0;
+  }
+  for (const h of hands) if (!h.ok) h.sq = h.tr = h.sqDown = h.trDown = h.aDown = h.bDown = false;
+}
+function versJeu(p, o, dir) { const r = D.root, a = r.rotation.y, c = Math.cos(a), s = Math.sin(a), dx = dir ? p.x : p.x - r.position.x, dz = dir ? p.z : p.z - r.position.z; o.set(c * dx - s * dz, dir ? p.y : p.y - r.position.y, s * dx + c * dz); return o; }
+const _o = new V3(), _d = new V3(), _q = new Q4(), DEVANT = new V3(0, -0.012, -0.075);
+// pose du palet dans la main, dans le repère du jeu
+function poseMain(h) { h.rq.toRotationMatrix(BABYLON.TmpVectors.Matrix[0]); const c = V3.TransformNormal(DEVANT, BABYLON.TmpVectors.Matrix[0]).addInPlace(h.ro); versJeu(c, _o); const a = D.root.rotation.y; new Q4(0, Math.sin(-a / 2), 0, Math.cos(-a / 2)).multiplyToRef(h.rq, _q); return { p: [_o.x, _o.y, _o.z], q: [_q.x, _q.y, _q.z, _q.w] }; }
+// droite des moindres carrés sur les positions récentes : [vitesse x, y, z]
+function pente(H, a, b) { let L = H.filter(q => q.t >= a && q.t <= b); if (L.length < 3) L = H.filter(q => q.t >= a - 0.16 && q.t <= b).slice(-3); if (L.length < 3) return null; /* image lente : on élargit */ let t = 0; const m = [0, 0, 0]; for (const q of L) { t += q.t; for (const i of [0, 1, 2]) m[i] += q.p[i]; } t /= L.length; let d = 0; const v = [0, 0, 0]; for (const q of L) { const k = q.t - t; d += k * k; for (const i of [0, 1, 2]) v[i] += k * (q.p[i] - m[i] / L.length); } return d > 1e-9 ? v.map(x => x / d) : null; }
+function vitesseMain(H) { // au lâcher le doigt traîne : on prend le meilleur élan des derniers instants
+  const t = H[H.length - 1].t; let v = null, n = 0; for (const r of [0, 0.02, 0.04, 0.06]) { const q = pente(H, t - r - 0.065, t - r + 0.001); if (!q) continue; const l = Math.hypot(...q) * (1 - r * 2.2); if (l > n) { n = l; v = q; } } return v || [0, 0, 0];
+}
+function tenirAR(dt) {
+  if (!aLancer()) return; for (const [i, h] of hands.entries()) if (h.ok && h.sqDown && !hands.some(o => o.tient)) { h.tient = true; mainForte = i; h.H = []; pulse(h, 0.4, 18); snd.tick(false); }
+  const h = hands[mainForte].ok ? hands[mainForte] : hands[mainForte ^ 1]; if (!h.ok) return; const d = P.d, o = poseMain(h), now = performance.now() / 1000; d.o.position.set(...o.p); d.o.rotationQuaternion.set(...o.q);
+  if (!h.tient) return; h.H.push({ t: now, p: o.p, q: o.q }); if (h.H.length > 40) h.H.shift(); if (h.sq) return;
+  h.tient = false; let v = vitesseMain(h.H).map(x => x * cfg.force); const l = Math.hypot(...v); if (l < 1.4 || v[2] > -0.6) { if (l > 0.7) say('Lance vers la planche', 'et lâche dans le mouvement', 1.6); return; } if (o.p[2] < -0.95) { say('Reste derrière la ligne', '', 1.6); return; }
+  v = corriger(o.p, v); const a = clamp(l / 6, 0.3, 1); pulse(h, a, 40); // le palet part bien à plat, tourné comme la main l'a tourné
+  const q = o.q, ny = 1 - 2 * (q[0] * q[0] + q[2] * q[2]), yaw = 2 * Math.atan2(q[1], q[3]), nx = 2 * (q[0] * q[1] - q[3] * q[2]), nz = 2 * (q[1] * q[2] + q[3] * q[0]), k = [1, 0.5, 0.22][cfg.aide], s = ny < 0 ? -1 : 1; lancer(o.p, assiette(clamp(nz * s, -0.7, 0.7) * k + 0.12 * (1 - k), yaw, clamp(-nx * s, -0.7, 0.7) * k), v, 11 * (mainForte ? 1 : -1), [0, 0, 0]);
+}
+function rayon(h, L) { h.ray.isVisible = true; h.ray.position.copyFrom(h.ro); h.ray.scaling.y = L; Q4.FromUnitVectorsToRef(V3.UpReadOnly, _d.copyFrom(h.rd).normalize(), h.ray.rotationQuaternion); }
+
+/* ---------- placement : tes pieds sur la ligne, le mur en face ---------- */
+let ouvert = 1, needPlace = 0, attenteAR = null;
+function placeFront() { const c = xr.baseExperience.camera, f = c.getForwardRay().direction, l = Math.hypot(f.x, f.z) || 1; D.root.position.set(c.position.x + f.x / l * 0.28, 0, c.position.z + f.z / l * 0.28); D.root.rotation.y = Math.atan2(-f.x, -f.z); }
+function place(dt) {
+  const R = D.root; let vu = false; for (const h of hands) {
+    if (!h.ok) { h.drag = null; continue; } const yaw = Math.atan2(-h.rd.x, -h.rd.z);
+    if (h.sq && !h.hot && !hands.some(o => o !== h && o.drag)) { if (!h.drag) h.drag = { x: h.p.x, z: h.p.z, yaw, rx: R.position.x, rz: R.position.z, a: R.rotation.y }; const d = h.drag; let a = yaw - d.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); const ox = d.rx - d.x, oz = d.rz - d.z, c = Math.cos(a), s = Math.sin(a); R.position.x = h.p.x + c * ox + s * oz; R.position.z = h.p.z - s * ox + c * oz; R.rotation.y = d.a + a; vu = true; break; }
+    h.drag = null; const a = R.rotation.y, fx = -Math.sin(a), fz = -Math.cos(a); if (h.side === 'left' && (h.ax || h.ay)) { R.position.x += (-fz * h.ax - fx * h.ay) * dt * 0.7; R.position.z += (fx * h.ax - fz * h.ay) * dt * 0.7; vu = true; } if (h.side === 'right') { if (Math.abs(h.ax) > Math.abs(h.ay)) R.rotation.y -= h.ax * dt * 0.9; else if (h.ay) { const m = clamp(cfg.mur - h.ay * dt * 1.3, 0.9, 6.5); if (Math.abs(m - cfg.mur) > 1e-4) { cfg.mur = m; if (panel.kind === 'placement' && Math.random() < 0.2) dessiner(); } } vu = vu || h.ax || h.ay; }
+  } if (vu) placerDecor();
+}
+function placed() { pulseAll(0.4, 30); ouvert = 0; garde('palet-ar', cfg); placerDecor(); if (cfg.lieu === 'mur') { snd.porte(mondeV(0, 1.2, -cfg.mur)); snd.ambiance(0.16); } else snd.ambiance(0); if (attenteAR) { const f = attenteAR; attenteAR = null; f(); } else { state = 'menu'; showPanel('menu'); } }
+
+/* ============================================================
+   PANNEAUX EN AR
+   ============================================================ */
+const TON = { papier: '#fbf8ee', encre: '#13284a', doux: '#51617c', filet: 'rgba(19,40,74,.22)', rouge: '#d63f2a', bleu: '#1d5fa6' }, FONT = 'Jost, Futura, system-ui, sans-serif', AFFICHE = '"Abril Fatface", Didot, Georgia, serif';
+function mkPanel(name, w, h, pw, ph) {
+  const t = new BABYLON.DynamicTexture(name, { width: pw, height: ph }, scene, true), m = BABYLON.MeshBuilder.CreatePlane(name, { width: w, height: h, sideOrientation: BABYLON.Mesh.DOUBLESIDE }, scene), k = new BABYLON.StandardMaterial(name, scene); t.hasAlpha = true; t.anisotropicFilteringLevel = 8; k.disableLighting = true; k.emissiveColor = BABYLON.Color3.Black(); k.diffuseColor = BABYLON.Color3.Black(); k.specularColor = BABYLON.Color3.Black(); k.emissiveTexture = t; k.opacityTexture = t; k.backFaceCulling = false; k.imageProcessingConfiguration = new BABYLON.ImageProcessingConfiguration();
+  const uv = m.getVerticesData('uv'), pos = m.getVerticesData('position'), nor = m.getVerticesData('normal'); for (let i = 0; i < uv.length / 2; i++) uv[i * 2] = nor[i * 3 + 2] > 0 ? pos[i * 3] / w + 0.5 : 0.5 - pos[i * 3] / w; m.setVerticesData('uv', uv); m.material = k; m.parent = D.piste; m.isVisible = false; m.isPickable = false; return { m, t, g: t.getContext(), w, h, pw, ph, btn: [], kind: '' };
+}
+const panel = mkPanel('panneau', 0.74, 0.58, 1200, 940), ardoise = mkPanel('ardoise', 1.10, 0.62, 1100, 620); panel.m.position.set(0, 1.38, -0.82); panel.m.alphaIndex = 50; ardoise.m.alphaIndex = 10;
+function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+function text(g, s, x, y, size, w = 400, c = TON.encre, al = 'left', f = FONT, max) { g.font = `${w} ${size}px ${f}`; g.fillStyle = c; g.textAlign = al; g.textBaseline = 'middle'; max ? g.fillText(s, x, y, max) : g.fillText(s, x, y); }
+function button(Pn, x, y, w, h, label, on, fn, strong, sub) { const g = Pn.g, id = label + x + y, hot = hands.some(q => q.hot && q.hot.id === id), plein = on || strong; rr(g, x, y, w, h, 14); g.fillStyle = plein ? (hot ? '#234577' : TON.encre) : hot ? '#e3e7ea' : 'rgba(0,0,0,0)'; g.fill(); g.lineWidth = 3; g.strokeStyle = plein ? TON.encre : TON.filet; g.stroke(); const c = plein ? '#fff' : TON.encre; text(g, label, x + w / 2, y + h / 2 - (sub ? h * 0.15 : 0), sub ? 40 : Math.min(40, h * 0.46), plein ? 600 : 400, c, 'center', FONT, w - 20); if (sub) text(g, sub, x + w / 2, y + h * 0.74, 27, 400, plein ? '#c9d6e8' : TON.doux, 'center', FONT, w - 16); Pn.btn.push({ id, x, y, w, h, fn }); }
+function fondP(Pn) { const g = Pn.g; Pn.btn = []; g.clearRect(0, 0, Pn.pw, Pn.ph); rr(g, 3, 3, Pn.pw - 6, Pn.ph - 6, 30); g.fillStyle = TON.papier; g.fill(); g.save(); g.clip(); g.fillStyle = TON.encre; for (let i = 0; i < 4; i++) g.fillRect(0, 14 + i * 22, Pn.pw, 11); g.restore(); }
+let page = 'menu';
+function dessiner() { panel.kind === 'menu' ? drawMenu() : drawPlacement(); }
+function ligneOpt(k, y, h = 68, x0 = 400) { const o = OPTIONS.find(q => q.k === k), g = panel.g, ww = panel.pw - 60 - x0, n = o.v.length, bw = (ww - (n - 1) * 10) / n; text(g, o.label, 60, y + h / 2, 33, 400, TON.doux, 'left', FONT, x0 - 80); o.v.forEach((v, i) => button(panel, x0 + i * (bw + 10), y, bw, h, v[1], cfg[k] === v[0], () => setOpt(k, v[0]))); }
+function drawMenu() {
+  const Pn = panel, g = Pn.g, vif = P.phase !== 'fini' && P.phase !== 'idle' && state === 'menu', fini = P.phase === 'fini', W = Pn.pw - 120; fondP(Pn);
+  if (page === 'reglages') { text(g, 'Réglages', 60, 160, 66, 400, TON.encre, 'left', AFFICHE); button(Pn, Pn.pw - 270, 122, 210, 76, 'Retour', false, () => { page = 'menu'; dessiner(); }); let y = 240; for (const k of ['aide', 'force', 'dist', 'nb', 'but', 'gfx', 'sound']) { ligneOpt(k, y, 72, 440); y += 90; } if (perf.fps) text(g, `${perf.fps} images/s`, 60, Pn.ph - 34, 26, 400, TON.doux); Pn.t.update(); return; }
+  text(g, fini ? (mode === 'duo' ? `Les ${NOMS()[P.gagnant].toLowerCase()} gagnent !` : P.gagnant ? nomBot() + ' gagne' : 'Gagné !') : vif ? 'Pause' : 'Palet breton', 60, 165, 78, 400, TON.encre, 'left', AFFICHE, W); let y = 240;
+  if (vif || fini) { if (mode !== 'essai') { const w = W / 2; [0, 1].forEach(e => { rr(g, 60 + e * w, y, w - 8, 190, 14); g.fillStyle = e ? TON.bleu : TON.rouge; g.fill(); text(g, NOMS()[e], 96 + e * w, y + 95, 56, 400, '#fff', 'left', AFFICHE); text(g, '' + P.s[e], 60 + e * w + w - 50, y + 100, 130, 400, '#fff', 'right', AFFICHE); }); y += 225; } for (const [a, b] of bilan()) { text(g, a, 60, y + 24, 34, 400, TON.doux); text(g, b, Pn.pw - 60, y + 24, 36, 600, TON.encre, 'right'); y += 60; } }
+  else { const M = [['solo', 'Contre un habitué'], ['duo', 'Chacun son tour'], ['essai', 'Entraînement']], w = (W - 20) / 3; M.forEach(([k, l], i) => button(Pn, 60 + i * (w + 10), y, w, 88, l, mode === k, () => { mode = k; placerGens(); dessiner(); })); y += 112; if (mode === 'solo') { const o = OPTIONS[0], bw = (W - 14) / 2; o.v.forEach((v, i) => button(Pn, 60 + (i % 2) * (bw + 14), y + (i >> 1) * 116, bw, 104, v[1], cfg.level === v[0], () => setOpt('level', v[0]), false, v[2])); y += 244; } ligneOpt('dist', y); y += 84; if (mode !== 'essai') ligneOpt('but', y); }
+  const go = Pn.ph - 140; button(Pn, 60, go, 320, 100, vif ? 'Reprendre' : fini ? 'Revanche' : 'Jouer', false, () => play(vif), true); let x = 396; for (const [l, w, f] of [...(vif || fini ? [['Changer', 180, () => { P.phase = 'idle'; vider(); placerGens(); dessiner(); }]] : []), ['Réglages', 190, () => { page = 'reglages'; dessiner(); }], ['Déplacer', 180, () => { state = 'placement'; showPanel('placement'); }], ['Quitter', 0, () => xr.baseExperience.exitXRAsync()]]) { const ww = w || Pn.pw - 60 - x; button(Pn, x, go, ww, 100, l, false, f); x += ww + 12; } Pn.t.update();
+}
+function drawPlacement() {
+  const Pn = panel, g = Pn.g, m = cfg.lieu === 'mur', bw = (Pn.pw - 134) / 2; fondP(Pn); text(g, 'Place le jeu', 60, 165, 74, 400, TON.encre, 'left', AFFICHE); button(Pn, 60, 226, bw, 118, 'Le mur s’ouvre', m, () => setOpt('lieu', 'mur'), false, 'sur un quai breton, sans marcher'); button(Pn, 74 + bw, 226, bw, 118, 'Dans ma pièce', !m, () => setOpt('lieu', 'piece'), false, `il faut ${cfg.dist + 1} m devant toi`);
+  const L = [['Mets-toi derrière la ligne', 'la ligne blanche au sol'], ['Gâchette', 'tout suit ta main'], ['Stick gauche', 'avancer, reculer, décaler'], ['Stick droit', m ? 'tourner, régler le mur : ' + cfg.mur.toFixed(1).replace('.', ',') + ' m' : 'tourner']]; L.forEach((l, i) => { const y = 400 + i * 74; text(g, l[0], 60, y, 36, 600); text(g, l[1], 560, y, 36, 400, TON.doux, 'left', FONT, 580); g.fillStyle = TON.filet; g.fillRect(60, y + 36, Pn.pw - 120, 2); });
+  ligneOpt('dist', 690, 66); button(Pn, 60, Pn.ph - 150, Pn.pw - 120, 112, 'C’est bien placé', false, placed, true); Pn.t.update();
+}
+function showPanel(k) { page = 'menu'; if (!xrOn) return; panel.kind = k; panel.m.isVisible = true; for (const h of hands) { h.hot = null; h.drag = null; } dessiner(); }
+function hidePanel() { panel.kind = ''; panel.m.isVisible = false; for (const h of hands) { h.ray.isVisible = false; h.hot = null; } }
+const _inv = new BABYLON.Matrix();
+function pointPanel() {
+  let changed = false; panel.m.computeWorldMatrix(true).invertToRef(_inv); for (const h of hands) { const prev = h.hot; h.hot = null; let len = 0.3; if (h.ok) { V3.TransformCoordinatesToRef(h.ro, _inv, _o); V3.TransformNormalToRef(h.rd, _inv, _d); const t = -_o.z / _d.z; if (t > 0 && t < 5) { const x = (_o.x + _d.x * t) / panel.w, y = (_o.y + _d.y * t) / panel.h; if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5) { len = t; const px = (x + 0.5) * panel.pw, py = (0.5 - y) * panel.ph; h.hot = panel.btn.find(b => px > b.x && px < b.x + b.w && py > b.y && py < b.y + b.h) || null; } } rayon(h, len); } else h.ray.isVisible = false; if ((prev && prev.id) !== (h.hot && h.hot.id)) { changed = true; if (h.hot) pulse(h, 0.1, 6); } }
+  for (const h of hands) if (h.ok && h.hot && h.trDown) { const f = h.hot.fn; h.sqDown = h.trDown = false; h.sq = false; pulse(h, 0.35, 14); snd.tick(false); f(); return; } if (changed) dessiner();
+}
+/* la planche vue de dessus, pour l'écran et pour l'ardoise */
+function plan2D(g, x, y, s) {
+  g.save(); rr(g, x, y, s, s, s * 0.05); g.clip(); g.fillStyle = '#e8cb99'; g.fillRect(x, y, s, s); g.strokeStyle = 'rgba(110,70,30,.35)'; g.lineWidth = s * 0.006; for (let i = 1; i < 5; i++) { g.beginPath(); g.moveTo(x, y + s * i / 5); g.lineTo(x + s, y + s * i / 5); g.stroke(); }
+  const k = s / PLANCHE.cote, c = P.phase === 'idle' ? { L: [] } : compte(), pt = d => [x + s / 2 + d.x * k, y + s / 2 + (d.z - cz()) * k]; if (P.m.actif && c.L.length) { const [a, b] = pt(P.m); g.strokeStyle = 'rgba(19,40,74,.5)'; g.lineWidth = s * 0.008; g.setLineDash([s * 0.02, s * 0.02]); g.beginPath(); g.arc(a, b, c.L[0].c * k, 0, 7); g.stroke(); g.setLineDash([]); }
+  for (const d of pieces) if (d.actif && !d.sol) { const [a, b] = pt(d); g.beginPath(); g.arc(a, b, d.R * k * (d.e < 0 ? 1.0 : 1.06), 0, 7); g.fillStyle = d.e < 0 ? '#e0ad45' : d.e ? TON.bleu : TON.rouge; g.fill(); g.lineWidth = s * 0.011; g.strokeStyle = d.e < 0 ? '#6b4308' : c.L[0] && c.L[0].d === d ? '#ffe08a' : 'rgba(255,255,255,.75)'; g.stroke(); } g.restore();
+}
+function drawArdoise() {
+  const g = ardoise.g, W = ardoise.pw, H = ardoise.ph; g.clearRect(0, 0, W, H); rr(g, 4, 4, W - 8, H - 8, 26); g.fillStyle = '#8a5f34'; g.fill(); rr(g, 24, 24, W - 48, H - 48, 14); g.fillStyle = '#232a2e'; g.fill(); plan2D(g, W - 500, 60, 440);
+  if (mode === 'essai') { const v = P.moy.filter(q => q !== null); text(g, 'Entraînement', 62, 110, 62, 400, '#fff', 'left', AFFICHE, 480); text(g, 'Meilleur', 62, 230, 44, 400, '#c9d2d4'); text(g, v.length ? cm(Math.min(...v)).replace('collé au maître', 'collé') : '', 62, 300, 78, 400, '#ffe08a', 'left', AFFICHE, 480); }
+  else [0, 1].forEach(e => { const y = 70 + e * 170; rr(g, 58, y, 500, 150, 14); g.fillStyle = e ? TON.bleu : TON.rouge; g.fill(); if (P.tour === e && P.phase !== 'compte') { g.lineWidth = 7; g.strokeStyle = '#ffe08a'; g.stroke(); } text(g, NOMS()[e], 86, y + 50, 56, 400, '#fff', 'left', AFFICHE, 300); text(g, '' + P.s[e], 530, y + 80, 130, 400, '#fff', 'right', AFFICHE); for (let i = 0; i < cfg.nb; i++) { g.beginPath(); g.arc(100 + i * 42, y + 112, 14, 0, 7); g.fillStyle = i < P.n[e] ? '#fff' : 'rgba(255,255,255,.25)'; g.fill(); } });
+  const m = msg && performance.now() < msg.until ? msg : null; text(g, m ? m.t : aLancer() ? (P.quoi === 'maitre' ? 'Lance le maître' : 'À toi de lancer') : P.phase === 'bot' ? 'À ' + nomBot() : '', 62, 468, 70, 400, '#fff', 'left', AFFICHE, 490); const s = m ? m.sub : aLancer() ? 'Serre la gâchette, balance, lâche' : ''; if (s) text(g, s, 64, 540, 40, 400, '#c9d2d4', 'left', FONT, 490); ardoise.t.update();
+}
+
+/* ============================================================
+   CAMÉRA À L'ÉCRAN
+   ============================================================ */
+const camS = { p: new V3(), c: new V3(), vu: new V3(0, 0.3, -4), plan: 'accueil', k: 4, f: 0.8 }; let orbite = 0;
+function planS(p) { camS.plan = p; }
+function cadrer(dt) {
+  const port = portrait(), a = innerWidth / innerHeight, B = camS, z = cz(), demi = Math.atan(Math.tan(cam.fov / 2) * a); let k = 4.2, f = port ? 0.86 : 0.74; const loin = l => Math.max(0.75, l / Math.tan(Math.min(demi, cam.fov / 2) * 0.86));
+  if (state === 'accueil' || P.phase === 'fini') { orbite += CALME.matches ? 0 : dt; const w = 0.42 + Math.sin(orbite * 0.13) * 0.30, d = port ? 3.9 : 2.4; B.p.set(Math.sin(w) * d + 0.2, port ? 1.30 : 1.0, z + Math.cos(w) * d); B.c.set(port ? 0.0 : -0.75, port ? -0.42 : 0.55, z - 0.4); k = 2.2; }
+  else if (B.plan === 'vol' && P.d) { const d = P.d, t = clamp(P.t / 0.75, 0, 1), L = loin(0.44); B.p.set(0.12, 0.55 + 0.30 * L, z + 0.2 + L * 0.92); B.c.set(d.x * 0.25, 0.16 + (1 - t) * 0.6, z); k = 3.4; }
+  else if (B.plan === 'dessus') { const L = loin(0.40); B.p.set(0.0, L * 0.98, z + L * 0.42); B.c.set(0, 0, z - (port ? 0.16 : 0.04)); k = 3; }
+  else if (P.phase === 'bot') { B.p.set(port ? -0.15 : 0.45, 1.62, port ? 3.1 : 2.15); B.c.set(port ? -0.62 : -0.40, port ? 0.86 : 0.98, -1.6); k = 3.2; }
+  else { B.p.set(port ? 0 : 0.0, 1.60, port ? 0.95 : 0.78); B.c.set(0, port ? 0.42 : 0.46, z); k = 4.6; f = port ? [0, 0, 0, 0.62, 0.53, 0.47][cfg.dist] : [0, 0, 0, 0.62, 0.53, 0.48][cfg.dist]; }
+  if (P.phase === 'suite' && P.t < P.attente - 0.15 && B.plan === 'vol') { const d = P.d, bon = valide(d) && valide(P.m), x = bon ? (d.x + P.m.x) / 2 : 0, w = bon ? (d.z + P.m.z) / 2 : z, L = loin(bon ? clamp(Math.hypot(d.x - P.m.x, d.z - P.m.z) / 2 + 0.13, 0.17, 0.42) : 0.42); B.p.set(x * 0.8 + 0.05, L * 0.62, w + L * 0.80); B.c.set(x, 0.02, w); k = 3; }
+  k = CALME.matches || !camS.pret ? 1 : 1 - Math.exp(-dt * k); camS.pret = true; V3.LerpToRef(cam.position, B.p, k, cam.position); V3.LerpToRef(B.vu, B.c, k, B.vu); cam.fov += (f - cam.fov) * k; cam.setTarget(B.vu);
+}
+
+/* ============================================================
+   FLUIDITÉ
+   ============================================================ */
+const perf = { q: 0, n: 0, slow: 0, t: 0, fps: 0, hz: 60, rest: 2 }, KEY = () => 'palet-q-' + (xrOn ? 'ar' : 'ecran');
+function setQuality(q) { perf.q = q; perf.rest = 2; perf.n = perf.slow = perf.t = 0; const o = [2048, 2048, 1024, 0][q]; if (setQuality.o !== o) { setQuality.o = o; D.ombrer(o); } if (xrOn) { const s = xr && xr.baseExperience.sessionManager.session, l = s && s.renderState && s.renderState.baseLayer; if (l && 'fixedFoveation' in l) l.fixedFoveation = [0.2, 0.6, 1, 1][q]; } else engine.setHardwareScalingLevel(BASE * [1, 1.15, 1.4, 1.9][q]); }
+function startQuality() { let q = 0; if (cfg.gfx === 'fluide') q = 2; else if (cfg.gfx === 'auto') q = clamp(+relis(KEY()) || 0, 0, 3); if (!xrOn) perf.hz = 60; setQuality(q); }
+function watch(raw) { if (raw > 0.5) return; perf.n++; perf.t += raw; if (raw > 1.35 / perf.hz) perf.slow++; if (perf.t < 1.5) return; perf.fps = Math.round(perf.n / perf.t); const bad = perf.slow / perf.n; perf.n = perf.slow = perf.t = 0; if (perf.rest > 0) { perf.rest--; return; } if (cfg.gfx === 'auto' && bad > 0.25 && perf.q < 3) { setQuality(perf.q + (perf.fps < perf.hz * 0.5 && perf.q < 2 ? 2 : 1)); garde(KEY(), perf.q); } }
+
+/* ============================================================
+   BOUCLE
+   ============================================================ */
+let lastT = performance.now(), hudSale = true;
+function update(now) {
+  const raw = (now - lastT) / 1000, dt = Math.min(0.1, Math.max(0.001, raw)); lastT = now; watch(raw);
+  if (xrOn) {
+    const sm = xr.baseExperience.sessionManager; if (sm.session.visibilityState === 'hidden') return; if (sm.currentFrame) readPads(sm.currentFrame, sm.referenceSpace);
+    if (needPlace && xr.baseExperience.camera.position.y > 0.3 && --needPlace === 0) { placeFront(); placerDecor(); D.root.setEnabled(true); showPanel('placement'); }
+    for (const h of hands) h.ray.isVisible = false; if (panel.m.isVisible) pointPanel(); if (state === 'placement') { place(dt); if (hands.some(h => h.ok && h.aDown)) placed(); } else if (state === 'jeu') { if (hands.some(h => h.ok && h.bDown)) pause(); else tenirAR(dt); }
+    ouvert = Math.min(1, ouvert + dt / 1.7); const u = state === 'placement' ? 0 : ouvert * ouvert * (3 - 2 * ouvert); D.battants[0].rotation.y = u * 1.92; D.battants[1].rotation.y = -u * 1.92; if (state === 'placement') ouvert = 0;
+  }
+  if (state === 'jeu') { P.t += dt; const v = monde.avancer(dt); if (P.phase === 'bot') { if (P.t > 0.35) bot.jouer(dt); } else if (P.phase === 'vol') { if (P.t > 7) for (const d of pieces) d.dort = true; if (!v || monde.calme) pose(); } else if ((P.phase === 'suite' || P.phase === 'compte') && P.t > P.attente) { const f = P.suite; P.phase = 'entre'; f(); } if (bot.relache > 0) { bot.relache -= dt; if (bot.relache <= 0) bot.bras = false; } }
+  flatUpdate(dt); vivre(dt, now); montrer();
+  if (xrOn) { const on = state === 'jeu' || (state === 'menu' && P.phase !== 'idle'); ardoise.m.isVisible = on; ardoise.m.position.set(-1.30, 0.88, cz() + 0.10); ardoise.m.rotation.y = 0.27; if (msg && now > msg.until) { msg = null; ardoiseSale = true; } if (on && ardoiseSale) { ardoiseSale = false; drawArdoise(); } }
+  else { cadrer(dt); if (hudSale) hud(); }
+  if (snd.ctx) { const c = scene.activeCamera; snd.listener(c.globalPosition, c.getForwardRay(1).direction, V3.UpReadOnly); }
+}
+function hud() {
+  hudSale = false; const N = NOMS(), pts = e => Array.from({ length: cfg.nb }, (_, i) => `<u${i < P.n[e] ? '' : ' class="v"'}></u>`).join(''); $('e-a').textContent = mode === 'essai' ? 'Palets' : N[0]; $('e-b').textContent = N[1]; $('s-a').textContent = mode === 'essai' ? '' : P.s[0]; $('s-b').textContent = P.s[1]; $('p-a').innerHTML = pts(0); $('p-b').innerHTML = pts(1); document.querySelector('.eq.b').hidden = mode === 'essai'; document.querySelector('.eq.a').classList.toggle('tour', P.tour === 0 && mode !== 'essai'); document.querySelector('.eq.b').classList.toggle('tour', P.tour === 1); $('coup').hidden = !(aLancer() && P.quoi === 'palet'); if (P.phase !== 'attente') $('conseil').hidden = true;
+  $('c-lob').setAttribute('aria-pressed', !flat.tir); $('c-tir').setAttribute('aria-pressed', flat.tir); const c = $('carte').getContext('2d'); c.clearRect(0, 0, 236, 236); plan2D(c, 0, 0, 236);
+}
+scene.onBeforeRenderObservable.add(() => update(performance.now()));
+
+/* ============================================================
+   SESSION AR
+   ============================================================ */
+async function enterAR() {
+  snd.init(); $('erreur').textContent = ''; const reprise = state === 'menu' && P.phase !== 'fini';
+  try {
+    if (!xr) {
+      xr = await BABYLON.WebXRDefaultExperience.CreateAsync(scene, { disableDefaultUI: true, disableTeleportation: true, disablePointerSelection: true, disableNearInteraction: true, disableHandTracking: true, ignoreNativeCameraTransformation: true, inputOptions: { doNotLoadControllerMeshes: true, disableOnlineControllerRepository: true }, optionalFeatures: false });
+      xr.baseExperience.onStateChangedObservable.add(s => {
+        if (s === BABYLON.WebXRState.IN_XR) {
+          xrOn = true; document.body.classList.add('xr'); scene.clearColor = new BABYLON.Color4(0, 0, 0, 0); state = 'placement'; ouvert = 0; for (const h of hands) h.tient = false; D.root.setEnabled(false); needPlace = 3; lastT = performance.now(); ardoiseSale = true; xr.baseExperience.camera.maxZ = 900; snd.ambiance(0);
+          const ses = xr.baseExperience.sessionManager.session, fr = ses.supportedFrameRates; if (fr && ses.updateTargetFrameRate) { const l = Array.from(fr); perf.hz = l.includes(90) ? 90 : l.includes(72) ? 72 : Math.max(...l); ses.updateTargetFrameRate(perf.hz).catch(() => { perf.hz = 72; }); } startQuality();
+        } else if (s === BABYLON.WebXRState.NOT_IN_XR && xrOn) {
+          xrOn = false; attenteAR = null; document.body.classList.remove('xr'); scene.clearColor = new BABYLON.Color4(0.62, 0.78, 0.87, 1); scene.activeCamera = cam; ardoise.m.isVisible = false; hidePanel(); D.root.position.setAll(0); D.root.rotation.y = 0; D.root.setEnabled(true); startQuality(); lastT = performance.now(); camS.pret = false; hudSale = true; if (P.phase === 'idle' || P.phase === 'fini') home(); else { state = 'menu'; vue = 'pause'; placerDecor(); drawDom(); } snd.ambiance(state === 'accueil' ? 0 : 0.10);
+        }
+      });
+    }
+    attenteAR = () => play(reprise); await xr.baseExperience.enterXRAsync('immersive-ar', 'local-floor');
+  } catch (e) { attenteAR = null; $('erreur').textContent = 'L’AR n’a pas pu démarrer : ' + (e && e.message || e); }
+}
+
+/* ============================================================
+   PAGE
+   ============================================================ */
+let veille = null;
+async function eveil(on) { try { if (on && navigator.wakeLock && !veille) { veille = await navigator.wakeLock.request('screen'); veille.addEventListener('release', () => { veille = null; }); } else if (!on && veille) await veille.release(); } catch (e) { } }
+function play(resume) { snd.init(); snd.ambiance(xrOn ? (cfg.lieu === 'mur' ? 0.16 : 0) : 0.10); state = 'jeu'; hidePanel(); taire(); lastT = performance.now(); hudSale = true; ardoiseSale = true; for (const h of hands) h.tient = false; if (!resume) nouvelle(); else { placerDecor(); if (P.phase === 'attente') conseiller(); } eveil(true); drawDom(); if (!xrOn) document.activeElement && document.activeElement.blur(); }
+function pause() { if (state !== 'jeu') return; state = 'menu'; vue = 'pause'; flat.id = null; eveil(false); taire(); for (const h of hands) h.tient = false; drawDom(); if (xrOn) showPanel('menu'); }
+function home() { state = 'accueil'; vue = 'accueil'; P.phase = 'idle'; taire(); eveil(false); snd.ambiance(0); vitrine(); placerDecor(); drawDom(); }
+function vitrine() { vider(); mode = 'solo'; const z = cz(), y = PLANCHE.haut + PALET.H; P.m.poser(0.03, PLANCHE.haut + MAITRE.H, z - 0.02); [[0, 0, 0.09, 0.02, 0.4], [0, 1, -0.05, 0.10, 1.2], [1, 0, -0.04, -0.07, 2], [1, 1, 0.19, -0.13, 0.2], [0, 2, -0.21, 0.05, 2.6], [1, 2, 0.12, 0.20, 1]].forEach(([e, i, x, dz, a]) => P.dq[e][i].poser(x, y, z + dz, [0, Math.sin(a), 0, Math.cos(a)])); }
+function bilan() { const L = []; if (mode === 'essai') { const v = P.moy.filter(q => q !== null); if (P.moy.length) L.push(['Sur la planche', `${v.length} sur ${P.moy.length}`]); if (v.length) L.push(['Distance moyenne', (v.reduce((a, b) => a + b, 0) / v.length * 100).toFixed(1).replace('.', ',') + ' cm'], ['Ton meilleur', cm(P.best)]); return L; } if (P.mene) L.push([P.phase === 'fini' ? 'Mènes jouées' : 'Mène', '' + P.mene]); if (P.best < 9) L.push([mode === 'duo' ? 'Meilleur palet' : 'Ton meilleur palet', cm(P.best)]); if (P.carreaux) L.push(['Palets chassés', '' + P.carreaux]); return L; }
+const ecran = () => vue === 'reglages' || vue === 'regles' ? vue : state === 'menu' ? 'pause' : vue;
+const segment = o => `<fieldset><legend>${o.label}</legend><div>${o.v.map((v, i) => `<button type="button" id="o-${o.k}-${i}" aria-pressed="${cfg[o.k] === v[0]}">${v[1]}</button>`).join('')}</div></fieldset>`;
+function drawDom() {
+  const e = ecran(), fini = P.phase === 'fini', opt = k => OPTIONS.find(o => o.k === k), joue = ['solo', 'duo', 'essai', 'pause'].includes(e); document.body.dataset.etat = state; if (drawDom.v !== e + state) { drawDom.v = e + state; $('menu').scrollTop = 0; } for (const q of document.querySelectorAll('#menu section')) q.hidden = !q.dataset.v.split(' ').includes(e);
+  $('titre').textContent = e === 'reglages' ? 'Réglages' : e === 'regles' ? 'Les règles' : e === 'solo' ? 'Contre qui ?' : e === 'duo' ? 'À deux' : e === 'essai' ? 'Entraînement' : e === 'pause' ? (fini ? (mode === 'duo' ? `Les ${NOMS()[P.gagnant].toLowerCase()} gagnent !` : P.gagnant ? nomBot() + ' gagne' : 'Gagné !') : 'Pause') : 'Palet breton';
+  $('sous').textContent = e === 'accueil' ? (arOk ? 'En AR, ton mur s’ouvre sur le quai.' : 'En AR sur Quest, ou ici au doigt.') : e === 'duo' ? 'Sur le même appareil, on se passe le palet.' : e === 'essai' ? 'Le maître est posé, tu lances sans compter.' : e === 'pause' && fini && mode === 'solo' ? replique(P.gagnant ? 'gagne' : 'battu', 1) : ''; $('sous').hidden = !$('sous').textContent; $('arriere').hidden = e === 'accueil' || e === 'pause';
+  $('gens').innerHTML = opt('level').v.map((v, i) => `<button type="button" id="o-level-${i}" aria-pressed="${cfg.level === v[0]}"><b>${v[1]}</b><span>${v[2]}</span></button>`).join(''); $('o-partie').innerHTML = (e === 'essai' ? ['dist', 'aide'] : ['dist', 'but']).map(k => segment(opt(k))).join(''); $('options').innerHTML = OPTIONS.filter(o => !['level', 'dist', 'but'].includes(o.k) && (!o.xr || arOk)).map(segment).join('');
+  for (const o of OPTIONS) o.v.forEach((v, i) => { for (const b of document.querySelectorAll(`#o-${o.k}-${i}`)) b.onclick = () => { setOpt(o.k, v[0]); const q = $(`o-${o.k}-${i}`); q && q.focus(); }; });
+  $('bilan').hidden = mode === 'essai'; $('n-a').textContent = NOMS()[0]; $('n-b').textContent = NOMS()[1]; $('b-a').textContent = P.s[0]; $('b-b').textContent = P.s[1]; $('stats').innerHTML = bilan().map(q => `<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('');
+  document.querySelector('.go').hidden = !joue; $('ar').hidden = !arOk; const l = e === 'pause' ? (fini ? 'Revanche' : 'Reprendre') : 'Jouer'; $('ar').textContent = l + ' en AR'; $('essai').textContent = l + (arOk ? ' sur cet écran' : ''); $('essai').classList.toggle('fort', !arOk); $('regler').hidden = e === 'reglages' || e === 'regles'; $('regles').hidden = e === 'regles' || e === 'pause'; $('retour').hidden = e !== 'pause'; $('retour').textContent = fini ? 'Retour à l’accueil' : 'Quitter la partie';
+}
+const aller = v => { avant = ['reglages', 'regles'].includes(vue) ? avant : vue; vue = v; if (['solo', 'duo', 'essai'].includes(v)) mode = v; drawDom(); };
+for (const k of ['solo', 'duo', 'essai']) $('v-' + k).onclick = () => aller(k); $('regler').onclick = () => aller('reglages'); $('regles').onclick = () => aller('regles'); $('arriere').onclick = () => { vue = ['reglages', 'regles'].includes(vue) ? avant : 'accueil'; drawDom(); };
+$('ar').onclick = enterAR; $('essai').onclick = () => play(state === 'menu' && P.phase !== 'fini'); $('pause').onclick = pause; $('retour').onclick = home; $('c-lob').onclick = () => { flat.tir = false; hudSale = true; }; $('c-tir').onclick = () => { flat.tir = true; hudSale = true; };
+addEventListener('keydown', e => { if (e.key === 'Escape') state === 'jeu' ? pause() : state === 'menu' && P.phase !== 'fini' && play(true); }); addEventListener('resize', () => engine.resize()); document.addEventListener('visibilitychange', () => { lastT = performance.now(); if (!document.hidden && state === 'jeu') eveil(true); });
+(async () => { let ok = false; try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) { } arOk = ok; drawDom(); })();
+home(); startQuality(); engine.runRenderLoop(() => scene.render());
+if (document.fonts) Promise.all([document.fonts.load('40px "Abril Fatface"'), document.fonts.load('40px Jost'), document.fonts.load('600 40px Jost')]).then(() => { D.graver(); ardoiseSale = true; hudSale = true; });
+$('charge').remove();
+if (window.__banc) window.__j = { P, monde, cfg, pieces, D, cam, camS, bot, flat, hands, scene, engine, play, nouvelle, compte, lancer, corriger, vitesseMain, arret, lancerBot: () => bot.preparer(), get state() { return state; }, get mode() { return mode; }, set mode(v) { mode = v; }, setOpt, panel, placed, update, FORCE, main0, classement };
