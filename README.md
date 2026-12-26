@@ -16,7 +16,7 @@ Un écran d'accueil laisse choisir le jeu. Pour en ouvrir un directement, ajoute
 
 - En AR, les douze quilles sont posées sur ton vrai sol, et le but est d'arriver à 50 points pile
 - Seul contre Aino, Eero, Helmi ou Urho, sur quatre niveaux
-- À deux en ligne avec un code à quatre lettres, ou seul avec le moins de lancers possible
+- À deux en ligne avec un code à six chiffres, ou seul avec le moins de lancers possible
 
 ## Fichiers
 

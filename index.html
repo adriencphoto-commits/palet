@@ -106,7 +106,7 @@ fieldset button[aria-pressed=true]{background:var(--encre);color:#fff;font-weigh
 #gens{display:grid;grid-template-columns:1fr 1fr;gap:8px}#gens button{text-align:left;padding:10px 12px;line-height:1.2}#gens b{display:block;font-size:22px;font-weight:700}#gens span{color:var(--doux);font-size:15px}
 #gens [aria-pressed=true]{background:var(--b);border-color:var(--b);color:#fff}#gens [aria-pressed=true] span{color:#dcebf8}
 #rejoindre{display:grid;grid-template-columns:1fr auto;gap:8px}#code{text-transform:uppercase;font-size:22px;font-weight:700;letter-spacing:.16em;-webkit-user-select:text;user-select:text}
-#moncode{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;background:#e9f0e4;border-radius:12px;padding:12px 14px}#moncode p{grid-column:1/-1}#moncode b{font-size:44px;line-height:1;font-weight:800;letter-spacing:.12em;-webkit-user-select:text;user-select:text}
+#moncode{display:grid;gap:8px;background:#e9f0e4;border-radius:12px;padding:12px 14px}#moncode p{grid-column:1/-1}#moncode b{font-size:44px;line-height:1;font-weight:800;letter-spacing:.12em;-webkit-user-select:text;user-select:text}
 #bilan{display:grid;grid-template-columns:1fr 1fr;text-align:center;border-radius:12px;overflow:hidden;color:#fff}#bilan div{padding:8px}#bilan div:first-child{background:var(--a)}#bilan div:last-child{background:var(--b)}#bilan b{display:block;font-size:56px;line-height:1;font-weight:800}#bilan.seul{grid-template-columns:1fr}
 #stats{margin:0}#stats:empty{display:none}#stats div{display:flex;justify-content:space-between;gap:14px;padding:6px 2px;border-bottom:2px solid var(--filet)}#stats dt{color:var(--doux)}#stats dd{margin:0;font-weight:600;text-align:right}
 /* en jeu */
@@ -161,7 +161,7 @@ fieldset button[aria-pressed=true]{background:var(--encre);color:#fff;font-weigh
   <header id="tete"><canvas id="ecorce" width="928" height="88" aria-hidden="true"></canvas><button id="arriere" type="button" aria-label="Retour">←</button><h1 id="titre">Quilles finlandaises</h1><p id="sous"></p></header>
   <section data-v="accueil"><button id="v-solo" class="fort" type="button">Affronter un habitué</button><button id="v-ligne" type="button">À deux en ligne</button><button id="v-essai" type="button">Seul, le moins de lancers possible</button></section>
   <section data-v="solo"><div id="gens" role="group" aria-label="Adversaire"></div></section>
-  <section data-v="ligne"><p id="etatnet" role="status"></p><div id="moncode"><p>Donne ce code à ton ami</p><b id="lecode"></b><button id="copier" type="button">Copier le lien</button></div><button id="creer" class="fort" type="button">Créer une partie</button><form id="rejoindre"><input id="code" maxlength="4" placeholder="CODE" aria-label="Code de la partie, quatre lettres" autocomplete="off" autocapitalize="characters" spellcheck="false"><button type="submit">Rejoindre</button></form></section>
+  <section data-v="ligne"><p id="etatnet" role="status"></p><div id="moncode"><p>Donne ce code à ton ami</p><b id="lecode"></b><button id="copier" type="button">Copier le lien</button></div><button id="creer" class="fort" type="button">Créer une partie</button><form id="rejoindre"><input id="code" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="000000" aria-label="Code de la partie, six chiffres" autocomplete="off" spellcheck="false"><button type="submit">Rejoindre</button></form></section>
   <section data-v="pause" id="fin"><div id="bilan"><div><span id="n-a"></span><b id="b-a">0</b></div><div><span id="n-b"></span><b id="b-b">0</b></div></div><dl id="stats"></dl></section>
   <section data-v="solo ligne essai" id="o-partie"></section>
   <section data-v="reglages" id="options"></section>
@@ -841,7 +841,7 @@ const OPTIONS = [
   { k: 'gfx', label: 'Affichage', v: [['auto', 'Auto'], ['fluide', 'Fluide'], ['beau', 'Beau']] },
   { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
 ];
-const VERSION = +'202612260648' || 1, cfg = { level: 1, dist: 4, but: 12, nb: 4, aide: 2, geste: 'fronde', force: 1.3, lieu: 'mur', mur: 1.8, gfx: 'auto', sound: true };
+const VERSION = +'202612260656' || 1, cfg = { level: 1, dist: 4, but: 12, nb: 4, aide: 2, geste: 'fronde', force: 1.3, lieu: 'mur', mur: 1.8, gfx: 'auto', sound: true };
 const garde = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, relis = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 { const s = relis('palet-ar') || {}; for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; if (s.mur > 0.8 && s.mur < 7) cfg.mur = s.mur; }
 
@@ -1793,11 +1793,31 @@ class Son {
 
 /* ============================================================
    À DEUX EN LIGNE : liaison directe entre navigateurs (WebRTC).
-   PeerJS ne sert qu'à se trouver avec un code à quatre lettres.
+   PeerJS ne sert qu'à se trouver avec un code à six chiffres.
    On n'envoie que les lancers : la physique donne le même résultat
    des deux côtés. Celui qui lance envoie aussi l'arrivée, par sûreté.
    ============================================================ */
-const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', GARDE = 180000, PREFIXE = 'ludaro-quilles-v1-', ABC = 'BCDFGHJKLMNPQRSTVWXZ';
+const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', GARDE = 180000, PREFIXE = 'ludaro-quilles-v1-';
+
+/* Trop de codes faux : on attend 5 minutes, puis 10, 20… une heure au plus. Le compte est commun aux jeux du site. */
+const ESSAIS = {
+  MAX: 5, FENETRE: 6e5, PAUSE: 3e5, PLAFOND: 36e5, cle: 'ludaro-essais', mem: null,
+  lire() {
+    let e = this.mem; const now = Date.now(); try { e = JSON.parse(localStorage.getItem(this.cle) || 'null') || e; } catch (x) { } e = e || {};
+    const fin = Math.min(+e.fin || 0, now + this.PLAFOND);
+    return { t: (Array.isArray(e.t) ? e.t : []).filter(x => x <= now && now - x < this.FENETRE), fin, n: now - fin < 864e5 ? Math.min(+e.n || 0, 9) : 0 };
+  },
+  noter(e) { this.mem = e; try { localStorage.setItem(this.cle, JSON.stringify(e)); } catch (x) { } },
+  attente() { return Math.max(0, this.lire().fin - Date.now()); },
+  faux() { // rend le nombre d'essais qui restent
+    const e = this.lire(); e.t.push(Date.now()); const reste = this.MAX - e.t.length;
+    if (reste <= 0) { e.fin = Date.now() + Math.min(this.PLAFOND, this.PAUSE * 2 ** e.n); e.n++; e.t = []; }
+    this.noter(e); return Math.max(0, reste);
+  },
+  bon() { this.noter({ t: [], fin: 0, n: 0 }); },
+  mot() { const m = Math.ceil(this.attente() / 60000); return `Trop de codes faux. Réessaie dans ${m} minute${m > 1 ? 's' : ''}.`; }
+};
+const hasard = n => { const a = crypto.getRandomValues(new Uint32Array(n)); return Array.from(a); };
 
 class Net {
   constructor() { this.on = this.host = false; this.status = ''; this.code = ''; this.err = ''; this.jeton = ''; this.cut = 0; this.last = 0; this.change = () => { }; this.dit = () => { }; this.sauve = () => null; }
@@ -1812,22 +1832,24 @@ class Net {
     });
   }
   async create() {
-    this.close(true); this.host = true; this.jeton = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2); this.set('ouverture');
-    for (let k = 0; k < 4; k++) { const code = Array.from({ length: 4 }, () => ABC[Math.floor(Math.random() * ABC.length)]).join(''); try { await this.open(PREFIXE + code); this.code = code; this.set('attente'); return; } catch (e) { if (this.peer) this.peer.destroy(); if (e.type !== 'unavailable-id') return this.error(e); } } this.error(new Error('code'));
+    this.close(true); this.host = true; this.jeton = hasard(4).map(x => x.toString(36)).join(''); this.set('ouverture');
+    for (let k = 0; k < 4; k++) { const code = String(hasard(1)[0] % 1e6).padStart(6, '0'); try { await this.open(PREFIXE + code); this.code = code; this.set('attente'); return; } catch (e) { if (this.peer) this.peer.destroy(); if (e.type !== 'unavailable-id') return this.error(e); } } this.error(new Error('code'));
   }
   arrive(c) { const m = c.metadata || {}; if (!this.host) return c.close(); if (!(m.j && m.j === this.jeton) && (this.on || this.conn)) { c.on('open', () => { c.send({ k: 'complet' }); setTimeout(() => c.close(), 400); }); return; } this.link(c); }
   async join(code) {
+    if (ESSAIS.attente()) return this.error(new Error('pause'));
     this.close(true); this.host = false; this.code = code; this.jeton = ''; this.set('recherche');
     try { const p = await this.open(undefined); this.fail = e => { if (!this.on) this.error(e); }; this.link(p.connect(PREFIXE + code, { reliable: true, serialization: 'json', metadata: { v: VERSION } })); this.timer = setTimeout(() => { if (!this.on) this.error(new Error('direct')); }, 15000); } catch (e) { this.error(e); }
   }
   error(e) {
     const m = { complet: 'Cette partie est déjà complète.', direct: 'La liaison directe n’aboutit pas. Essayez sur le même Wi-Fi.', version: 'Vos deux pages n’ont pas la même version du jeu. Rechargez-les toutes les deux, puis recommencez.' }[e && e.message];
-    this.close(true); this.err = e && e.type === 'peer-unavailable' ? 'Aucune partie avec ce code. Vérifie les lettres, et que ton ami a bien sa page ouverte.' : m || 'Service de mise en relation injoignable. Réessaie dans un instant.'; this.set('erreur');
+    const reste = e && e.type === 'peer-unavailable' ? ESSAIS.faux() : -1;
+    this.close(true); this.err = e && e.message === 'pause' || reste === 0 ? ESSAIS.mot() : reste > 0 ? `Aucune partie avec ce code. Vérifie les chiffres, et que ton ami a bien sa page ouverte.${reste < 3 ? ` Encore ${reste} essai${reste > 1 ? 's' : ''}.` : ''}` : m || 'Service de mise en relation injoignable. Réessaie dans un instant.'; this.set('erreur');
   }
   link(c) {
     const av = this.conn; this.conn = c; if (av && av !== c) try { av.close(); } catch (e) { } const mien = () => this.conn === c;
     c.on('open', () => { if (!mien() || !this.host) return; if (+(c.metadata || {}).v !== VERSION) { c.send({ k: 'version' }); setTimeout(() => c.close(), 500); this.conn = null; this.err = 'Ton ami a une autre version du jeu. Rechargez vos deux pages.'; return this.change(); } c.send({ k: 'bonjour', v: VERSION, j: this.jeton }); this.pret(); });
-    c.on('data', m => { if (!mien() || !m || typeof m !== 'object') return; this.last = performance.now(); if (m.k === 'bonjour' && !this.host) { if (+m.v !== VERSION) return this.error(new Error('version')); this.jeton = String(m.j || ''); this.pret(); } else if (m.k === 'version' || m.k === 'complet') this.error(new Error(m.k)); else if (m.k === 'adieu') this.fini(); else if (m.k !== 'vie' && this.on) this.dit(m); });
+    c.on('data', m => { if (!mien() || !m || typeof m !== 'object') return; this.last = performance.now(); if (m.k === 'bonjour' && !this.host) { if (+m.v !== VERSION) return this.error(new Error('version')); ESSAIS.bon(); this.jeton = String(m.j || ''); this.pret(); } else if (m.k === 'version' || m.k === 'complet') this.error(new Error(m.k)); else if (m.k === 'adieu') this.fini(); else if (m.k !== 'vie' && this.on) this.dit(m); });
     c.on('close', () => { if (mien()) this.on ? this.drop() : (this.conn = null); }); c.on('error', () => { if (mien() && this.on) this.drop(); });
   }
   pret() { const encore = this.on; clearTimeout(this.timer); this.fail = null; this.cut = 0; this.err = ''; this.on = true; this.last = this.tick = performance.now(); clearInterval(this.beat); this.beat = setInterval(() => this.pulse(), 1000); this.set('connecte'); this.dit({ k: encore ? '_retour' : '_connecte' }); }
@@ -1841,7 +1863,7 @@ class Net {
   garder() { try { sessionStorage.setItem('quilles-table', JSON.stringify({ v: VERSION, code: this.code, host: this.host, j: this.jeton, t: Date.now(), p: this.sauve() })); } catch (e) { } }
   oublier() { try { sessionStorage.removeItem('quilles-table'); } catch (e) { } }
   restore() { // page rechargée en pleine partie : rend ce qui était gardé, ou rien
-    let r; try { r = JSON.parse(sessionStorage.getItem('quilles-table') || 'null'); } catch (e) { } this.oublier(); if (!r || r.v !== VERSION || !/^[A-Z]{4}$/.test(r.code) || !(Date.now() - r.t < GARDE)) return null;
+    let r; try { r = JSON.parse(sessionStorage.getItem('quilles-table') || 'null'); } catch (e) { } this.oublier(); if (!r || r.v !== VERSION || !/^\d{6}$/.test(r.code) || !(Date.now() - r.t < GARDE)) return null;
     this.host = !!r.host; this.code = r.code; this.jeton = String(r.j); this.on = true; this.status = 'connecte'; this.cut = this.tick = performance.now(); this.next = this.cut + 600; this.beat = setInterval(() => this.pulse(), 1000); return r;
   }
   fini(dire) { if (!this.on) return; if (dire) this.tell({ k: 'adieu' }); this.close(true); this.set('parti'); this.dit({ k: '_parti' }); }
@@ -1864,7 +1886,7 @@ const OPTIONS = [
   { k: 'gfx', label: 'Affichage', v: [['auto', 'Auto'], ['fluide', 'Fluide'], ['beau', 'Beau']] },
   { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
 ];
-const VERSION = +'202612260648' || 1, cfg = { level: 1, dist: 3, trois: 'perd', aide: 2, force: 1.3, fond: 1.2, large: 1.1, gfx: 'auto', sound: true, record: 0 };
+const VERSION = +'202612260656' || 1, cfg = { level: 1, dist: 3, trois: 'perd', aide: 2, force: 1.3, fond: 1.2, large: 1.1, gfx: 'auto', sound: true, record: 0 };
 const garde = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, relis = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 { const s = relis('quilles-ar') || {}; for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; if (s.record > 0) cfg.record = s.record | 0; }
 
@@ -2263,14 +2285,14 @@ function drawDom() {
 }
 const aller = v => { avant = ['reglages', 'regles'].includes(vue) ? avant : vue; vue = v; if (['solo', 'essai'].includes(v)) { mode = v; placerGens(); } drawDom(); };
 for (const k of ['solo', 'ligne', 'essai']) $('v-' + k).onclick = () => aller(k); $('regler').onclick = () => aller('reglages'); $('regles').onclick = () => aller('regles'); $('arriere').onclick = () => { if (['reglages', 'regles'].includes(vue)) vue = avant; else { if (vue === 'ligne' && (net.on || net.status)) { if (net.on) net.fini(true); net.close(); mode = 'solo'; } vue = 'accueil'; } drawDom(); };
-$('creer').onclick = () => { snd.init(); net.create(); }; $('rejoindre').onsubmit = e => { e.preventDefault(); snd.init(); const c = $('code').value.toUpperCase().replace(/[^A-Z]/g, ''); if (c.length === 4) net.join(c); else { net.err = 'Le code a quatre lettres.'; drawDom(); } };
+$('creer').onclick = () => { snd.init(); net.create(); }; $('rejoindre').onsubmit = e => { e.preventDefault(); snd.init(); const c = $('code').value.replace(/\D/g, ''); if (c.length === 6) net.join(c); else { net.err = 'Le code a six chiffres.'; drawDom(); } };
 $('copier').onclick = async () => { const u = location.href.split('#')[0] + '#' + net.code; try { await navigator.clipboard.writeText(u); $('copier').textContent = 'Lien copié'; } catch (e) { $('copier').textContent = 'Copie refusée, donne le code'; } setTimeout(() => { $('copier').textContent = 'Copier le lien'; }, 2200); };
 $('changer').onclick = () => window.changerJeu && window.changerJeu(); $('ar').onclick = enterAR; $('essai').onclick = () => play(state === 'menu' && P.phase !== 'fini'); $('pause').onclick = pause; $('retour').onclick = quitter; const style = p => { flat.pointe = p; hudSale = true; snd.tick(p); }; $('c-plat').onclick = () => style(false); $('c-pointe').onclick = () => style(true);
 $('carte').onclick = e => { if (!aLancer()) return; const b = $('carte').getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; viser(cadre2D(b.width).L.sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0].c); };
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'Escape') state === 'jeu' ? pause() : state === 'menu' && P.phase !== 'fini' && play(true); }); addEventListener('resize', () => engine.resize()); document.addEventListener('visibilitychange', () => { lastT = performance.now(); if (!document.hidden && state === 'jeu') eveil(true); });
 (async () => { let ok = false; try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) { } arOk = ok; drawDom(); })();
 home(); startQuality(); engine.runRenderLoop(() => scene.render());
-if (LIGNE_OK) { const g = net.restore(); if (g) { mode = 'ligne'; net.set('connecte'); if (g.p && g.p.f && reprendre(g.p.f)) { P.dernier = g.p.d || null; if (P.dernier && P.dernier.n === P.n && P.tour === 0) { const l = P.dernier; lancer(l.p, l.q, l.v, l.w); } state = 'menu'; vue = 'pause'; } else vue = 'ligne'; placerGens(); drawDom(); } else if (/^#[A-Za-z]{4}$/.test(location.hash)) { vue = 'ligne'; $('code').value = location.hash.slice(1).toUpperCase(); drawDom(); } }
+if (LIGNE_OK) { const g = net.restore(); if (g) { mode = 'ligne'; net.set('connecte'); if (g.p && g.p.f && reprendre(g.p.f)) { P.dernier = g.p.d || null; if (P.dernier && P.dernier.n === P.n && P.tour === 0) { const l = P.dernier; lancer(l.p, l.q, l.v, l.w); } state = 'menu'; vue = 'pause'; } else vue = 'ligne'; placerGens(); drawDom(); } else if (/^#\d{6}$/.test(location.hash)) { vue = 'ligne'; $('code').value = location.hash.slice(1); drawDom(); } }
 if (document.fonts) Promise.all([400, 600, 700, 800].map(p => document.fonts.load(p + ' 40px Gabarito'))).then(() => { D.graver(); ardoiseSale = hudSale = true; });
 $('charge').remove();
 if (window.__banc) window.__j = { P, monde, cfg, D, cam, camS, bot, flat, hands, scene, engine, net, main, recu, equipe, play, pause, nouvelle, lancer, corriger, tirVers, viser, setOpt, panel, placed, update, vider, home, get state() { return state; }, get mode() { return mode; }, set mode(v) { mode = v; }, get xrOn() { return xrOn; }, get amiPret() { return amiPret; } };
@@ -2293,7 +2315,7 @@ if (window.__banc) window.__j = { P, monde, cfg, D, cam, camS, bot, flat, hands,
   { const g = id('ec').getContext('2d'); g.fillStyle = '#f3eee0'; g.fillRect(0, 0, 1200, 52); let s = 8 * 7919; const al = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 130; i++) { g.fillStyle = al() < 0.75 ? 'rgba(40,32,28,.82)' : 'rgba(150,110,80,.5)'; g.beginPath(); g.ellipse(al() * 1200, al() * 52, 5 + al() * 22, 0.7 + al() * 1.6, 0, 0, 7); g.fill(); } }
   // un lien d'invitation (#CODE) ouvre les quilles ; recharger la page garde le jeu en cours
   const h = location.hash.slice(1), nav = range(() => performance.getEntriesByType('navigation')[0].type, ''), der = range(() => sessionStorage.getItem(CLE), null);
-  if (/^[A-Za-z]{4}$/.test(h) || h === 'quilles') lancer('quilles'); else if (h === 'palet') lancer('palet'); else if (nav === 'reload' && (der === 'palet' || der === 'quilles')) lancer(der);
+  if (/^\d{6}$/.test(h) || h === 'quilles') lancer('quilles'); else if (h === 'palet') lancer('palet'); else if (nav === 'reload' && (der === 'palet' || der === 'quilles')) lancer(der);
 }
 </script>
 </body>
