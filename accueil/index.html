@@ -44,7 +44,7 @@ html,body{height:100%;margin:0;background:#13284a}
 {
   /* Un seul jeu tourne à la fois : on pose son habit, son corps, puis son code. Changer de jeu recharge la page. */
   const id = n => document.getElementById(n), range = (f, d) => { try { return f(); } catch (e) { return d; } }, CLE = 'jeu-choisi';
-  const moteur = new Promise((ok, non) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/babylonjs@9.38.1/babylon.js'; s.onload = ok; s.onerror = non; document.head.append(s); }); moteur.catch(() => { });
+  const moteur = new Promise((ok, non) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/babylonjs@9.38.1/babylon.js'; s.integrity = 'sha384-XfXiVN6DZt3wb36Y5cmq7/BNklkkZPfLx6z/nsqk3MHwiB/bPdnEs6Yagwa9aaEq'; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = non; document.head.append(s); }); moteur.catch(() => { });
   // un message clair plutôt qu'un chargement sans fin
   const echec = () => { const c = id('charge'); if (!c) return; const gl = range(() => document.createElement('canvas').getContext('webgl2'), null); c.textContent = !window.BABYLON ? 'Le moteur 3D n’a pas pu se charger. Vérifie ta connexion, puis recharge la page.' : !gl ? 'Ce navigateur n’affiche pas la 3D. Essaie avec Chrome ou Safari à jour.' : 'Le jeu n’a pas pu démarrer. Recharge la page.'; c.setAttribute('role', 'alert'); };
   addEventListener('error', echec); let lance = false;
