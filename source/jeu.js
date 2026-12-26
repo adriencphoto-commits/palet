@@ -330,6 +330,24 @@ function drawMenu() {
 }
 function showPanel(k) { page = 'menu'; if (!xrOn) return; panel.kind = k; panel.m.isVisible = true; for (const h of hands) { h.hot = null; h.drag = null; } dessiner(); }
 function hidePanel() { panel.kind = ''; panel.m.isVisible = false; for (const h of hands) { h.ray.isVisible = false; h.hot = null; } }
+/* le menu du casque, commun aux jeux Ludaro : bouton « Menu », ou B ou Y */
+const casque = MenuCasque({
+  scene, mains: () => hands, tete: () => xr.baseExperience.camera, pulse, tic: () => snd.tick(false), quitter: () => xr.baseExperience.exitXRAsync(), theme: { fond: TON.papier, fond2: '#fff', texte: TON.encre, doux: TON.doux, filet: TON.filet, fort: TON.encre, surFort: '#fff', rayon: '#ffe08a', police: FONT, affiche: AFFICHE, rond: 14 }, panneau: panel.m, sortie: () => enAR ? 'Quitter l’AR' : 'Quitter la VR',
+  pret: () => xrOn && !needPlace && state !== 'accueil', enJeu: () => state === 'jeu', pause, auto: () => state === 'menu' && panel.kind === 'menu' && page === 'menu' && P.phase !== 'fini' && P.phase !== 'idle',
+  occupee: h => !!h.drag || !!h.tient, ou: p => V3.TransformCoordinatesToRef(new V3(-0.80, 1.36, -1.05), D.root.computeWorldMatrix(true), p),
+  perte: jeux => ami() && jeux ? `Tu quittes la partie et ${amiNom()} se retrouve seul.` : P.phase !== 'fini' && P.phase !== 'idle' && jeux && !ami() ? 'La partie en cours sera perdue.' : '',
+  menu: () => {
+    const vif = P.phase !== 'fini' && P.phase !== 'idle' && state !== 'placement', seul = mode === 'essai', N = NOMS();
+    return {
+      titre: vif ? 'Pause' : 'Menu', fort: vif && { t: 'Reprendre', f: () => play(true) },
+      infos: vif ? seul ? 'Entraînement.' : `${N[0]} ${P.s[0]}, ${N[1]} ${P.s[1]}.${ami() ? ' La partie reprend quand vous êtes prêts tous les deux.' : ''}` : '',
+      liste: [
+        ...(vif && !ami() ? [{ t: 'Recommencer', sur: { t: 'Recommencer ?', x: 'Le score repart à zéro.', oui: 'Oui, recommencer' }, f: () => play(false) }, { t: 'Changer de partie', sur: { t: 'Changer de partie ?', x: 'La partie en cours sera perdue.', oui: 'Oui, changer' }, f: () => { P.phase = 'idle'; vider(); placerGens(); state = 'menu'; ardoiseSale = true; showPanel('menu'); } }] : []),
+        ami() && { t: net.voix.mic ? 'Couper le micro' : 'Ouvrir le micro', f: () => { net.voix.toggle(); return true; } },
+        ...(state === 'menu' ? [{ t: 'Me recentrer', f: () => { placeFront(); placerDecor(); return true; } }, { t: 'Réglages', f: () => { showPanel('menu'); page = 'reglages'; dessiner(); } }] : [])]
+    };
+  }
+});
 const _inv = new BABYLON.Matrix();
 function pointPanel() {
   let changed = false; panel.m.computeWorldMatrix(true).invertToRef(_inv); for (const h of hands) { const prev = h.hot; h.hot = null; let len = 0.3; if (h.ok) { V3.TransformCoordinatesToRef(h.ro, _inv, _o); V3.TransformNormalToRef(h.rd, _inv, _d); const t = -_o.z / _d.z; if (t > 0 && t < 5) { const x = (_o.x + _d.x * t) / panel.w, y = (_o.y + _d.y * t) / panel.h; if (Math.abs(x) < 0.5 && Math.abs(y) < 0.5) { len = t; const px = (x + 0.5) * panel.pw, py = (0.5 - y) * panel.ph; h.hot = panel.btn.find(b => px > b.x && px < b.x + b.w && py > b.y && py < b.y + b.h) || null; } } rayon(h, len); } else h.ray.isVisible = false; if ((prev && prev.id) !== (h.hot && h.hot.id)) { changed = true; if (h.hot) pulse(h, 0.1, 6); } }
@@ -379,9 +397,9 @@ let lastT = performance.now(), hudSale = true;
 function update(now) {
   const raw = (now - lastT) / 1000, dt = Math.min(0.1, Math.max(0.001, raw)); lastT = now; watch(raw);
   if (xrOn) {
-    const sm = xr.baseExperience.sessionManager; if (sm.session.visibilityState === 'hidden') return; if (sm.currentFrame) readPads(sm.currentFrame, sm.referenceSpace);
+    const sm = xr.baseExperience.sessionManager; if (sm.session.visibilityState === 'hidden') return; if (sm.currentFrame) { casque.avant(); readPads(sm.currentFrame, sm.referenceSpace); }
     if (needPlace && xr.baseExperience.camera.position.y > 0.3 && --needPlace === 0) { placeFront(); placerDecor(); D.root.setEnabled(true); D.ouvrir.a = 0; if (attenteAR) { const f = attenteAR; attenteAR = null; f(); } }
-    for (const h of hands) h.ray.isVisible = false; if (panel.m.isVisible) pointPanel(); if (state === 'jeu') { if (hands.some(h => h.ok && h.bDown)) pause(); else tenirAR(dt); }
+    for (const h of hands) h.ray.isVisible = false; casque.image(); if (panel.m.isVisible && !casque.ouvert) pointPanel(); if (state === 'jeu') { if (hands.some(h => h.ok && h.bDown)) pause(); else tenirAR(dt); }
     if (enAR) D.ouvrir.avancer(dt, cfg.vue); montrerMains();
   }
   if (state === 'jeu') { P.t += dt; const v = monde.avancer(dt); if (P.phase === 'bot') { if (P.t > 0.35) bot.jouer(dt); } else if (P.phase === 'vol') { if (P.t > 7) for (const d of pieces) d.dort = true; if (!v || monde.calme) pose(); } else if ((P.phase === 'suite' || P.phase === 'compte') && P.t > P.attente) { const f = P.suite; P.phase = 'entre'; f(); } if (bot.relache > 0) { bot.relache -= dt; if (bot.relache <= 0) bot.bras = false; } }
@@ -409,7 +427,7 @@ async function enterXR(ar) {
           xrOn = true; document.body.classList.add('xr'); scene.clearColor = enAR ? new BABYLON.Color4(0, 0, 0, 0) : new BABYLON.Color4(0.62, 0.78, 0.87, 1); state = 'menu'; if (!enAR && !mainsVR) faireMains(); for (const h of hands) h.tient = false; D.root.setEnabled(false); needPlace = 10; lastT = performance.now(); ardoiseSale = true; xr.baseExperience.camera.maxZ = 900; snd.ambiance(0); const rs = xr.baseExperience.sessionManager.referenceSpace; if (rs && rs.addEventListener) rs.addEventListener('reset', () => { needPlace = Math.max(needPlace, 2); });
           const ses = xr.baseExperience.sessionManager.session, fr = ses.supportedFrameRates; if (fr && ses.updateTargetFrameRate) { const l = Array.from(fr); perf.hz = l.includes(72) ? 72 : Math.min(...l.filter(q => q >= 60).concat(120)); if (!l.includes(perf.hz)) perf.hz = l[0]; ses.updateTargetFrameRate(perf.hz).catch(() => { perf.hz = 72; }); } startQuality();
         } else if (s === BABYLON.WebXRState.NOT_IN_XR && xrOn) {
-          xrOn = enAR = false; D.ouvrir.actif(false); montrerMains(); chevalet.setEnabled(false); attenteAR = null; document.body.classList.remove('xr'); scene.clearColor = new BABYLON.Color4(0.62, 0.78, 0.87, 1); scene.activeCamera = cam; ardoise.m.isVisible = false; hidePanel(); D.root.position.setAll(0); D.root.rotation.y = 0; D.root.setEnabled(true); startQuality(); lastT = performance.now(); camS.pret = false; hudSale = true; if (P.phase === 'idle' || P.phase === 'fini') home(ami() ? 'ligne' : 'accueil'); else { state = 'menu'; vue = 'pause'; if (ami()) { net.ici = false; net.tell({ k: 'pret', v: false }); } placerDecor(); drawDom(); } snd.ambiance(state === 'accueil' ? 0 : 0.10);
+          xrOn = enAR = false; casque.ranger(); D.ouvrir.actif(false); montrerMains(); chevalet.setEnabled(false); attenteAR = null; document.body.classList.remove('xr'); scene.clearColor = new BABYLON.Color4(0.62, 0.78, 0.87, 1); scene.activeCamera = cam; ardoise.m.isVisible = false; hidePanel(); D.root.position.setAll(0); D.root.rotation.y = 0; D.root.setEnabled(true); startQuality(); lastT = performance.now(); camS.pret = false; hudSale = true; if (P.phase === 'idle' || P.phase === 'fini') home(ami() ? 'ligne' : 'accueil'); else { state = 'menu'; vue = 'pause'; if (ami()) { net.ici = false; net.tell({ k: 'pret', v: false }); } placerDecor(); drawDom(); } snd.ambiance(state === 'accueil' ? 0 : 0.10);
         }
       });
     }
@@ -453,4 +471,4 @@ home(); startQuality(); engine.runRenderLoop(() => scene.render());
 if (LIGNE_OK) { const g = net.restore(); if (g) { mode = 'ligne'; net.set('connecte'); if (g.p && g.p.f && reprendre(g.p.f)) { P.envois = Array.isArray(g.p.e) ? g.p.e : []; const l = P.envois.find(q => q.k === 'lancer' && q.n === P.nl); if (l && P.tour === 0) { P.envois = P.envois.filter(q => q.n < P.nl); lancer(l.p, l.q, l.v, l.spin, l.w); } state = 'menu'; vue = 'pause'; } else vue = 'ligne'; placerDecor(); drawDom(); } else if (/^#palet-\d{6}$/.test(location.hash)) { vue = 'ligne'; $('code').value = location.hash.slice(7); drawDom(); } }
 if (document.fonts) Promise.all([document.fonts.load('40px "Abril Fatface"'), document.fonts.load('40px Jost'), document.fonts.load('600 40px Jost')]).then(() => { D.graver(); ardoiseSale = true; hudSale = true; });
 $('charge').remove();
-if (window.__banc) window.__j = { P, monde, cfg, pieces, D, cam, camS, bot, flat, hands, scene, engine, play, nouvelle, compte, lancer, corriger, vitesseMain, arret, lancerBot: () => bot.preparer(), get state() { return state; }, get mode() { return mode; }, set mode(v) { mode = v; }, net, rival, venus, Gestes, fn: { viserLob, assiette }, recu, attendu, pause, home, enterXR, get amiPret() { return amiPret; }, get xrOn() { return xrOn; }, setOpt, panel, placeFront, joie, setQuality, get mains() { return mainsVR; }, update, FORCE, main0, classement };
+if (window.__banc) window.__j = { P, monde, cfg, pieces, D, cam, camS, bot, flat, hands, scene, engine, play, nouvelle, compte, lancer, corriger, vitesseMain, arret, lancerBot: () => bot.preparer(), get state() { return state; }, get mode() { return mode; }, set mode(v) { mode = v; }, net, rival, venus, Gestes, fn: { viserLob, assiette }, recu, attendu, pause, home, enterXR, get amiPret() { return amiPret; }, get xrOn() { return xrOn; }, setOpt, panel, casque, placeFront, joie, setQuality, get mains() { return mainsVR; }, update, FORCE, main0, classement };

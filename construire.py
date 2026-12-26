@@ -8,8 +8,8 @@ def police(dossier, nom, fichier, poids):
 PALET, QUILLES = R / 'source', R / 'quilles' / 'source'
 RESEAU = ['commun/ami', 'commun/voix', 'commun/net']  # le jeu à deux, partagé par les deux jeux
 JEUX = {
-    'palet': (PALET, ['formes', 'outils', 'matieres', 'physique', 'gens', 'decor', 'son', *RESEAU, 'jeu'], [police(PALET, 'Abril Fatface', 'abril-fatface-latin-400-normal.woff2', '400'), police(PALET, 'Jost', 'jost-latin-wght-normal.woff2', '100 900')]),
-    'quilles': (QUILLES, ['formes', 'outils', 'matieres', 'physique', 'gens', 'decor', 'son', *RESEAU, 'jeu'], [police(QUILLES, 'Gabarito', 'gabarito-latin-wght-normal.woff2', '400 900')]),
+    'palet': (PALET, ['formes', 'outils', 'matieres', 'physique', 'gens', 'decor', 'son', *RESEAU, 'commun/menu', 'jeu'], [police(PALET, 'Abril Fatface', 'abril-fatface-latin-400-normal.woff2', '400'), police(PALET, 'Jost', 'jost-latin-wght-normal.woff2', '100 900')]),
+    'quilles': (QUILLES, ['formes', 'outils', 'matieres', 'physique', 'gens', 'decor', 'son', *RESEAU, 'commun/menu', 'jeu'], [police(QUILLES, 'Gabarito', 'gabarito-latin-wght-normal.woff2', '400 900')]),
 }
 o = (R / 'accueil' / 'index.html').read_text(encoding='utf-8')
 def poser(marque, texte):
