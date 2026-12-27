@@ -188,9 +188,10 @@ monde.choc = k => { const n = performance.now(), f = -k.vn * (k.mat ? 1 : 0.7); 
 const vibre = ms => { if (!xrOn && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } };
 
 /* ============================================================
-   SANS CASQUE : toucher une quille pour la viser, tirer, lâcher
+   SANS CASQUE : toucher une quille pour la viser, tirer, lâcher ;
+   quilles dispersées : glisser de côté pour déplacer la vue
    ============================================================ */
-const flat = { id: null, x: 0, y: 0, dx: 0, dy: 0, t: 0, pointe: false }, points = Array.from({ length: 26 }, () => { const m = BABYLON.MeshBuilder.CreateSphere('pt', { diameter: 0.030, segments: 6 }, scene); m.material = points0(); m.parent = D.piste; m.isPickable = false; m.setEnabled(false); return m; });
+const flat = { id: null, x: 0, y: 0, dx: 0, dy: 0, t: 0, pointe: false, vue: null }, points = Array.from({ length: 26 }, () => { const m = BABYLON.MeshBuilder.CreateSphere('pt', { diameter: 0.030, segments: 6 }, scene); m.material = points0(); m.parent = D.piste; m.isPickable = false; m.setEnabled(false); return m; });
 function points0() { return points0.m || (points0.m = D.lum('pts', '#ffffff', 0.92)); }
 const portrait = () => innerWidth < innerHeight, tirer0 = () => clamp(Math.min(innerHeight * 0.30, 300), 120, 300);
 function pointMain() { // le bâton tenu en bas de l'écran, à hauteur de la ligne
@@ -202,18 +203,24 @@ function viserEcran(x, y) { // la quille la plus proche du doigt
   const b = canvas.getBoundingClientRect(), W = engine.getRenderWidth(), H = engine.getRenderHeight(), vp = cam.viewport.toGlobal(W, H); let m = null, n = 48; for (const c of monde.q) { const q = V3.Project(new V3(c.x, 0.09, c.z), BABYLON.Matrix.IdentityReadOnly, scene.getTransformMatrix(), vp), d = Math.hypot(q.x / W * b.width - x, q.y / H * b.height - y); if (d < n) { n = d; m = c; } } return m;
 }
 canvas.addEventListener('pointerdown', e => {
-  if (xrOn || state !== 'jeu') return; if (P.phase === 'compte') { P.t = Math.max(P.t, P.attente - 0.05); return; } if (!aLancer() || flat.id !== null) return; flat.id = e.pointerId; flat.x = e.clientX; flat.y = e.clientY; flat.dx = flat.dy = flat.t = 0; try { canvas.setPointerCapture(e.pointerId); } catch (_) { } vibre(8);
+  if (xrOn || state !== 'jeu') return; if (P.phase === 'compte') { P.t = Math.max(P.t, P.attente - 0.05); return; } if (!aLancer() || flat.id !== null) return; flat.id = e.pointerId; flat.x = e.clientX; flat.y = e.clientY; flat.dx = flat.dy = flat.t = 0; flat.vue = null; try { canvas.setPointerCapture(e.pointerId); } catch (_) { } vibre(8);
 });
-canvas.addEventListener('pointermove', e => { if (e.pointerId !== flat.id) return; flat.dx = e.clientX - flat.x; flat.dy = e.clientY - flat.y; });
+canvas.addEventListener('pointermove', e => { if (e.pointerId !== flat.id) return; const x = flat.dx, y = flat.dy; flat.dx = e.clientX - flat.x; flat.dy = e.clientY - flat.y;
+  if (flat.vue === null && Math.hypot(flat.dx, flat.dy) >= 12) { flat.vue = dispersees() && Math.abs(flat.dx) > flat.dy; if (!flat.vue) camS.libre = null; else if (!camS.libre) camS.libre = { x: camS.c.x, z: camS.c.z }; } // le premier geste décide : de côté la vue, vers le bas le lancer
+  if (flat.vue && aLancer() && camS.libre) glisserVue(flat.dx - x, flat.dy - y);
+});
+function glisserVue(dx, dy) { // le sol suit le doigt, sans sortir de la zone des quilles
+  const L = camS.libre, e = etendue(monde.q, 0), h = cam.position.y, d = Math.hypot(cam.position.x - L.x, h, cam.position.z - L.z), m = 2 * d * Math.tan(cam.fov / 2) / innerHeight; L.x = clamp(L.x - dx * m, e.x - e.w, e.x + e.w); L.z = clamp(L.z - dy * m * d / h, e.z - e.h, e.z + e.h);
+}
 for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => {
-  if (e.pointerId !== flat.id) return; flat.id = null; if (!aLancer() || n !== 'pointerup') return; if (Math.hypot(flat.dx, flat.dy) < 12) { const c = viserEcran(e.clientX, e.clientY); if (c) viser(c); return; }
+  if (e.pointerId !== flat.id) return; flat.id = null; if (!aLancer() || n !== 'pointerup' || flat.vue) return; if (Math.hypot(flat.dx, flat.dy) < 12) { const c = viserEcran(e.clientX, e.clientY); if (c) viser(c); return; }
   if (flat.dy < tirer0() * 0.16) return conseiller(); const t = tirFronde(); if (t) lancer(t.p, t.q, t.v, t.w);
 });
-function viser(c) { P.c = c; hudSale = true; snd.tick(true); vibre(8); conseiller(); }
-function conseiller(t) { if (xrOn) return; const f = $('conseil'); f.textContent = t || (P.nb[0] < 2 ? 'Pose le doigt, tire vers le bas, lâche. Touche une quille pour la viser.' : `Tu vises la ${P.c.num}`); f.hidden = false; }
+function viser(c) { P.c = c; camS.libre = null; hudSale = true; snd.tick(true); vibre(8); conseiller(); }
+function conseiller(t) { if (xrOn) return; const f = $('conseil'); f.textContent = t || (dispersees() ? `Tu vises la ${P.c.num}. Glisse de côté pour voir les autres.` : P.nb[0] < 2 ? 'Pose le doigt, tire vers le bas, lâche. Touche une quille pour la viser.' : `Tu vises la ${P.c.num}`); f.hidden = false; }
 function flatUpdate(dt) {
   const on = aLancer() && !xrOn; let n = 0; mire.setEnabled(false); if (on) {
-    const tient = flat.id !== null && flat.dy > 6; if (tient) flat.t += dt; const u = tient ? visee().u : 0, m = pointMain(), k = 1 - Math.exp(-dt * 16), now = performance.now() / 1000, q = tenue(flat.pointe), c = [m[0], m[1] - u * 0.07 + (tient ? 0 : Math.sin(now * 2) * 0.004), m[2] + u * 0.25]; main.p = main.p.map((v, i) => v + (c[i] - v) * k); if (Math.abs(main.p[0] - c[0]) + Math.abs(main.p[1] - c[1]) > 0.8) main.p = c; const l0 = main.q.map((v, i) => v + (q[i] - v) * k), l = Math.hypot(...l0); main.q = l0.map(v => v / l);
+    const tient = flat.id !== null && !flat.vue && flat.dy > 6; if (tient) flat.t += dt; const u = tient ? visee().u : 0, m = pointMain(), k = 1 - Math.exp(-dt * 16), now = performance.now() / 1000, q = tenue(flat.pointe), c = [m[0], m[1] - u * 0.07 + (tient ? 0 : Math.sin(now * 2) * 0.004), m[2] + u * 0.25]; main.p = main.p.map((v, i) => v + (c[i] - v) * k); if (Math.abs(main.p[0] - c[0]) + Math.abs(main.p[1] - c[1]) > 0.8) main.p = c; const l0 = main.q.map((v, i) => v + (q[i] - v) * k), l = Math.hypot(...l0); main.q = l0.map(v => v / l);
     if (tient && flat.dy > tirer0() * 0.16) { const t = tirFronde(); if (t) { const r = chute(t.p, t.v, 0.075), part = [0.30, 0.65, 1][cfg.aide]; if (r) { if (cfg.aide === 2) { mire.setEnabled(true); mire.position.set(r.x, 0.005, r.z); } n = Math.round(points.length * part); for (let i = 0; i < n; i++) { const s = r.t * (i + 1) / points.length; points[i].setEnabled(true); points[i].position.set(t.p[0] + t.v[0] * s, t.p[1] + t.v[1] * s - GRAV / 2 * s * s, t.p[2] + t.v[2] * s); points[i].scaling.setAll(0.75 - 0.3 * i / points.length); } } } }
   } for (let i = n; i < points.length; i++) if (points[i].isEnabled()) points[i].setEnabled(false);
 }
@@ -349,14 +356,14 @@ function drawArdoise() {
 /* ============================================================
    CAMÉRA À L'ÉCRAN
    ============================================================ */
-const camS = { p: new V3(), c: new V3(), vu: new V3(0, 0.3, -4), pret: false }; let orbite = 0;
+const camS = { p: new V3(), c: new V3(), vu: new V3(0, 0.3, -4), pret: false, libre: null }; let orbite = 0; const dispersees = () => etendue(monde.q).w > 0.45;
 function etendue(L, m = 0.13) { let x0 = 9, x1 = -9, z0 = 9, z1 = -9; for (const c of L) { x0 = Math.min(x0, c.x); x1 = Math.max(x1, c.x); z0 = Math.min(z0, c.z); z1 = Math.max(z1, c.z); } return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: (x1 - x0) / 2 + m, h: (z1 - z0) / 2 + m }; }
 function cadrer(dt) {
-  const port = portrait(), a = innerWidth / innerHeight, B = camS, z = monde.cz; let k = 4.2, f = port ? 0.86 : 0.74; const ouvrir = (e, haut) => { const d = Math.hypot(B.p.x - e.x, B.p.y, B.p.z - e.z), s = B.p.y / d; return 2 * Math.atan(Math.max(e.w / d / Math.min(a, 2), (e.h * s + 0.08) / d) * haut); };
+  const port = portrait(), a = innerWidth / innerHeight, B = camS, z = monde.cz; if (P.phase !== 'attente') B.libre = null; let k = 4.2, f = port ? 0.86 : 0.74; const ouvrir = (e, haut) => { const d = Math.hypot(B.p.x - e.x, B.p.y, B.p.z - e.z), s = B.p.y / d; return 2 * Math.atan(Math.max(e.w / d / Math.min(a, 2), (e.h * s + 0.08) / d) * haut); };
   if (state === 'accueil' || P.phase === 'fini' || P.phase === 'idle') { orbite += CALME.matches ? 0 : dt; const w = -0.05 + Math.sin(orbite * 0.13) * 0.22; if (port) { B.p.set(Math.sin(w) * 2.2 + 0.1, 0.62, z + 1.75); B.c.set(0, -0.16, z + 0.2); f = 1.02; } else { B.p.set(Math.sin(w) * 2.2 + 0.35, 0.62, z + 1.45); B.c.set(-0.55, 0.42, z - 0.8); } k = 2.2; }
   else if (P.phase === 'vol' || P.phase === 'compte' || P.phase === 'releve') { const T = P.phase === 'compte' && P.T.length ? monde.q.filter(c => P.T.includes(c.num)) : monde.q, e = etendue(P.phase === 'vol' ? monde.q : T, 0.16), g = etendue(monde.q); void g; B.p.set(e.x + 0.35, port ? 1.45 : 1.15, e.z + (port ? 1.75 : 1.7)); B.c.set(e.x, port ? -0.02 : 0.03, e.z + (port ? 0.05 : 0)); f = clamp(ouvrir(e, port ? 1.12 : 1.25), 0.34, 0.95); k = P.phase === 'vol' ? 3.0 : 2.6; }
   else if (P.phase === 'bot') { const t = GENS[(rival() || equipe[1]).qui].taille; B.p.set(port ? -0.15 : 0.45, 1.62, port ? 3.1 : 2.15); B.c.set(port ? -0.78 : -0.35, port ? 0.86 * t : 0.98 * t, -1.6); k = 3.2; }
-  else { const t = etendue(monde.q), e = P.c && t.w > 0.45 ? etendue(monde.q.filter(c => Math.hypot(c.x - P.c.x, c.z - P.c.z) < 0.42), 0.17) : t; B.p.set(e.x * 0.35, 2.15, 3.3); B.c.set(e.x, 0.04, e.z); f = clamp(ouvrir(e, port ? 1.25 : 2.1), port ? 0.24 : 0.19, 0.62); k = 4.6; }
+  else { const t = etendue(monde.q), e = P.c && t.w > 0.45 ? etendue(monde.q.filter(c => Math.hypot(c.x - P.c.x, c.z - P.c.z) < 0.42), 0.17) : t; B.p.set(e.x * 0.35, 2.15, 3.3); B.c.set(e.x, 0.04, e.z); f = clamp(ouvrir(e, port ? 1.25 : 2.1), port ? 0.24 : 0.19, 0.62); k = 4.6; if (B.libre) { B.c.set(B.libre.x, 0.04, B.libre.z); k = 16; } }
   k = CALME.matches || !B.pret ? 1 : 1 - Math.exp(-dt * k); B.pret = true; V3.LerpToRef(cam.position, B.p, k, cam.position); V3.LerpToRef(B.vu, B.c, k, B.vu); cam.fov += (f - cam.fov) * k; cam.setTarget(B.vu);
 }
 
