@@ -818,7 +818,7 @@ class Son {
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = this.mer = c.createGain(), m = c.createGain(), l = c.createOscillator(), k = c.createGain(); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = 520; m.gain.value = 0.6; l.frequency.value = 0.11; k.gain.value = 0.35; l.connect(k).connect(m.gain); g.gain.value = 0; s.connect(f).connect(m).connect(g).connect(this.out); s.start(); l.start();
   }
   /* sons enregistrés du dossier sons/ (créés avec ElevenLabs) ; si un fichier manque, le son synthétisé joue à sa place */
-  charger() { this.e = {}; for (const n of ['mer', 'bois', 'fonte', 'palet-gagne', 'palet-perdu', 'v0-bien0', 'v0-bien1', 'v0-rate0', 'v0-rate1', 'v0-battu0', 'v0-gagne0', 'v1-bien0', 'v1-bien1', 'v1-rate0', 'v1-rate1', 'v1-battu0', 'v1-gagne0', 'v2-bien0', 'v2-bien1', 'v2-rate0', 'v2-rate1', 'v2-battu0', 'v2-gagne0', 'v3-bien0', 'v3-bien1', 'v3-rate0', 'v3-rate1', 'v3-battu0', 'v3-gagne0']) fetch('sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) { this.e[n] = b; if (this.charge) this.charge(n); } }).catch(() => { }); }
+  charger() { this.e = {}; for (const n of ['mer', 'bois', 'fonte', 'palet-gagne', 'palet-perdu', 'dehors-bravo', 'dehors-oh', 'v0-bien0', 'v0-bien1', 'v0-rate0', 'v0-rate1', 'v0-battu0', 'v0-gagne0', 'v1-bien0', 'v1-bien1', 'v1-rate0', 'v1-rate1', 'v1-battu0', 'v1-gagne0', 'v2-bien0', 'v2-bien1', 'v2-rate0', 'v2-rate1', 'v2-battu0', 'v2-gagne0', 'v3-bien0', 'v3-bien1', 'v3-rate0', 'v3-rate1', 'v3-battu0', 'v3-gagne0']) fetch('sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) { this.e[n] = b; if (this.charge) this.charge(n); } }).catch(() => { }); }
   jouer(n, o, g = 1, r = 1) { const b = this.e[n], c = this.ctx; if (!b) return false; const s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.playbackRate.value = r; a.gain.value = g; s.connect(a).connect(o); s.start(); return true; }
   boucle(n) { const c = this.ctx, s = c.createBufferSource(), a = c.createGain(); s.buffer = this.e[n]; s.loop = true; a.gain.value = 0; s.connect(a).connect(this.out); s.start(); return a.gain; }
   charge(n) { if (n === 'mer') { this.tapis = this.boucle(n); this.ambiance(this.fond); } }
@@ -1033,6 +1033,70 @@ class Net {
 }
 
 /* ============================================================
+   VERDICT : la fin de partie change selon le match (serré, large,
+   remontée, record…). Le même mot ne revient pas tout de suite,
+   même d'un jeu à l'autre.
+   ============================================================ */
+const Verdict = {
+  r: null, pire: [0, 0],
+  MOTS: [
+    { // gagné
+      normal: ['Gagné !', 'Victoire !', 'Belle partie !', 'C’est dans la poche !', 'Et voilà !'],
+      serre: ['Sur le fil !', 'Gagné d’un souffle !', 'Quel suspense !', 'De justesse !'],
+      large: ['Sans discussion !', 'Quelle leçon !', 'Haut la main !', 'Intouchable !'],
+      remonte: ['Quelle remontée !', 'Renversant !', 'Revenu de loin !'],
+      longue: ['Quelle bataille !', 'De haute lutte !', 'Gagné à l’usure !'],
+      record: ['Nouveau record !', 'Record battu !', 'Du jamais vu !'],
+    },
+    { // perdu
+      normal: ['Perdu', 'Pas cette fois', 'Raté pour cette fois', 'Partie perdue'],
+      serre: ['Perdu d’un souffle', 'Si près du but', 'À un rien près', 'Ça se joue à rien'],
+      large: ['Rude leçon', 'Sévère', 'Journée sans', 'On oublie vite'],
+      remonte: ['Rattrapé', 'Ça t’a échappé', 'Tu la tenais'],
+      longue: ['Perdu à l’usure', 'Belle résistance', 'Tu as tout tenté'],
+    },
+  ],
+  // ce que dit l'adversaire : [il a perdu, il a gagné]
+  DITS: {
+    neutre: [{ normal: ['Belle partie, je t’offre un café', 'Bien joué', 'Tu m’as eu'], serre: ['À un rien près', 'J’y ai cru jusqu’au bout'], large: ['Je n’ai rien vu passer', 'Tu joues tous les jours ?'], remonte: ['Je pensais avoir gagné, moi', 'Je me suis endormi'] }, { normal: ['Une autre ?', 'Bonne partie', 'On remet ça ?'], serre: ['J’ai eu chaud', 'Tu méritais mieux'], large: ['Tu t’échauffais, non ?', 'La prochaine sera la bonne'], remonte: ['Il ne faut jamais me laisser revenir', 'J’ai eu de la chance'] }],
+    gege: [{ normal: ['J’ai tout donné', 'Allez, revanche', 'Mouais, un coup de bol'], serre: ['Oh, si près !', 'C’est la table qui penche'], large: ['Fallait que je m’échauffe', 'Bon, on dit que ça comptait pas'], remonte: ['Je t’ai laissé revenir, par politesse', 'J’ai fêté ça trop tôt'] }, { normal: ['Qui ne tente rien…', 'Et paf !', 'C’est ma tournée !'], serre: ['Ouh, j’ai transpiré', 'Au culot, toujours au culot'], large: ['T’as rien vu, hein ?', 'Je joue de l’autre main, la prochaine ?'], remonte: ['Jamais enterré, le Gégé !', 'Tu fêtais déjà, avoue'] }],
+    mado: [{ normal: ['Bien joué, petit', 'Tu as bien appris', 'Je te la laisse'], serre: ['Un cheveu, mon petit', 'Tu m’as fait peur'], large: ['Eh bien, tu as mangé quoi ?', 'Je vais nettoyer mes lunettes'], remonte: ['Tu ne lâches rien, c’est bien', 'J’ai compté trop vite'] }, { normal: ['Rien ne presse, tu vois', 'La patience, mon petit', 'Encore une ?'], serre: ['C’était moins une', 'Tu te rapproches, petit'], large: ['Va boire un peu d’eau', 'Je t’attendais là'], remonte: ['Le match dure jusqu’à la fin', 'Tu vois, rien n’est joué'] }],
+    nino: [{ normal: ['Pas mal du tout', 'Je note', 'La prochaine est pour moi'], serre: ['Un détail, ça se joue à un détail', 'J’avais tout calculé. Presque'], large: ['Je faisais un test', 'On ne le raconte à personne'], remonte: ['Je t’ai cru fini', 'Joli retour, je dois dire'] }, { normal: ['Tout en finesse', 'Joli, non ?', 'Comme prévu'], serre: ['Je voulais du suspense', 'J’ai tremblé, un peu'], large: ['Tu regardais où ?', 'Je peux jouer les yeux fermés'], remonte: ['C’était un piège', 'Je te laissais prendre confiance'] }],
+    lulu: [{ normal: ['Profite, c’est offert', 'Oh, on se réveille', 'Bon, celle-là est pour toi'], serre: ['Ça, je le mets sur ta note', 'À un verre près'], large: ['Et moi qui te croyais client', 'Je retourne à mon comptoir'], remonte: ['J’ai eu le dos tourné une minute', 'Je servais, ça compte pas'] }, { normal: ['C’est ma table, chéri', 'Je te la mets sur ta note ?', 'Suivant !'], serre: ['T’as failli boire gratis', 'J’ai failli lâcher mon torchon'], large: ['Va t’asseoir, je t’apporte un verre', 'Je ferme, là, non ?'], remonte: ['Le dernier service, c’est moi', 'On ne vend pas la peau de Lulu'] }],
+    adrien: [{ normal: ['J’ai pas bu mon café, ça compte pas', 'On se cale un call après la réu ?', 'Je prends l’action de m’entraîner'], serre: ['À un pixel près', 'C’est la latence'], large: ['Je vais couper ma caméra', 'On va dire que c’était une bêta'], remonte: ['J’avais déjà écrit le compte rendu', 'Régression en production'] }, { normal: ['Formé à la Villette', 'Je m’entraîne en VR, moi', 'À date, je domine'], serre: ['Livré juste avant la deadline', 'C’était dans le planning'], large: ['Je t’envoie le replay ?', 'Un café, et je recommence'], remonte: ['J’ai corrigé le bug à la mi-temps', 'Version deux, tout de suite mieux'] }],
+    andrea: [{ normal: ['Digne d’un bon nanar', 'Attends, je finis mon café', 'Mal écrit, cette fin'], serre: ['Quel scénario, quand même', 'Coupé au montage'], large: ['Je demande un remake', 'Plus long que le Seigneur des Anneaux, ce match'], remonte: ['Le méchant revient toujours', 'Je ne l’avais pas vu venir, ce rebondissement'] }, { normal: ['Mieux écrit qu’un nanar', 'La Villette, école de la vie', 'Générique !'], serre: ['Du grand cinéma', 'J’ai gardé le suspense'], large: ['Un court métrage, ce match', 'Tu étais figurant ?'], remonte: ['Le retour du héros', 'Tout est dans le dernier acte'] }],
+  },
+  // la réaction autour de la table : [son, volume, vitesse], plusieurs possibles
+  SALLE: [
+    { normal: [[['joie', 1], ['salle-bravo', 0.7]], [['salle-bravo', 1]], [['joie', 0.9, 1.05], ['joie', 0.7, 0.92]]], serre: [[['salle-explose', 1.1]], [['salle-explose', 1], ['salle-bravo', 0.7]]], large: [[['salle-bravo', 1], ['salle-rires', 0.7]], [['joie', 1], ['salle-rires', 0.7]]] },
+    { normal: [[['contre', 0.8]], [['salle-bravo', 0.55, 0.96]]], serre: [[['salle-oh', 1]], [['salle-oh', 0.9, 0.95], ['salle-bravo', 0.5]]], large: [[['salle-rires', 0.9]], [['contre', 0.8], ['salle-rires', 0.6]]] },
+  ],
+  raz() { this.pire = [0, 0]; this.r = null; },
+  suivre(moi, lui) { if (!moi && !lui) return; this.pire = [Math.max(this.pire[0], lui - moi), Math.max(this.pire[1], moi - lui)]; }, // plus gros retard de chacun
+  // au hasard, sans reprendre les derniers tirages
+  tirer(k, L) {
+    if (!L || !L.length) return ''; let m = this.m; if (!m) { try { m = JSON.parse(localStorage.getItem('ludaro-verdicts')); } catch (e) { } m = this.m = m && typeof m === 'object' ? m : {}; }
+    const vus = (Array.isArray(m[k]) ? m[k] : []).slice(-Math.min(3, L.length - 1) || L.length), pris = L.length > 1 ? L.map((_, i) => i).filter(i => !vus.includes(i)) : [0], i = pris[Math.floor(Math.random() * pris.length)];
+    m[k] = [...vus, i].slice(-3); try { localStorage.setItem('ludaro-verdicts', JSON.stringify(m)); } catch (e) { } return L[i];
+  },
+  // d : 0 gagné, 1 perdu ; moi, lui : le score ; genre : imposé quand il n'y a pas de score
+  rendre({ d, moi, lui, genre, style, dits, mots, sansDit, nom }) {
+    const score = Number.isFinite(moi) && Number.isFinite(lui), a = Math.max(moi, lui), b = Math.min(moi, lui), p = this.pire[d]; // p : le retard qu'avait le vainqueur
+    const g = genre || (!score || a <= b ? 'normal' : p >= Math.max(2, a * 0.3) ? 'remonte' : a - b <= Math.max(1, a * 0.12) ? 'serre' : b <= a * 0.35 ? 'large' : 'normal');
+    const D = dits || (this.DITS[style] || [])[d], pers = D && !sansDit ? this.tirer('d' + d + g + (style || ''), D[g] || D[g === 'longue' ? 'serre' : 'normal'] || D.normal) : '';
+    const phrase = !score || genre ? '' : g === 'remonte' ? d ? `Tu menais de ${p}, et puis plus rien.` : `Mené de ${p}, tu as tout repris.` : g === 'serre' ? d ? `${moi} à ${lui}, il a manqué si peu.` : `${moi} à ${lui}, il ne fallait pas trembler.` : g === 'large' ? d ? `${moi} à ${lui}, la revanche s’impose.` : `${moi} à ${lui}, sans trembler.` : '';
+    return this.r = { d, g, mot: this.tirer('m' + d + g, mots || this.MOTS[d][g] || this.MOTS[d].normal), dit: pers, cite: pers ? `« ${pers} »` : '', phrase, sous: phrase && (!pers || Math.random() < 0.4) ? phrase : pers ? (nom ? nom + ' : ' : '') + `« ${pers} »` : '' };
+  },
+  // f prêt à l'emploi pour un son { e, ctx, jouer }
+  par(snd, sortie, k = 1) { return (n, v, x, d) => { if (!snd.e || !snd.e[n]) return false; setTimeout(() => snd.jouer(n, sortie(), v * k, x), d * 1000); return true; }; },
+  // joue la réaction ; f(son, volume, vitesse, délai) rend false si le fichier manque
+  salle(f, table) {
+    const r = this.r; if (!r) return false; const S = (table || this.SALLE)[r.d], g = { remonte: 'serre', longue: 'serre', record: 'serre' }[r.g] || r.g; let ok = false;
+    this.tirer('s' + r.d + g, S[g] || S.normal).forEach(([n, v, x = 1], i) => { if (f(n, v, x * (0.97 + Math.random() * 0.06), i * 0.55)) ok = true; }); return ok;
+  },
+};
+
+/* ============================================================
    MENU DU CASQUE, le même dans tous les jeux Ludaro
    Un bouton « Menu » flotte près du jeu, et B ou Y l'ouvre aussi.
    Le menu arrive devant les yeux : reprendre, recommencer, régler,
@@ -1144,7 +1208,7 @@ const OPTIONS = [
   { k: 'gfx', label: 'Affichage', v: [['auto', 'Auto'], ['fluide', 'Fluide'], ['beau', 'Beau']] },
   { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
 ];
-const VERSION = +'202612270830' || 1, cfg = { level: 1, dist: 4, but: 12, nb: 4, aide: 2, geste: 'fronde', force: 1.3, vue: 58, gfx: 'auto', sound: true };
+const VERSION = +'202612271005' || 1, cfg = { level: 1, dist: 4, but: 12, nb: 4, aide: 2, geste: 'fronde', force: 1.3, vue: 58, gfx: 'auto', sound: true };
 const garde = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, relis = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 { const s = relis('palet-ar') || {}; for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; }
 
@@ -1202,10 +1266,10 @@ const say = (t, sub = '', d = 1.9) => { msg = { t, sub, until: performance.now()
 const taire = () => { msg = null; $('annonce').classList.remove('on'); ardoiseSale = true; };
 const nomBot = () => ami() ? net.nom : OPTIONS[0].v[cfg.level][1], NOMS = () => mode === 'duo' ? ['Rouges', 'Bleus'] : ['Toi', nomBot()], humain = e => e === 0 || !(mode === 'solo' || ami());
 const REPLIQUES = [
-  { bien: ['Oh ben ça alors !', 'J’ai fermé les yeux'], rate: ['Bah, c’est le vent', 'Il était lourd, celui-là'], battu: ['Une bolée, pour fêter ça ?'], gagne: ['Moi ? J’ai gagné ?'] },
-  { bien: ['Posé, tranquille', 'Comme à la maison'], rate: ['Un peu court', 'La planche a bougé, non ?'], battu: ['Bien joué, rien à dire'], gagne: ['Une revanche ?'] },
-  { bien: ['Et paf !', 'Allez, du balai'], rate: ['J’ai visé trop fort', 'Tant pis, je retire'], battu: ['La prochaine, je tire tout'], gagne: ['Trop facile !'] },
-  { bien: ['Quarante ans de métier', 'Le bois parle, faut l’écouter'], rate: ['Hm.', 'Le soleil dans l’œil'], battu: ['Toi, tu iras loin'], gagne: ['Reviens dimanche'] },
+  { bien: ['Oh ben ça alors !', 'J’ai fermé les yeux'], rate: ['Bah, c’est le vent', 'Il était lourd, celui-là'], battu: ['Une bolée, pour fêter ça ?', 'Oh, tu m’as bien eu', 'On refait, j’avais le soleil dans l’œil'], gagne: ['Moi ? J’ai gagné ?', 'Faut que je le raconte à ma mère', 'C’est la première fois, je crois'] },
+  { bien: ['Posé, tranquille', 'Comme à la maison'], rate: ['Un peu court', 'La planche a bougé, non ?'], battu: ['Bien joué, rien à dire', 'Propre, ta partie', 'Je paye le cidre'], gagne: ['Une revanche ?', 'Bonne partie, merci', 'La planche était pour moi, aujourd’hui'] },
+  { bien: ['Et paf !', 'Allez, du balai'], rate: ['J’ai visé trop fort', 'Tant pis, je retire'], battu: ['La prochaine, je tire tout', 'T’as eu de la chance', 'Allez, encore une, vite'], gagne: ['Trop facile !', 'Et du balai !', 'Tu veux que je recule ?'] },
+  { bien: ['Quarante ans de métier', 'Le bois parle, faut l’écouter'], rate: ['Hm.', 'Le soleil dans l’œil'], battu: ['Toi, tu iras loin', 'Hm. Bien lancé', 'J’ai vu ça une fois, en 78'], gagne: ['Reviens dimanche', 'Le palet, ça ne ment pas', 'Tu lances trop vite'] },
 ];
 const parler = (k, i, ms) => { const n = cfg.level, g = rival(); setTimeout(() => { if (mode === 'solo' && g) snd.voix(`v${n}-${k}${i}`, mondeV(g.n.position.x, 1.55, g.n.position.z)); }, ms); };
 const replique = (k, p = 0.45) => { if (mode !== 'solo' || Math.random() > p) return ''; const l = REPLIQUES[cfg.level][k], i = Math.floor(Math.random() * l.length); if (p < 1) parler(k, i, 250); return `« ${l[i]} »`; };
@@ -1215,7 +1279,7 @@ const replique = (k, p = 0.45) => { if (mode !== 'solo' || Math.random() > p) re
    ============================================================ */
 const enMain = () => P.phase === 'attente' ? P.d : null, aLancer = () => state === 'jeu' && P.phase === 'attente';
 function vider() { P.decal = null; for (const d of pieces) { d.actif = false; d.dort = true; d.tenu = false; d.sol = false; } anneaux = false; }
-function nouvelle(qui = 0) { P.s = [0, 0]; P.ouvre = qui; P.nl = 0; P.envois = []; recu.clear(); attendu.clear(); P.gagnant = -1; P.mene = 0; P.best = 9; P.carreaux = 0; P.moy = []; D.raboter(); placerDecor(); ouvrirMene(); }
+function nouvelle(qui = 0) { Verdict.raz(); P.s = [0, 0]; P.ouvre = qui; P.nl = 0; P.envois = []; recu.clear(); attendu.clear(); P.gagnant = -1; P.mene = 0; P.best = 9; P.carreaux = 0; P.moy = []; D.raboter(); placerDecor(); ouvrirMene(); }
 function ouvrirMene() {
   vider(); P.mene++; P.n = [regle('nb'), mode === 'essai' ? 0 : regle('nb')]; P.essais = 0; P.tour = P.ouvre; ardoiseSale = true; planS('jeu');
   if (mode === 'essai') { const a = () => (Math.random() - 0.5) * 0.34; P.m.poser(a(), PLANCHE.haut + P.m.H, cz() + a(), [0, 0, 0, 1]); P.tour = 0; return donner(P.dq[0][0], 'palet'); }
@@ -1249,10 +1313,11 @@ function finMene() {
   const c = compte(); P.phase = 'compte'; P.t = 0; anneaux = new Set(c.L.slice(0, c.n).map(q => q.d)); planS('dessus');
   if (mode === 'essai') { const L = P.moy.slice(-regle('nb')), v = L.filter(q => q !== null); anneaux = new Set(c.L.slice(0, 1).map(q => q.d)); say(v.length ? 'Meilleur, ' + cm(Math.min(...v)) : 'Rien sur la planche', v.length ? `${v.length} sur ${L.length} sur la planche` : 'vise plus haut, lâche plus tôt', 2.8); P.attente = 3; P.suite = ouvrirMene; if (v.length) snd.point(2); return; }
   if (c.e < 0) { say('Mène blanche', 'aucun palet sur la planche', 2.4); P.attente = 2.5; P.suite = ouvrirMene; return; }
-  P.s[c.e] += c.n; P.ouvre = c.e; for (const q of c.L) if (humain(q.e)) P.best = Math.min(P.best, q.l); const adv = c.L.find(q => q.e !== c.e), N = NOMS()[c.e]; snd.point(c.n); if (c.e && mode !== 'duo') joie(1); say(`${c.n} point${c.n > 1 ? 's' : ''} ${mode === 'duo' ? 'aux ' + N.toLowerCase() : c.e ? 'pour ' + N : 'pour toi'}`, `${N} ${cm(c.L[0].l)}` + (adv ? `, ${NOMS()[c.e ^ 1]} ${cm(adv.l)}` : ''), 3); hudSale = true; ardoiseSale = true; P.attente = 3.1;
+  P.s[c.e] += c.n; Verdict.suivre(P.s[0], P.s[1]); P.ouvre = c.e; for (const q of c.L) if (humain(q.e)) P.best = Math.min(P.best, q.l); const adv = c.L.find(q => q.e !== c.e), N = NOMS()[c.e]; snd.point(c.n); if (c.e && mode !== 'duo') joie(1); say(`${c.n} point${c.n > 1 ? 's' : ''} ${mode === 'duo' ? 'aux ' + N.toLowerCase() : c.e ? 'pour ' + N : 'pour toi'}`, `${N} ${cm(c.L[0].l)}` + (adv ? `, ${NOMS()[c.e ^ 1]} ${cm(adv.l)}` : ''), 3); hudSale = true; ardoiseSale = true; P.attente = 3.1;
   P.suite = P.s[c.e] >= regle('but') ? () => finir(c.e) : ouvrirMene;
 }
-function finir(e) { P.phase = 'fini'; P.ouvreSuite = e ^ 1; if (ami()) { net.ici = false; net.oublier(); } P.gagnant = e; const g = mode === 'duo' || !e; snd.final(g); if (mode === 'solo') parler(g ? 'battu' : 'gagne', 0, 2600); if (!g) joie(1.4); state = 'menu'; vue = 'pause'; planS('dessus'); taire(); drawDom(); if (xrOn) showPanel('menu'); }
+const DEHORS = [{ normal: [[['dehors-bravo', 1]], [['dehors-bravo', 0.9, 0.93], ['dehors-bravo', 0.6, 1.08]]] }, { normal: [[['dehors-oh', 1]], [['dehors-bravo', 0.6]]] }];
+function finir(e) { P.phase = 'fini'; P.ouvreSuite = e ^ 1; if (ami()) { net.ici = false; net.oublier(); } P.gagnant = e; const g = mode === 'duo' || !e; snd.final(g); const X = REPLIQUES[cfg.level][g ? 'battu' : 'gagne'], R = Verdict.rendre({ d: g ? 0 : 1, moi: P.s[0], lui: P.s[1], dits: { normal: X }, sansDit: mode !== 'solo' }); setTimeout(() => { if (snd.ok) Verdict.salle(Verdict.par(snd, () => snd.out, 0.8), DEHORS); }, 700); if (mode === 'solo' && R.dit === X[0]) parler(g ? 'battu' : 'gagne', 0, 2600); if (!g) joie(1.4); state = 'menu'; vue = 'pause'; planS('dessus'); taire(); drawDom(); if (xrOn) showPanel('menu'); }
 
 /* ============================================================
    EN LIGNE : on échange des lancers numérotés. Les deux appareils
@@ -1492,7 +1557,7 @@ function ligneOpt(k, y, h = 68, x0 = 400) { const o = OPTIONS.find(q => q.k === 
 function drawMenu() {
   const Pn = panel, g = Pn.g, vif = P.phase !== 'fini' && P.phase !== 'idle' && state === 'menu', fini = P.phase === 'fini', W = Pn.pw - 120; fondP(Pn);
   if (page === 'reglages') { text(g, 'Réglages', 60, 160, 66, 400, TON.encre, 'left', AFFICHE); button(Pn, Pn.pw - 270, 122, 210, 76, 'Retour', false, () => { page = 'menu'; dessiner(); }); let y = 232; const L = [...(enAR ? ['vue'] : []), 'aide', 'force', 'dist', 'nb', 'but', 'gfx', 'sound'], pas = enAR ? 80 : 90; for (const k of L) { if (ami() && !net.host && ['dist', 'nb', 'but'].includes(k)) continue; ligneOpt(k, y, pas - 14, 440); y += pas; } if (perf.fps) text(g, `${perf.fps} images/s`, 60, Pn.ph - 34, 26, 400, TON.doux); Pn.t.update(); return; }
-  text(g, fini ? (mode === 'duo' ? `Les ${NOMS()[P.gagnant].toLowerCase()} gagnent !` : P.gagnant ? nomBot() + ' gagne' : 'Gagné !') : vif ? 'Pause' : ami() ? 'À deux en ligne' : 'Palet breton', 60, 165, 78, 400, TON.encre, 'left', AFFICHE, W); let y = 240;
+  text(g, fini ? (mode === 'duo' ? `Les ${NOMS()[P.gagnant].toLowerCase()} gagnent !` : Verdict.r ? Verdict.r.mot : P.gagnant ? nomBot() + ' gagne' : 'Gagné !') : vif ? 'Pause' : ami() ? 'À deux en ligne' : 'Palet breton', 60, 165, 78, 400, TON.encre, 'left', AFFICHE, W); let y = 240;
   if (vif || fini) { if (mode !== 'essai') { const w = W / 2; [0, 1].forEach(e => { rr(g, 60 + e * w, y, w - 8, 190, 14); g.fillStyle = e ? TON.bleu : TON.rouge; g.fill(); text(g, NOMS()[e], 96 + e * w, y + 95, 56, 400, '#fff', 'left', AFFICHE); text(g, '' + P.s[e], 60 + e * w + w - 50, y + 100, 130, 400, '#fff', 'right', AFFICHE); }); y += 225; } for (const [a, b] of bilan()) { text(g, a, 60, y + 24, 34, 400, TON.doux); text(g, b, Pn.pw - 60, y + 24, 36, 600, TON.encre, 'right'); y += 60; } }
   else if (ami()) text(g, net.nom + (amiPret ? ' est là et t’attend.' : ' est connecté.'), 60, y + 40, 40, 400, TON.doux);
   else { const M = [['solo', 'Contre un habitué'], ['duo', 'Chacun son tour'], ['essai', 'Entraînement']], w = (W - 20) / 3; M.forEach(([k, l], i) => button(Pn, 60 + i * (w + 10), y, w, 88, l, mode === k, () => { mode = k; placerGens(); dessiner(); })); y += 112; if (mode === 'solo') { const o = OPTIONS[0], bw = (W - 14) / 2; o.v.forEach((v, i) => button(Pn, 60 + (i % 2) * (bw + 14), y + (i >> 1) * 116, bw, 104, v[1], cfg.level === v[0], () => setOpt('level', v[0]), false, v[2])); y += 244; } ligneOpt('dist', y); y += 84; if (mode !== 'essai') ligneOpt('but', y); }
@@ -1620,8 +1685,8 @@ const ecran = () => vue === 'reglages' || vue === 'regles' ? vue : state === 'me
 const segment = o => `<fieldset><legend>${o.label}</legend><div>${o.v.map((v, i) => `<button type="button" id="o-${o.k}-${i}" aria-pressed="${cfg[o.k] === v[0]}">${v[1]}</button>`).join('')}</div></fieldset>`;
 function drawDom() {
   const e = ecran(), fini = P.phase === 'fini', opt = k => OPTIONS.find(o => o.k === k), relie = net.on, joue = ['solo', 'duo', 'essai', 'pause'].includes(e) || (e === 'ligne' && relie); document.body.dataset.etat = state; if (drawDom.v !== e + state) { drawDom.v = e + state; $('menu').scrollTop = 0; } for (const q of document.querySelectorAll('#menu section')) q.hidden = !q.dataset.v.split(' ').includes(e);
-  $('titre').textContent = e === 'reglages' ? 'Réglages' : e === 'regles' ? 'Les règles' : e === 'solo' ? 'Contre qui ?' : e === 'duo' ? 'À deux' : e === 'ligne' ? 'À deux en ligne' : e === 'essai' ? 'Entraînement' : e === 'pause' ? (fini ? (mode === 'duo' ? `Les ${NOMS()[P.gagnant].toLowerCase()} gagnent !` : P.gagnant ? nomBot() + ' gagne' : 'Gagné !') : 'Pause') : 'Palet breton';
-  $('sous').textContent = e === 'accueil' ? (vrOk ? 'Sur une terrasse face à la mer d’Iroise.' : 'En VR ou en AR sur Quest, ou ici au doigt.') : e === 'duo' ? 'Sur le même appareil, on se passe le palet.' : e === 'essai' ? 'Le maître est posé, tu lances sans compter.' : e === 'pause' && fini && mode === 'solo' ? replique(P.gagnant ? 'gagne' : 'battu', 1) : e === 'pause' && ami() && net.cut ? 'Liaison coupée, elle revient toute seule.' : ''; $('sous').hidden = !$('sous').textContent; $('arriere').hidden = e === 'accueil' || e === 'pause';
+  $('titre').textContent = e === 'reglages' ? 'Réglages' : e === 'regles' ? 'Les règles' : e === 'solo' ? 'Contre qui ?' : e === 'duo' ? 'À deux' : e === 'ligne' ? 'À deux en ligne' : e === 'essai' ? 'Entraînement' : e === 'pause' ? (fini ? (mode === 'duo' ? `Les ${NOMS()[P.gagnant].toLowerCase()} gagnent !` : Verdict.r ? Verdict.r.mot : P.gagnant ? nomBot() + ' gagne' : 'Gagné !') : 'Pause') : 'Palet breton';
+  $('sous').textContent = e === 'accueil' ? (vrOk ? 'Sur une terrasse face à la mer d’Iroise.' : 'En VR ou en AR sur Quest, ou ici au doigt.') : e === 'duo' ? 'Sur le même appareil, on se passe le palet.' : e === 'essai' ? 'Le maître est posé, tu lances sans compter.' : e === 'pause' && fini && mode === 'solo' ? (Verdict.r ? Verdict.r.sous : '') : e === 'pause' && ami() && net.cut ? 'Liaison coupée, elle revient toute seule.' : ''; $('sous').hidden = !$('sous').textContent; $('arriere').hidden = e === 'accueil' || e === 'pause';
   $('gens').innerHTML = opt('level').v.map((v, i) => `<button type="button" id="o-level-${i}" aria-pressed="${cfg.level === v[0]}"><b>${v[1]}</b><span>${v[2]}</span></button>`).join(''); $('o-partie').innerHTML = e === 'ligne' && !(relie && net.host) ? '' : (e === 'essai' ? ['dist', 'aide'] : ['dist', 'but']).map(k => segment(opt(k))).join(''); $('options').innerHTML = OPTIONS.filter(o => !['level', 'dist', 'but'].includes(o.k) && (!o.xr || (o.k === 'vue' ? arOk : arOk || vrOk))).map(segment).join('');
   for (const o of OPTIONS) o.v.forEach((v, i) => { for (const b of document.querySelectorAll(`#o-${o.k}-${i}`)) b.onclick = () => { setOpt(o.k, v[0]); const q = $(`o-${o.k}-${i}`); q && q.focus(); }; });
   { const st = net.status, att = st === 'attente'; $('moncode').hidden = !att; $('lecode').textContent = net.code; $('creer').hidden = relie || att || !LIGNE_OK; $('creer').disabled = st === 'ouverture' || st === 'recherche'; $('rejoindre').hidden = relie || att || !LIGNE_OK; $('etatnet').textContent = !LIGNE_OK ? 'Le jeu en ligne marche depuis la page publiée du jeu, pas depuis cet aperçu.' : net.err || (relie ? (net.cut ? 'Liaison coupée, elle revient toute seule.' : net.nom + (amiPret ? ' est là et t’attend.' : ' est connecté.' + (net.host ? '' : ' La distance se règle de son côté.'))) : { ouverture: 'Ouverture de la partie…', recherche: 'Recherche de ton ami…', attente: 'La partie commencera quand il aura rejoint.', parti: 'Ton ami est parti.' }[st] || 'Crée une partie, ou tape le code de ton ami.');
@@ -2188,7 +2253,7 @@ class Son {
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = this.mer = c.createGain(), m = c.createGain(), l = c.createOscillator(), k = c.createGain(); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = 380; m.gain.value = 0.6; l.frequency.value = 0.11; k.gain.value = 0.35; l.connect(k).connect(m.gain); g.gain.value = 0; s.connect(f).connect(m).connect(g).connect(this.out); s.start(); l.start();
   }
   /* sons enregistrés du dossier sons/ (créés avec ElevenLabs) ; si un fichier manque, le son synthétisé joue à sa place */
-  charger() { this.e = {}; for (const n of ['lac', 'quille', 'hourra', 'quilles-gagne', 'quilles-perdu']) fetch('sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) { this.e[n] = b; if (this.charge) this.charge(n); } }).catch(() => { }); }
+  charger() { this.e = {}; for (const n of ['lac', 'quille', 'hourra', 'quilles-gagne', 'quilles-perdu', 'dehors-bravo', 'dehors-oh']) fetch('sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) { this.e[n] = b; if (this.charge) this.charge(n); } }).catch(() => { }); }
   jouer(n, o, g = 1, r = 1) { const b = this.e[n], c = this.ctx; if (!b) return false; const s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.playbackRate.value = r; a.gain.value = g; s.connect(a).connect(o); s.start(); return true; }
   boucle(n) { const c = this.ctx, s = c.createBufferSource(), a = c.createGain(); s.buffer = this.e[n]; s.loop = true; a.gain.value = 0; s.connect(a).connect(this.out); s.start(); return a.gain; }
   charge(n) { if (n === 'lac') { this.tapis = this.boucle(n); this.ambiance(this.fond); } }
@@ -2401,6 +2466,70 @@ class Net {
 }
 
 /* ============================================================
+   VERDICT : la fin de partie change selon le match (serré, large,
+   remontée, record…). Le même mot ne revient pas tout de suite,
+   même d'un jeu à l'autre.
+   ============================================================ */
+const Verdict = {
+  r: null, pire: [0, 0],
+  MOTS: [
+    { // gagné
+      normal: ['Gagné !', 'Victoire !', 'Belle partie !', 'C’est dans la poche !', 'Et voilà !'],
+      serre: ['Sur le fil !', 'Gagné d’un souffle !', 'Quel suspense !', 'De justesse !'],
+      large: ['Sans discussion !', 'Quelle leçon !', 'Haut la main !', 'Intouchable !'],
+      remonte: ['Quelle remontée !', 'Renversant !', 'Revenu de loin !'],
+      longue: ['Quelle bataille !', 'De haute lutte !', 'Gagné à l’usure !'],
+      record: ['Nouveau record !', 'Record battu !', 'Du jamais vu !'],
+    },
+    { // perdu
+      normal: ['Perdu', 'Pas cette fois', 'Raté pour cette fois', 'Partie perdue'],
+      serre: ['Perdu d’un souffle', 'Si près du but', 'À un rien près', 'Ça se joue à rien'],
+      large: ['Rude leçon', 'Sévère', 'Journée sans', 'On oublie vite'],
+      remonte: ['Rattrapé', 'Ça t’a échappé', 'Tu la tenais'],
+      longue: ['Perdu à l’usure', 'Belle résistance', 'Tu as tout tenté'],
+    },
+  ],
+  // ce que dit l'adversaire : [il a perdu, il a gagné]
+  DITS: {
+    neutre: [{ normal: ['Belle partie, je t’offre un café', 'Bien joué', 'Tu m’as eu'], serre: ['À un rien près', 'J’y ai cru jusqu’au bout'], large: ['Je n’ai rien vu passer', 'Tu joues tous les jours ?'], remonte: ['Je pensais avoir gagné, moi', 'Je me suis endormi'] }, { normal: ['Une autre ?', 'Bonne partie', 'On remet ça ?'], serre: ['J’ai eu chaud', 'Tu méritais mieux'], large: ['Tu t’échauffais, non ?', 'La prochaine sera la bonne'], remonte: ['Il ne faut jamais me laisser revenir', 'J’ai eu de la chance'] }],
+    gege: [{ normal: ['J’ai tout donné', 'Allez, revanche', 'Mouais, un coup de bol'], serre: ['Oh, si près !', 'C’est la table qui penche'], large: ['Fallait que je m’échauffe', 'Bon, on dit que ça comptait pas'], remonte: ['Je t’ai laissé revenir, par politesse', 'J’ai fêté ça trop tôt'] }, { normal: ['Qui ne tente rien…', 'Et paf !', 'C’est ma tournée !'], serre: ['Ouh, j’ai transpiré', 'Au culot, toujours au culot'], large: ['T’as rien vu, hein ?', 'Je joue de l’autre main, la prochaine ?'], remonte: ['Jamais enterré, le Gégé !', 'Tu fêtais déjà, avoue'] }],
+    mado: [{ normal: ['Bien joué, petit', 'Tu as bien appris', 'Je te la laisse'], serre: ['Un cheveu, mon petit', 'Tu m’as fait peur'], large: ['Eh bien, tu as mangé quoi ?', 'Je vais nettoyer mes lunettes'], remonte: ['Tu ne lâches rien, c’est bien', 'J’ai compté trop vite'] }, { normal: ['Rien ne presse, tu vois', 'La patience, mon petit', 'Encore une ?'], serre: ['C’était moins une', 'Tu te rapproches, petit'], large: ['Va boire un peu d’eau', 'Je t’attendais là'], remonte: ['Le match dure jusqu’à la fin', 'Tu vois, rien n’est joué'] }],
+    nino: [{ normal: ['Pas mal du tout', 'Je note', 'La prochaine est pour moi'], serre: ['Un détail, ça se joue à un détail', 'J’avais tout calculé. Presque'], large: ['Je faisais un test', 'On ne le raconte à personne'], remonte: ['Je t’ai cru fini', 'Joli retour, je dois dire'] }, { normal: ['Tout en finesse', 'Joli, non ?', 'Comme prévu'], serre: ['Je voulais du suspense', 'J’ai tremblé, un peu'], large: ['Tu regardais où ?', 'Je peux jouer les yeux fermés'], remonte: ['C’était un piège', 'Je te laissais prendre confiance'] }],
+    lulu: [{ normal: ['Profite, c’est offert', 'Oh, on se réveille', 'Bon, celle-là est pour toi'], serre: ['Ça, je le mets sur ta note', 'À un verre près'], large: ['Et moi qui te croyais client', 'Je retourne à mon comptoir'], remonte: ['J’ai eu le dos tourné une minute', 'Je servais, ça compte pas'] }, { normal: ['C’est ma table, chéri', 'Je te la mets sur ta note ?', 'Suivant !'], serre: ['T’as failli boire gratis', 'J’ai failli lâcher mon torchon'], large: ['Va t’asseoir, je t’apporte un verre', 'Je ferme, là, non ?'], remonte: ['Le dernier service, c’est moi', 'On ne vend pas la peau de Lulu'] }],
+    adrien: [{ normal: ['J’ai pas bu mon café, ça compte pas', 'On se cale un call après la réu ?', 'Je prends l’action de m’entraîner'], serre: ['À un pixel près', 'C’est la latence'], large: ['Je vais couper ma caméra', 'On va dire que c’était une bêta'], remonte: ['J’avais déjà écrit le compte rendu', 'Régression en production'] }, { normal: ['Formé à la Villette', 'Je m’entraîne en VR, moi', 'À date, je domine'], serre: ['Livré juste avant la deadline', 'C’était dans le planning'], large: ['Je t’envoie le replay ?', 'Un café, et je recommence'], remonte: ['J’ai corrigé le bug à la mi-temps', 'Version deux, tout de suite mieux'] }],
+    andrea: [{ normal: ['Digne d’un bon nanar', 'Attends, je finis mon café', 'Mal écrit, cette fin'], serre: ['Quel scénario, quand même', 'Coupé au montage'], large: ['Je demande un remake', 'Plus long que le Seigneur des Anneaux, ce match'], remonte: ['Le méchant revient toujours', 'Je ne l’avais pas vu venir, ce rebondissement'] }, { normal: ['Mieux écrit qu’un nanar', 'La Villette, école de la vie', 'Générique !'], serre: ['Du grand cinéma', 'J’ai gardé le suspense'], large: ['Un court métrage, ce match', 'Tu étais figurant ?'], remonte: ['Le retour du héros', 'Tout est dans le dernier acte'] }],
+  },
+  // la réaction autour de la table : [son, volume, vitesse], plusieurs possibles
+  SALLE: [
+    { normal: [[['joie', 1], ['salle-bravo', 0.7]], [['salle-bravo', 1]], [['joie', 0.9, 1.05], ['joie', 0.7, 0.92]]], serre: [[['salle-explose', 1.1]], [['salle-explose', 1], ['salle-bravo', 0.7]]], large: [[['salle-bravo', 1], ['salle-rires', 0.7]], [['joie', 1], ['salle-rires', 0.7]]] },
+    { normal: [[['contre', 0.8]], [['salle-bravo', 0.55, 0.96]]], serre: [[['salle-oh', 1]], [['salle-oh', 0.9, 0.95], ['salle-bravo', 0.5]]], large: [[['salle-rires', 0.9]], [['contre', 0.8], ['salle-rires', 0.6]]] },
+  ],
+  raz() { this.pire = [0, 0]; this.r = null; },
+  suivre(moi, lui) { if (!moi && !lui) return; this.pire = [Math.max(this.pire[0], lui - moi), Math.max(this.pire[1], moi - lui)]; }, // plus gros retard de chacun
+  // au hasard, sans reprendre les derniers tirages
+  tirer(k, L) {
+    if (!L || !L.length) return ''; let m = this.m; if (!m) { try { m = JSON.parse(localStorage.getItem('ludaro-verdicts')); } catch (e) { } m = this.m = m && typeof m === 'object' ? m : {}; }
+    const vus = (Array.isArray(m[k]) ? m[k] : []).slice(-Math.min(3, L.length - 1) || L.length), pris = L.length > 1 ? L.map((_, i) => i).filter(i => !vus.includes(i)) : [0], i = pris[Math.floor(Math.random() * pris.length)];
+    m[k] = [...vus, i].slice(-3); try { localStorage.setItem('ludaro-verdicts', JSON.stringify(m)); } catch (e) { } return L[i];
+  },
+  // d : 0 gagné, 1 perdu ; moi, lui : le score ; genre : imposé quand il n'y a pas de score
+  rendre({ d, moi, lui, genre, style, dits, mots, sansDit, nom }) {
+    const score = Number.isFinite(moi) && Number.isFinite(lui), a = Math.max(moi, lui), b = Math.min(moi, lui), p = this.pire[d]; // p : le retard qu'avait le vainqueur
+    const g = genre || (!score || a <= b ? 'normal' : p >= Math.max(2, a * 0.3) ? 'remonte' : a - b <= Math.max(1, a * 0.12) ? 'serre' : b <= a * 0.35 ? 'large' : 'normal');
+    const D = dits || (this.DITS[style] || [])[d], pers = D && !sansDit ? this.tirer('d' + d + g + (style || ''), D[g] || D[g === 'longue' ? 'serre' : 'normal'] || D.normal) : '';
+    const phrase = !score || genre ? '' : g === 'remonte' ? d ? `Tu menais de ${p}, et puis plus rien.` : `Mené de ${p}, tu as tout repris.` : g === 'serre' ? d ? `${moi} à ${lui}, il a manqué si peu.` : `${moi} à ${lui}, il ne fallait pas trembler.` : g === 'large' ? d ? `${moi} à ${lui}, la revanche s’impose.` : `${moi} à ${lui}, sans trembler.` : '';
+    return this.r = { d, g, mot: this.tirer('m' + d + g, mots || this.MOTS[d][g] || this.MOTS[d].normal), dit: pers, cite: pers ? `« ${pers} »` : '', phrase, sous: phrase && (!pers || Math.random() < 0.4) ? phrase : pers ? (nom ? nom + ' : ' : '') + `« ${pers} »` : '' };
+  },
+  // f prêt à l'emploi pour un son { e, ctx, jouer }
+  par(snd, sortie, k = 1) { return (n, v, x, d) => { if (!snd.e || !snd.e[n]) return false; setTimeout(() => snd.jouer(n, sortie(), v * k, x), d * 1000); return true; }; },
+  // joue la réaction ; f(son, volume, vitesse, délai) rend false si le fichier manque
+  salle(f, table) {
+    const r = this.r; if (!r) return false; const S = (table || this.SALLE)[r.d], g = { remonte: 'serre', longue: 'serre', record: 'serre' }[r.g] || r.g; let ok = false;
+    this.tirer('s' + r.d + g, S[g] || S.normal).forEach(([n, v, x = 1], i) => { if (f(n, v, x * (0.97 + Math.random() * 0.06), i * 0.55)) ok = true; }); return ok;
+  },
+};
+
+/* ============================================================
    MENU DU CASQUE, le même dans tous les jeux Ludaro
    Un bouton « Menu » flotte près du jeu, et B ou Y l'ouvre aussi.
    Le menu arrive devant les yeux : reprendre, recommencer, régler,
@@ -2511,7 +2640,7 @@ const OPTIONS = [
   { k: 'gfx', label: 'Affichage', v: [['auto', 'Auto'], ['fluide', 'Fluide'], ['beau', 'Beau']] },
   { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
 ];
-const VERSION = +'202612270830' || 1, cfg = { level: 1, dist: 3, trois: 'perd', aide: 2, force: 1.3, fond: 1.2, large: 1.1, gfx: 'auto', sound: true, record: 0 };
+const VERSION = +'202612271005' || 1, cfg = { level: 1, dist: 3, trois: 'perd', aide: 2, force: 1.3, fond: 1.2, large: 1.1, gfx: 'auto', sound: true, record: 0 };
 const garde = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, relis = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 { const s = relis('quilles-ar') || {}; for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; if (s.record > 0) cfg.record = s.record | 0; }
 
@@ -2559,10 +2688,10 @@ const say = (t, sub = '', d = 1.9) => { msg = { t, sub, until: performance.now()
 const taire = () => { msg = null; $('annonce').classList.remove('on'); ardoiseSale = true; };
 const NOMS = () => ['Toi', ami() ? net.nom : OPTIONS[0].v[cfg.level][1]];
 const REPLIQUES = [
-  { bien: ['Regarde, regarde !', 'J’ai même pas visé'], rate: ['Il est lourd, ce bout de bois', 'C’est le vent !'], battu: ['On refait, on refait ?'], gagne: ['J’ai gagné, et j’ai huit ans'] },
-  { bien: ['Dans le tas !', 'Ça, c’est du bois qui chante'], rate: ['Pff, trop fort', 'La quille a bougé, non ?'], battu: ['Bien joué. Un café ?'], gagne: ['Une revanche avant le sauna ?'] },
-  { bien: ['Comme prévu', 'Je compte, moi'], rate: ['Tiens, erreur de calcul', 'Ça ne change rien à mon plan'], battu: ['Il fallait la 12, je le savais'], gagne: ['Cinquante, pile'] },
-  { bien: ['Hm.', 'Soixante étés de pratique'], rate: ['Le soleil est bas', 'Hm. Bon.'], battu: ['Toi, tu reviendras'], gagne: ['Le lac est calme, moi aussi'] },
+  { bien: ['Regarde, regarde !', 'J’ai même pas visé'], rate: ['Il est lourd, ce bout de bois', 'C’est le vent !'], battu: ['On refait, on refait ?', 'Pas grave, je suis petite', 'Tu m’apprends ce lancer ?'], gagne: ['J’ai gagné, et j’ai huit ans', 'Je vais le dire à tout le monde', 'Tu pleures pas, hein ?'] },
+  { bien: ['Dans le tas !', 'Ça, c’est du bois qui chante'], rate: ['Pff, trop fort', 'La quille a bougé, non ?'], battu: ['Bien joué. Un café ?', 'Je te devais bien ça', 'Le bâton n’en faisait qu’à sa tête'], gagne: ['Une revanche avant le sauna ?', 'Ça, c’est du beau bois', 'Allez, à table'] },
+  { bien: ['Comme prévu', 'Je compte, moi'], rate: ['Tiens, erreur de calcul', 'Ça ne change rien à mon plan'], battu: ['Il fallait la 12, je le savais', 'Je vais refaire mes calculs', 'Une chance sur trente, bravo'], gagne: ['Cinquante, pile', 'C’était écrit au quinzième point', 'Les chiffres ne mentent pas'] },
+  { bien: ['Hm.', 'Soixante étés de pratique'], rate: ['Le soleil est bas', 'Hm. Bon.'], battu: ['Toi, tu reviendras', 'Hm. Joli bras', 'Le lac t’a aidé'], gagne: ['Le lac est calme, moi aussi', 'Patience, jeunesse', 'Hm. Voilà'] },
 ];
 const replique = (k, p = 0.45) => { if (mode !== 'solo' || Math.random() > p) return ''; const l = REPLIQUES[cfg.level][k]; return `« ${l[Math.floor(Math.random() * l.length)]} »`; };
 
@@ -2574,7 +2703,7 @@ const milieu = () => { let x = 0, z = 0; for (const c of monde.q) { x += c.x / 1
 function conseilQuille() { // la quille proposée : celle qui finit la partie, sinon le cœur du tas ou la plus forte utile
   const R = reste(P.tour), q = monde.q; if (R <= 12) return q[R - 1]; const seul = c => q.filter(d => d !== c && Math.hypot(d.x - c.x, d.z - c.z) < 0.16).length, L = q.slice().sort((a, b) => seul(b) - seul(a)); if (seul(L[0]) >= 4) { const m = milieu(); return q.slice().sort((a, b) => Math.hypot(a.x - m[0], a.z - m[1]) - Math.hypot(b.x - m[0], b.z - m[1]))[0]; } return q.slice().sort((a, b) => b.num - a.num)[0];
 }
-function nouvelle(qui = 0) { P.s = [0, 0]; P.r = [0, 0]; P.nb = [0, 0]; P.best = 0; P.n = 0; P.gagnant = -1; P.tour = essai() ? 0 : qui; P.dernier = null; recu.clear(); attendu.clear(); poserTerrain(); monde.former(); donner(); }
+function nouvelle(qui = 0) { Verdict.raz(); P.s = [0, 0]; P.r = [0, 0]; P.nb = [0, 0]; P.best = 0; P.n = 0; P.gagnant = -1; P.tour = essai() ? 0 : qui; P.dernier = null; recu.clear(); attendu.clear(); poserTerrain(); monde.former(); donner(); }
 function donner() { // au joueur du tour de lancer
   P.t = 0; P.T = []; P.bouge = null; P.decal = null; baton.actif = false; bot.plan = null; bot.vide(); flat.id = null; P.photo = photo(); const moi = humain(P.tour); P.phase = moi ? 'attente' : 'bot'; main.on = true; hudSale = ardoiseSale = true;
   if (moi) { P.c = conseilQuille(); main.p = pointMain(); main.q = tenue(flat.pointe); conseiller(); if (P.r[0] === 2) say('Dernière chance', cfg.trois === 'perd' ? 'un troisième raté et tu es éliminé' : 'un troisième raté et tu repars de zéro', 1.7); else if (reste(0) <= 12) say(`La ${reste(0)} pour gagner`, '', 1.4); }
@@ -2600,9 +2729,10 @@ function relever() { P.phase = 'releve'; P.t = 0; if (P.bouge.length) snd.tick(f
 function apres() {
   for (const [c, x, z] of P.bouge || []) c.debout(x, z); P.bouge = null; baton.actif = false; const moi = humain(P.tour);
   if (ami()) { if (moi) net.tell({ k: 'etat', n: P.n, s: P.s, r: P.r, q: monde.etat() }); else { const a = attendu.get(P.n); if (a) accorder(a); } }
-  if (P.fin) return finir(); if (!essai()) P.tour ^= 1; P.n++; donner();
+  if (!essai()) Verdict.suivre(P.s[0], P.s[1]); if (P.fin) return finir(); if (!essai()) P.tour ^= 1; P.n++; donner();
 }
-function finir() { P.phase = 'fini'; P.fin = false; const g = P.gagnant === 0; if (essai() && (!cfg.record || P.nb[0] < cfg.record)) { P.neuf = cfg.record > 0; cfg.record = P.nb[0]; apply(); } else P.neuf = false; snd.final(g); if (g) { snd.bravo(mondeV(0, 1, -5), 60); foule(2); } P.ouvre = P.s[0] <= P.s[1] ? 0 : 1; net.ici = false; net.oublier(); state = 'menu'; vue = 'pause'; main.on = false; taire(); drawDom(); if (xrOn) showPanel('menu'); }
+const DEHORS = [{ normal: [[['hourra', 1.3]], [['dehors-bravo', 1.2]], [['hourra', 1], ['dehors-bravo', 0.8]]], serre: [[['hourra', 1.6], ['hourra', 1, 1.08]], [['hourra', 1.5], ['dehors-bravo', 1.1]]], large: [[['dehors-bravo', 1.2], ['hourra', 1]], [['dehors-bravo', 1.3]]] }, { normal: [[['dehors-oh', 1]], [['dehors-bravo', 0.7]]] }];
+function finir() { P.phase = 'fini'; P.fin = false; const g = P.gagnant === 0, X = REPLIQUES[cfg.level]; Verdict.rendre({ d: g ? 0 : 1, moi: P.s[0], lui: P.s[1], genre: essai() ? 'record' : P.pourquoi === 'trois' ? 'normal' : '', dits: { normal: X[g ? 'battu' : 'gagne'] }, sansDit: mode !== 'solo' }); if (essai() && (!cfg.record || P.nb[0] < cfg.record)) { P.neuf = cfg.record > 0; cfg.record = P.nb[0]; apply(); } else P.neuf = false; snd.final(g); if (snd.ok) setTimeout(() => { if (!Verdict.salle(Verdict.par(snd, () => snd.lieu(mondeV(0, 1, -5))), DEHORS) && g) snd.bravo(mondeV(0, 1, -5), 60); }, 500); if (g) foule(2); P.ouvre = P.s[0] <= P.s[1] ? 0 : 1; net.ici = false; net.oublier(); state = 'menu'; vue = 'pause'; main.on = false; taire(); drawDom(); if (xrOn) showPanel('menu'); }
 
 /* ============================================================
    EN LIGNE : on échange des lancers numérotés
@@ -2836,7 +2966,7 @@ function fondP(Pn) { const g = Pn.g; Pn.btn = []; g.clearRect(0, 0, Pn.pw, Pn.ph
 let page = 'menu';
 function dessiner() { panel.kind === 'menu' ? drawMenu() : drawPlacement(); }
 function ligneOpt(k, y, h = 68, x0 = 400) { const o = OPTIONS.find(q => q.k === k), g = panel.g, ww = panel.pw - 60 - x0, n = o.v.length, bw = (ww - (n - 1) * 10) / n; text(g, k === 'trois' ? 'Trois ratés' : o.label, 60, y + h / 2, 33, 400, TON.doux, 'left', FONT, x0 - 80); o.v.forEach((v, i) => button(panel, x0 + i * (bw + 10), y, bw, h, v[1], cfg[k] === v[0], () => setOpt(k, v[0]))); }
-const titreFin = () => essai() ? `50 en ${P.nb[0]} lancers` : P.gagnant ? NOMS()[1] + ' gagne' : 'Gagné !';
+const titreFin = () => essai() ? `50 en ${P.nb[0]} lancers` : Verdict.r ? Verdict.r.mot : P.gagnant ? NOMS()[1] + ' gagne' : 'Gagné !';
 function drawMenu() {
   const Pn = panel, g = Pn.g, vif = P.phase !== 'fini' && P.phase !== 'idle' && state === 'menu', fini = P.phase === 'fini', W = Pn.pw - 120; fondP(Pn);
   if (page === 'reglages') { text(g, 'Réglages', 60, 160, 66, 800); button(Pn, Pn.pw - 270, 122, 210, 76, 'Retour', false, () => { page = 'menu'; dessiner(); }); let y = 240; for (const k of ['aide', 'force', 'dist', 'fond', 'large', 'trois', 'gfx', 'sound']) { if (ami() && (k === 'dist' || k === 'trois')) continue; ligneOpt(k, y, 66, 460); y += 80; } if (perf.fps) text(g, `${perf.fps} images/s`, 60, Pn.ph - 34, 26, 400, TON.doux); Pn.t.update(); return; }
@@ -2972,7 +3102,7 @@ const segment = o => `<fieldset><legend>${o.label}</legend><div>${o.v.map((v, i)
 function drawDom() {
   const e = ecran(), fini = P.phase === 'fini', opt = k => OPTIONS.find(o => o.k === k), relie = net.on, joue = e === 'solo' || e === 'essai' || e === 'pause' || (e === 'ligne' && relie); document.body.dataset.etat = state; if (drawDom.v !== e + state) { drawDom.v = e + state; $('menu').scrollTop = 0; } for (const q of document.querySelectorAll('#menu section')) q.hidden = !q.dataset.v.split(' ').includes(e);
   $('titre').textContent = e === 'reglages' ? 'Réglages' : e === 'regles' ? 'Les règles' : e === 'solo' ? 'Contre qui ?' : e === 'ligne' ? 'À deux en ligne' : e === 'essai' ? 'Seul' : e === 'pause' ? (fini ? titreFin() : 'Pause') : 'Quilles finlandaises';
-  $('sous').textContent = e === 'accueil' ? (arOk ? 'En AR, les quilles sont posées sur ton sol.' : 'En AR sur Quest, ou ici au doigt. 50 points pile pour gagner.') : e === 'essai' ? 'Atteins 50 pile avec le moins de lancers possible.' + (cfg.record ? ` Ton record est de ${cfg.record}.` : '') : e === 'pause' && fini && mode === 'solo' ? replique(P.gagnant ? 'gagne' : 'battu', 1) : e === 'pause' && ami() && net.cut ? 'Liaison coupée, elle revient toute seule.' : ''; $('sous').hidden = !$('sous').textContent; $('arriere').hidden = e === 'accueil' || e === 'pause';
+  $('sous').textContent = e === 'accueil' ? (arOk ? 'En AR, les quilles sont posées sur ton sol.' : 'En AR sur Quest, ou ici au doigt. 50 points pile pour gagner.') : e === 'essai' ? 'Atteins 50 pile avec le moins de lancers possible.' + (cfg.record ? ` Ton record est de ${cfg.record}.` : '') : e === 'pause' && fini && mode === 'solo' ? (Verdict.r ? Verdict.r.sous : '') : e === 'pause' && ami() && net.cut ? 'Liaison coupée, elle revient toute seule.' : ''; $('sous').hidden = !$('sous').textContent; $('arriere').hidden = e === 'accueil' || e === 'pause';
   $('gens').innerHTML = opt('level').v.map((v, i) => `<button type="button" id="o-level-${i}" aria-pressed="${cfg.level === v[0]}"><b>${v[1]}</b><span>${v[2]}</span></button>`).join(''); const hote = e !== 'ligne' || (relie && net.host); $('o-partie').innerHTML = hote ? (e === 'essai' ? ['dist', 'aide'] : ['dist', 'trois']).map(k => segment(opt(k))).join('') : ''; $('options').innerHTML = OPTIONS.filter(o => !['level', 'dist', 'trois'].includes(o.k) && (!o.xr || arOk)).map(segment).join('');
   for (const o of OPTIONS) o.v.forEach((v, i) => { for (const b of document.querySelectorAll(`#o-${o.k}-${i}`)) b.onclick = () => { setOpt(o.k, v[0]); const q = $(`o-${o.k}-${i}`); q && q.focus(); }; });
   { const st = net.status, att = st === 'attente'; $('moncode').hidden = !att; $('lecode').textContent = net.code; $('creer').hidden = relie || att || !LIGNE_OK; $('creer').disabled = st === 'ouverture' || st === 'recherche'; $('rejoindre').hidden = relie || att || !LIGNE_OK; $('etatnet').textContent = !LIGNE_OK ? 'Le jeu en ligne marche depuis la page publiée du jeu, pas depuis cet aperçu.' : net.err || (relie ? (net.cut ? 'Liaison coupée, elle revient toute seule.' : net.nom + (amiPret ? ' est là et t’attend.' : ' est connecté.' + (net.host ? '' : ' La distance se règle de son côté.'))) : { ouverture: 'Ouverture de la partie…', recherche: 'Recherche de ton ami…', attente: 'La partie commencera quand il aura rejoint.', parti: 'Ton ami est parti.' }[st] || 'Crée une partie, ou tape le code de ton ami.'); }
