@@ -1210,7 +1210,7 @@ const OPTIONS = [
   { k: 'gfx', label: 'Affichage', v: [['auto', 'Auto'], ['fluide', 'Fluide'], ['beau', 'Beau']] },
   { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
 ];
-const VERSION = +'202612271019' || 1, cfg = { level: 1, dist: 4, but: 12, nb: 4, aide: 2, geste: 'fronde', force: 1.3, vue: 58, gfx: 'auto', sound: true };
+const VERSION = +'202612271314' || 1, cfg = { level: 1, dist: 4, but: 12, nb: 4, aide: 2, geste: 'fronde', force: 1.3, vue: 58, gfx: 'auto', sound: true };
 const garde = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, relis = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 { const s = relis('palet-ar') || {}; for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; }
 
@@ -2255,7 +2255,7 @@ class Son {
     const s = c.createBufferSource(), f = c.createBiquadFilter(), g = this.mer = c.createGain(), m = c.createGain(), l = c.createOscillator(), k = c.createGain(); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = 380; m.gain.value = 0.6; l.frequency.value = 0.11; k.gain.value = 0.35; l.connect(k).connect(m.gain); g.gain.value = 0; s.connect(f).connect(m).connect(g).connect(this.out); s.start(); l.start();
   }
   /* sons enregistrés du dossier sons/ (créés avec ElevenLabs) ; si un fichier manque, le son synthétisé joue à sa place */
-  charger() { this.e = {}; for (const n of ['lac', 'quille', 'hourra', 'quilles-gagne', 'quilles-perdu', 'dehors-bravo', 'dehors-oh']) fetch('sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) { this.e[n] = b; if (this.charge) this.charge(n); } }).catch(() => { }); }
+  charger() { this.e = {}; for (const n of ['lac', 'quille', 'hourra', 'quilles-gagne', 'quilles-gagne2', 'quilles-gagne3', 'quilles-perdu', 'quilles-perdu2', 'dehors-bravo', 'dehors-oh']) fetch('sons/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => b && this.ctx.decodeAudioData(b)).then(b => { if (b) { this.e[n] = b; if (this.charge) this.charge(n); } }).catch(() => { }); }
   jouer(n, o, g = 1, r = 1) { const b = this.e[n], c = this.ctx; if (!b) return false; const s = c.createBufferSource(), a = c.createGain(); s.buffer = b; s.playbackRate.value = r; a.gain.value = g; s.connect(a).connect(o); s.start(); return true; }
   boucle(n) { const c = this.ctx, s = c.createBufferSource(), a = c.createGain(); s.buffer = this.e[n]; s.loop = true; a.gain.value = 0; s.connect(a).connect(this.out); s.start(); return a.gain; }
   charge(n) { if (n === 'lac') { this.tapis = this.boucle(n); this.ambiance(this.fond); } }
@@ -2644,7 +2644,7 @@ const OPTIONS = [
   { k: 'gfx', label: 'Affichage', v: [['auto', 'Auto'], ['fluide', 'Fluide'], ['beau', 'Beau']] },
   { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
 ];
-const VERSION = +'202612271019' || 1, cfg = { level: 1, dist: 3, trois: 'perd', aide: 2, force: 1.3, fond: 1.2, large: 1.1, gfx: 'auto', sound: true, record: 0 };
+const VERSION = +'202612271314' || 1, cfg = { level: 1, dist: 3, trois: 'perd', aide: 2, force: 1.3, fond: 1.2, large: 1.1, gfx: 'auto', sound: true, record: 0 };
 const garde = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, relis = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 { const s = relis('quilles-ar') || {}; for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; if (s.record > 0) cfg.record = s.record | 0; }
 
