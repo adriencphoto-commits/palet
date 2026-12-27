@@ -28,5 +28,5 @@ class Son {
   bravo(v, n = 26) { if (!this.ok) return; const p = this.lieu(v); if (this.jouer('hourra', p, n > 30 ? 1.6 : 1, 0.97 + Math.random() * 0.06)) return; for (let i = 0; i < n; i++) this.burst(p, 1100 + Math.random() * 900, 1.3, 0.03, 0.20 * (1 - i / n * 0.7), i * 0.045 + Math.random() * 0.05); }
   tick(hi) { if (this.ok) this.tone(this.out, hi ? 1180 : 820, 0.05, 0.06, 'triangle'); }
   point(n) { if (this.ok) for (let i = 0; i < Math.min(n, 6); i++) this.tone(this.out, [523, 587, 659, 784, 880, 1047][i], 0.22, 0.12, 'triangle', 0, i * 0.12); }
-  final(g) { if (this.ok && !this.jouer(g ? 'quilles-gagne' : 'quilles-perdu', this.out, 0.8)) (g ? [392, 494, 587, 784, 587, 784] : [392, 349, 311, 262]).forEach((f, i) => this.tone(this.out, f, 0.4, 0.13, 'triangle', 0, i * 0.13)); }
+  final(g) { if (this.ok && !this.jouer(Verdict.musique(this, g ? 'quilles-gagne' : 'quilles-perdu'), this.out, 0.8)) (g ? [392, 494, 587, 784, 587, 784] : [392, 349, 311, 262]).forEach((f, i) => this.tone(this.out, f, 0.4, 0.13, 'triangle', 0, i * 0.13)); }
 }
