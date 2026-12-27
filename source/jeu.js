@@ -77,7 +77,8 @@ const REPLIQUES = [
   { bien: ['Et paf !', 'Allez, du balai'], rate: ['J’ai visé trop fort', 'Tant pis, je retire'], battu: ['La prochaine, je tire tout'], gagne: ['Trop facile !'] },
   { bien: ['Quarante ans de métier', 'Le bois parle, faut l’écouter'], rate: ['Hm.', 'Le soleil dans l’œil'], battu: ['Toi, tu iras loin'], gagne: ['Reviens dimanche'] },
 ];
-const replique = (k, p = 0.45) => { if (mode !== 'solo' || Math.random() > p) return ''; const l = REPLIQUES[cfg.level][k]; return `« ${l[Math.floor(Math.random() * l.length)]} »`; };
+const parler = (k, i, ms) => { const n = cfg.level, g = rival(); setTimeout(() => { if (mode === 'solo' && g) snd.voix(`v${n}-${k}${i}`, mondeV(g.n.position.x, 1.55, g.n.position.z)); }, ms); };
+const replique = (k, p = 0.45) => { if (mode !== 'solo' || Math.random() > p) return ''; const l = REPLIQUES[cfg.level][k], i = Math.floor(Math.random() * l.length); if (p < 1) parler(k, i, 250); return `« ${l[i]} »`; };
 
 /* ============================================================
    DÉROULÉ
@@ -121,7 +122,7 @@ function finMene() {
   P.s[c.e] += c.n; P.ouvre = c.e; for (const q of c.L) if (humain(q.e)) P.best = Math.min(P.best, q.l); const adv = c.L.find(q => q.e !== c.e), N = NOMS()[c.e]; snd.point(c.n); if (c.e && mode !== 'duo') joie(1); say(`${c.n} point${c.n > 1 ? 's' : ''} ${mode === 'duo' ? 'aux ' + N.toLowerCase() : c.e ? 'pour ' + N : 'pour toi'}`, `${N} ${cm(c.L[0].l)}` + (adv ? `, ${NOMS()[c.e ^ 1]} ${cm(adv.l)}` : ''), 3); hudSale = true; ardoiseSale = true; P.attente = 3.1;
   P.suite = P.s[c.e] >= regle('but') ? () => finir(c.e) : ouvrirMene;
 }
-function finir(e) { P.phase = 'fini'; P.ouvreSuite = e ^ 1; if (ami()) { net.ici = false; net.oublier(); } P.gagnant = e; const g = mode === 'duo' || !e; snd.final(g); if (!g) joie(1.4); state = 'menu'; vue = 'pause'; planS('dessus'); taire(); drawDom(); if (xrOn) showPanel('menu'); }
+function finir(e) { P.phase = 'fini'; P.ouvreSuite = e ^ 1; if (ami()) { net.ici = false; net.oublier(); } P.gagnant = e; const g = mode === 'duo' || !e; snd.final(g); if (mode === 'solo') parler(g ? 'battu' : 'gagne', 0, 2600); if (!g) joie(1.4); state = 'menu'; vue = 'pause'; planS('dessus'); taire(); drawDom(); if (xrOn) showPanel('menu'); }
 
 /* ============================================================
    EN LIGNE : on échange des lancers numérotés. Les deux appareils
