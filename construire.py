@@ -24,7 +24,7 @@ for nom, (S, parties, _) in JEUX.items():
     if nom == 'palet': s = s.replace('/*@AO@*/{}/*@@*/', (S / 'ao.json').read_text())
     assert '</script' not in s
     page = (S / 'index.html').read_text(encoding='utf-8')
-    css = page[page.index('<style>') + 7:page.index('</style>')].replace('/*@FONTS@*/', '')
+    css = page[page.index('<style>') + 7:page.index('</style>')].replace('/*@FONTS@*/', '').replace('/*@INTERFACE@*/', (R / 'commun' / 'interface.css').read_text(encoding='utf-8'))
     corps = page[page.index('<canvas id="vue"'):page.index('<script src=')]
     poser('/*@CSS-%s@*/' % nom, css); poser('/*@CORPS-%s@*/' % nom, corps); poser('/*@CODE-%s@*/' % nom, '{\n' + s + '}'); poser('/*@IMG-%s@*/' % nom, 'data:image/webp;base64,' + b64(R / 'accueil' / (nom + '.webp')))
 (R / 'index.html').write_text(o, encoding='utf-8')

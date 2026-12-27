@@ -34,3 +34,7 @@ Un écran d'accueil laisse choisir le jeu. Pour en ouvrir un directement, ajoute
 Polices Abril Fatface, Jost et Gabarito sous licence SIL OFL (textes dans les dossiers `polices/`). Moteur 3D Babylon.js et PeerJS chargés depuis jsDelivr.
 
 Sons du dossier `sons/` (mer, lac, palets, quilles et hourra) créés avec ElevenLabs (elevenlabs.io), offre gratuite, usage non commercial.
+
+## Interface commune
+
+Les menus suivent la même feuille de style dans tous les jeux Ludaro (commun/interface.css). L'original est dans le dépôt `ludaro`, `commun/interface.css`. Ici, on ne règle que les couleurs, avec les variables `--ui-*`.
