@@ -26,7 +26,7 @@ Un écran d'accueil laisse choisir le jeu. Pour en ouvrir un directement, ajoute
 - `version.json` : numéro de version
 - `accueil/` : l'écran de choix et ses deux images
 - `source/` : le code du palet breton, rangé par parties
-- `commun/` : le jeu à deux partagé (identité, voix, liaison, gestes)
+- `commun/` : le jeu à deux partagé (identité, voix, liaison, session, gestes). `session.js` permet de changer de jeu à deux sans nouveau code
 - `quilles/source/` : le code des quilles finlandaises
 - `construire.py` : fabrique `index.html` et `version.json` (`python3 construire.py`)
 - `cuire.py` et `cuire.c` : précalculent l'ombre ambiante du quai (`source/ao.json`), à relancer si la géométrie change

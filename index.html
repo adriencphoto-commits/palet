@@ -255,6 +255,7 @@ body #menu .identite .c button{width:44px;min-height:44px;padding:0;border-radiu
   <section data-v="ligne"><div id="identite"></div><p id="etatnet" role="status"></p><div id="moncode"><p>Donne ce code à ton ami</p><b id="lecode"></b><button id="copier" type="button">Copier le lien</button></div><div class="choix"><h2>Inviter un ami</h2><p>Tu reçois un code à lui donner.</p><button id="creer" class="fort" type="button">Créer la partie</button></div><div class="choix"><h2>Rejoindre un ami</h2><p>Tape le code qu’il t’a envoyé.</p><form id="rejoindre"><input id="code" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="000000" aria-label="Code de la partie, six chiffres" autocomplete="off" spellcheck="false"><button type="submit">Rejoindre</button></form></div></section>
   <section data-v="pause" id="fin"><div id="bilan"><div><span id="n-a"></span><b id="b-a">0</b></div><div><span id="n-b"></span><b id="b-b">0</b></div></div><dl id="stats"></dl></section>
   <button id="b-micro" type="button" hidden>Micro coupé, ouvrir</button>
+  <button id="b-jeu" type="button" hidden></button>
   <section data-v="solo duo ligne essai" id="o-partie"></section>
   <section data-v="reglages" id="options"></section>
   <section data-v="regles"><p>Le <b>maître</b>, le petit palet de laiton, part en premier. Il doit rester sur la planche, avec trois essais au plus.</p><p>Chacun cherche ensuite à s’en approcher. Celui qui <b>n’a pas le point</b> rejoue, jusqu’à ce qu’il le prenne ou qu’il n’ait plus de palets.</p><p>Un palet qui touche le sol est perdu. Si le maître quitte la planche, la mène est annulée.</p><p>À la fin de la mène, chaque palet <b>plus proche que le meilleur palet adverse</b> vaut un point. Le premier à 12 gagne la partie.</p></section>
@@ -280,6 +281,7 @@ body #menu .identite .c button{width:44px;min-height:44px;padding:0;border-radiu
   <section data-v="ligne"><div id="identite"></div><p id="etatnet" role="status"></p><div id="moncode"><p>Donne ce code à ton ami</p><b id="lecode"></b><button id="copier" type="button">Copier le lien</button></div><div class="choix"><h2>Inviter un ami</h2><p>Tu reçois un code à lui donner.</p><button id="creer" class="fort" type="button">Créer la partie</button></div><div class="choix"><h2>Rejoindre un ami</h2><p>Tape le code qu’il t’a envoyé.</p><form id="rejoindre"><input id="code" maxlength="6" inputmode="numeric" pattern="[0-9]*" placeholder="000000" aria-label="Code de la partie, six chiffres" autocomplete="off" spellcheck="false"><button type="submit">Rejoindre</button></form></div></section>
   <section data-v="pause" id="fin"><div id="bilan"><div><span id="n-a"></span><b id="b-a">0</b></div><div><span id="n-b"></span><b id="b-b">0</b></div></div><dl id="stats"></dl></section>
   <button id="b-micro" type="button" hidden>Micro coupé, ouvrir</button>
+  <button id="b-jeu" type="button" hidden></button>
   <section data-v="solo ligne essai" id="o-partie"></section>
   <section data-v="reglages" id="options"></section>
   <section data-v="regles"><p>Le but est d’arriver à <b>50 points pile</b>.</p><p>Une seule quille tombée rapporte <b>son numéro</b>. Plusieurs quilles rapportent <b>le nombre de quilles</b> tombées.</p><p>Une quille appuyée sur une autre ou sur le bâton ne compte pas. Après chaque lancer, les quilles se redressent là où elles sont tombées, et le jeu s’étale.</p><p>Au-delà de 50, on redescend à 25. Trois lancers de suite sans rien toucher, et c’est perdu.</p></section>
@@ -1057,6 +1059,8 @@ class Voice {
    La voix et l'identité passent aussi par ici.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', GARDE = 180000;
+/* à augmenter seulement quand les messages échangés changent : deux pages de même PROTO jouent ensemble */
+const PROTO = 1;
 
 /* Trop de codes faux : on attend 5 minutes, puis 10, 20… une heure au plus. Le compte est commun aux jeux du site. */
 const ESSAIS = {
@@ -1076,14 +1080,16 @@ const ESSAIS = {
   bon() { this.noter({ t: [], fin: 0, n: 0 }); },
   mot() { const m = Math.ceil(this.attente() / 60000); return `Trop de codes faux. Réessaie dans ${m} minute${m > 1 ? 's' : ''}.`; }
 };
-const tirage = n => { const a = crypto.getRandomValues(new Uint32Array(n)); return Array.from(a); };
+const JETON = /^[a-z0-9]{16,60}$/, tirage = n => { const a = crypto.getRandomValues(new Uint32Array(n)); return Array.from(a); };
 
 class Net {
-  constructor(prefixe, cle) { // prefixe : le jeu ; cle : où garder la partie si la page se recharge
-    this.prefixe = prefixe; this.cle = cle; this.on = this.host = false; this.status = ''; this.code = ''; this.err = ''; this.jeton = ''; this.cut = 0; this.last = 0; this.lat = 0.03; this.autre = Id.inconnu(); this.geste = null; this.gesteT = 0; this.change = () => { }; this.dit = () => { }; this.sauve = () => null;
+  constructor(prefixe, cle, jeu) { // prefixe : la salle du jeu ; cle : où garder la partie si la page se recharge ; jeu : son nom dans JEUX (session.js)
+    this.jeu = jeu; this.prop = this.vieux = null; this.depart = this.trajet = false; this.mot = ''; this.sortir = () => { }; this.prefixe = prefixe; this.cle = cle; this.on = this.host = false; this.status = ''; this.code = ''; this.err = ''; this.jeton = ''; this.cut = 0; this.last = 0; this.lat = 0.03; this.autre = Id.inconnu(); this.geste = null; this.gesteT = 0; this.change = () => { }; this.dit = () => { }; this.sauve = () => null;
     this.voix = new Voice(this); this.voix.onChange = () => this.change();
   }
   get nom() { return this.autre.nom || 'Ton ami'; }
+  /* le code ne sert qu'à la première rencontre ; ensuite, on se retrouve à une adresse secrète */
+  get adresse() { return this.jeton && (this.on || !this.host) ? 'ludaro-s-' + this.jeton : this.prefixe + this.code; }
   presenter() { this.tell(Id.dire()); }
   lib() { return window.Peer ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = PEER_LIB; s.integrity = 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu'; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => no(new Error('lib')); document.head.append(s); }); }
   set(st) { this.status = st; this.change(); }
@@ -1103,7 +1109,7 @@ class Net {
   async join(code) {
     if (ESSAIS.attente()) return this.error(new Error('pause'));
     this.close(true); this.host = false; this.code = code; this.jeton = ''; this.set('recherche');
-    try { const p = await this.open(undefined); this.fail = e => { if (!this.on) this.error(e); }; this.link(p.connect(this.prefixe + code, { reliable: true, serialization: 'json', metadata: { v: VERSION } })); this.timer = setTimeout(() => { if (!this.on) this.error(new Error('direct')); }, 15000); } catch (e) { this.error(e); }
+    try { const p = await this.open(undefined); this.fail = e => { if (!this.on) this.error(e); }; this.link(p.connect(this.prefixe + code, { reliable: true, serialization: 'json', metadata: { v: VERSION, p: PROTO } })); this.timer = setTimeout(() => { if (!this.on) this.error(new Error('direct')); }, 15000); } catch (e) { this.error(e); }
   }
   error(e) {
     const m = { complet: 'Cette partie est déjà complète.', direct: 'La liaison directe n’aboutit pas. Essayez sur le même Wi-Fi.', version: 'Vos deux pages n’ont pas la même version du jeu. Rechargez-les toutes les deux, puis recommencez.' }[e && e.message];
@@ -1112,32 +1118,112 @@ class Net {
   }
   link(c) {
     const av = this.conn; this.conn = c; if (av && av !== c) try { av.close(); } catch (e) { } const mien = () => this.conn === c;
-    c.on('open', () => { if (!mien()) return; this.rapide(c, mien); if (!this.host) return; if (+(c.metadata || {}).v !== VERSION) { c.send({ k: 'version' }); setTimeout(() => c.close(), 500); this.conn = null; this.err = 'Ton ami a une autre version du jeu. Rechargez vos deux pages.'; return this.change(); } c.send({ k: 'bonjour', v: VERSION, j: this.jeton }); this.pret(); });
-    c.on('data', m => { if (!mien() || !m || typeof m !== 'object') return; this.last = performance.now(); if (m.k === 'bonjour' && !this.host) { if (+m.v !== VERSION) return this.error(new Error('version')); ESSAIS.bon(); this.jeton = String(m.j || ''); this.pret(); } else if (m.k === 'version' || m.k === 'complet') this.error(new Error(m.k)); else if (m.k === 'adieu') this.fini(); else if (m.k === 'vie') { if (Number.isFinite(m.t)) this.tell({ k: 'echo', t: m.t }); } else if (m.k === 'echo') { const l = (performance.now() - m.t) / 2000; if (l >= 0 && l < 2) this.lat += (l - this.lat) * (l < this.lat ? 0.6 : 0.2); } else if (m.k === 'mic' || m.k === 'rtc') this.voix.signal(m); else if (m.k === 'moi') { this.autre = Id.propre(m); this.dit({ k: '_identite' }); this.change(); } else if (this.on) this.dit(m); });
+    c.on('open', () => { if (!mien()) return; this.rapide(c, mien); if (!this.host) return; if (+(c.metadata || {}).p !== PROTO) { c.send({ k: 'version' }); setTimeout(() => c.close(), 500); this.conn = null; this.err = 'Ton ami a une autre version du jeu. Rechargez vos deux pages.'; return this.change(); } c.send({ k: 'bonjour', v: VERSION, p: PROTO, j: this.jeton }); this.pret(); });
+    c.on('data', m => { if (!mien() || !m || typeof m !== 'object') return; this.last = performance.now(); if (m.k === 'bonjour' && !this.host) { if (+m.p !== PROTO || !JETON.test(m.j)) return this.error(new Error('version')); ESSAIS.bon(); this.jeton = m.j; this.pret(); } else if (m.k === 'version' || m.k === 'complet') this.error(new Error(m.k)); else if (m.k === 'adieu') this.fini(); else if (m.k === 'jeu') this.session(m); else if (m.k === 'vie') { if (Number.isFinite(m.t)) this.tell({ k: 'echo', t: m.t }); } else if (m.k === 'echo') { const l = (performance.now() - m.t) / 2000; if (l >= 0 && l < 2) this.lat += (l - this.lat) * (l < this.lat ? 0.6 : 0.2); } else if (m.k === 'mic' || m.k === 'rtc') this.voix.signal(m); else if (m.k === 'moi') { this.autre = Id.propre(m); this.dit({ k: '_identite' }); this.change(); } else if (this.on) this.dit(m); });
     c.on('close', () => { if (mien()) this.on ? this.drop() : (this.conn = null); }); c.on('error', () => { if (mien() && this.on) this.drop(); });
   }
-  pret() { const encore = this.on; clearTimeout(this.timer); this.fail = null; this.cut = 0; this.err = ''; this.on = true; this.last = this.tick = performance.now(); clearInterval(this.beat); this.beat = setInterval(() => this.pulse(), 1000); this.seq = 0; this.rseq = -1; this.geste = null; this.set('connecte'); this.presenter(); if (encore) this.voix.back(); this.tell({ k: 'vie', t: this.last }); this.dit({ k: encore ? '_retour' : '_connecte' }); }
+  pret() { const encore = this.on; this.trajet = false; if (encore && this.vieux) { this.vieux.destroy(); this.vieux = null; } if (!encore && this.host) setTimeout(() => this.fermerCode(), 1200); clearTimeout(this.timer); this.fail = null; this.cut = 0; this.err = ''; this.on = true; this.last = this.tick = performance.now(); clearInterval(this.beat); this.beat = setInterval(() => this.pulse(), 1000); this.seq = 0; this.rseq = -1; this.geste = null; this.set('connecte'); this.presenter(); if (encore) this.voix.back(); this.tell({ k: 'vie', t: this.last }); this.dit({ k: encore ? '_retour' : '_connecte' }); }
+  /* ton ami est entré : le code est retiré, plus personne ne peut l'essayer */
+  async fermerCode() {
+    if (!this.on || this.depart || this.vieux || !this.peer) return; const v = this.vieux = this.peer;
+    try { await this.open(this.adresse); } catch (e) { if (this.peer && this.peer !== v) this.peer.destroy(); } v.disconnect();
+  }
   /* coupures : la partie est gardée trois minutes */
   pulse() { const now = performance.now(), dormi = now - this.tick > 3500; this.tick = now; if (this.cut) return this.retry(now); if (dormi) this.last = Math.max(this.last, now - 3000); this.tell({ k: 'vie', t: now }); this.garder(); if (now - this.last > 6000) this.drop(); }
-  drop() { if (!this.on || this.cut) return; const c = this.conn; this.conn = null; if (c) try { c.close(); } catch (e) { } this.cut = this.tick = performance.now(); this.next = 0; this.fail = null; this.f = null; this.geste = null; this.voix.cut(); this.dit({ k: '_coupe' }); this.change(); }
+  drop() { if (!this.on || this.cut || this.depart) return; this.prop = null; if (this.vieux) { this.vieux.destroy(); if (this.peer === this.vieux) this.peer = null; this.vieux = null; } const c = this.conn; this.conn = null; if (c) try { c.close(); } catch (e) { } this.cut = this.tick = performance.now(); this.next = 0; this.fail = null; this.f = null; this.geste = null; this.voix.cut(); this.dit({ k: '_coupe' }); this.change(); }
   async retry(now) {
     if (now - this.cut > GARDE) return this.fini(); if (now < this.next || this.busy) return; this.next = now + 4500; this.busy = true;
-    try { let p = this.peer; if (!p || p.destroyed) p = await this.open(this.host ? this.prefixe + this.code : undefined); if (this.cut && !this.host) this.link(p.connect(this.prefixe + this.code, { reliable: true, serialization: 'json', metadata: { v: VERSION, j: this.jeton } })); } catch (e) { if (this.peer) this.peer.destroy(); } finally { this.busy = false; }
+    try { let p = this.peer; if (!p || p.destroyed) p = await this.open(this.host ? this.adresse : undefined); if (this.cut && !this.host) this.link(p.connect(this.adresse, { reliable: true, serialization: 'json', metadata: { v: VERSION, p: PROTO, j: this.jeton } })); } catch (e) { if (this.peer) this.peer.destroy(); } finally { this.busy = false; }
   }
-  garder() { try { sessionStorage.setItem(this.cle, JSON.stringify({ v: VERSION, code: this.code, host: this.host, j: this.jeton, t: Date.now(), p: this.sauve() })); } catch (e) { } }
+  garder() { if (!this.depart) try { sessionStorage.setItem(this.cle, JSON.stringify({ v: VERSION, code: this.code, host: this.host, j: this.jeton, t: Date.now(), p: this.sauve() })); } catch (e) { } }
   oublier() { try { sessionStorage.removeItem(this.cle); } catch (e) { } }
   restore() { // page rechargée en pleine partie : rend ce qui était gardé, ou rien
-    let r; try { r = JSON.parse(sessionStorage.getItem(this.cle) || 'null'); } catch (e) { } this.oublier(); if (!r || r.v !== VERSION || !/^\d{6}$/.test(r.code) || !(Date.now() - r.t < GARDE)) return null;
-    this.host = !!r.host; this.code = r.code; this.jeton = String(r.j); this.on = true; this.status = 'connecte'; this.cut = this.tick = performance.now(); this.next = this.cut + 600; this.beat = setInterval(() => this.pulse(), 1000); return r;
+    let r; try { r = JSON.parse(sessionStorage.getItem(this.cle) || 'null'); } catch (e) { } this.oublier(); if (!r || r.v !== VERSION || !JETON.test(r.j) || !(Date.now() - r.t < GARDE)) return null;
+    this.host = !!r.host; this.code = String(r.code); this.renouer(r.j); return r;
   }
+  renouer(j) { this.jeton = j; this.on = true; this.status = 'connecte'; this.cut = this.tick = performance.now(); this.next = this.cut + 600; this.beat = setInterval(() => this.pulse(), 1000); }
   fini(dire) { if (!this.on) return; if (dire) this.tell({ k: 'adieu' }); this.close(true); this.set('parti'); this.dit({ k: '_parti' }); }
-  close(muet) { clearInterval(this.beat); this.voix.quit(); this.f = null; this.geste = null; this.autre = Id.inconnu(); clearTimeout(this.timer); this.on = false; this.cut = 0; this.fail = null; this.err = ''; this.oublier(); const c = this.conn, p = this.peer; this.conn = this.peer = null; setTimeout(() => { if (c) try { c.close(); } catch (e) { } if (p) p.destroy(); }, 250); this.code = ''; if (!muet) this.set(''); }
+  close(muet) { clearInterval(this.beat); this.prop = null; this.trajet = false; const w = this.vieux; this.vieux = null; if (w) setTimeout(() => w.destroy(), 250); this.voix.quit(); this.f = null; this.geste = null; this.autre = Id.inconnu(); clearTimeout(this.timer); this.on = false; this.cut = 0; this.fail = null; this.err = ''; this.oublier(); const c = this.conn, p = this.peer; this.conn = this.peer = null; setTimeout(() => { if (c) try { c.close(); } catch (e) { } if (p) p.destroy(); }, 250); this.code = ''; if (!muet) this.set(''); }
   tell(m) { if (this.on && this.conn && this.conn.open) this.conn.send(m); }
   /* gestes : seule la dernière position compte, un paquet perdu n'est pas renvoyé */
   rapide(c, mien) { const f = this.f = c.peerConnection.createDataChannel('direct', { negotiated: true, id: 77, ordered: false, maxRetransmits: 0 }); f.binaryType = 'arraybuffer'; f.onmessage = e => { if (!mien() || !(e.data instanceof ArrayBuffer) || e.data.byteLength < 8 || e.data.byteLength > 400 || e.data.byteLength % 4) return; const p = new Float32Array(e.data); if (!p.every(Number.isFinite) || p[0] <= this.rseq) return; this.rseq = p[0]; this.geste = p; this.gesteT = this.last = performance.now(); }; }
   montrer(L) { const f = this.f; if (!this.on || !f || f.readyState !== 'open' || f.bufferedAmount > 20000) return; const p = new Float32Array(L.length + 1); p[0] = ++this.seq; p.set(L, 1); try { f.send(p.buffer); } catch (e) { } }
   get frais() { return !!(this.on && !this.cut && this.geste && performance.now() - this.gesteT < 1500); }
 }
+
+/* ============================================================
+   LA SESSION : changer de jeu à deux sans retaper de code.
+   L'un propose, l'autre accepte, les deux pages s'ouvrent sur le nouveau jeu
+   et se retrouvent avec un jeton neuf, tiré au hasard, gardé dans l'onglet.
+   Seuls les jeux de cette liste existent : l'autre appareil envoie un nom, jamais une adresse.
+   ============================================================ */
+const JEUX = {
+  palet: { nom: 'Palet breton', a: 'au palet breton', page: 'palet' },
+  quilles: { nom: 'Quilles finlandaises', a: 'aux quilles', page: 'palet' }
+};
+const BILLET = 'ludaro-session';
+Object.assign(Net.prototype, {
+  /* ---------- se mettre d'accord ---------- */
+  autresJeux() { return Object.keys(JEUX).filter(k => k !== this.jeu); },
+  dispo() { return this.on && !this.cut && !this.depart; },
+  proposer(j) {
+    if (!this.dispo() || !Object.hasOwn(JEUX, j) || j === this.jeu) return; const p = this.prop;
+    if (p && !p.moi && p.jeu === j) return this.repondre(true);
+    this.prop = { jeu: j, moi: true }; this.annoncer('propose', j);
+  },
+  annuler() { const p = this.prop; if (!p || !p.moi || p.va) return; this.prop = null; this.annoncer('non', p.jeu); },
+  repondre(oui) {
+    const p = this.prop; if (!p || p.moi || p.oui) return;
+    if (!oui) { this.prop = null; return this.annoncer('non', p.jeu); }
+    p.oui = true; if (this.host) this.decider(p); else this.annoncer('oui', p.jeu);
+  },
+  annoncer(e, j, t) { this.tell({ k: 'jeu', e, j, t }); this.change(); },
+  noter(s) { this.mot = s; clearTimeout(this.motT); this.motT = setTimeout(() => { this.mot = ''; this.change(); }, 4000); },
+  session(m) {
+    const p = this.prop, j = typeof m.j === 'string' && Object.hasOwn(JEUX, m.j) && m.j !== this.jeu ? m.j : null; if (!j || this.depart) return; const meme = p && p.jeu === j;
+    if (m.e === 'propose') {
+      if (p && p.va) return; if (meme && p.moi) { if (this.host) this.decider(p); else { p.oui = true; this.annoncer('oui', j); } return; }
+      if (p && p.moi && this.host) return; this.prop = { jeu: j, moi: false };
+    } else if (m.e === 'non' && meme && !p.va) { this.prop = null; if (p.moi) this.noter(this.nom + ' préfère continuer.'); }
+    else if (m.e === 'oui' && meme && p.moi && this.host) this.decider(p);
+    else if (m.e === 'va' && meme && (p.moi || p.oui) && !this.host && JETON.test(m.t)) { this.tell({ k: 'jeu', e: 'ok', j }); setTimeout(() => this.partir(j, m.t), 250); }
+    else if (m.e === 'ok' && meme && p.va) this.partir(j, p.va);
+    this.change();
+  },
+  /* l'hôte tire le jeton, et ne part qu'une fois l'autre prévenu */
+  decider(p) { if (p.va) return; p.va = tirage(4).map(x => x.toString(36).padStart(7, '0')).join(''); this.annoncer('va', p.jeu, p.va); setTimeout(() => { if (this.prop === p && !this.depart) { this.prop = null; this.noter('Le changement n’a pas abouti. Réessaie.'); this.change(); } }, 5000); },
+
+  /* ---------- le trajet ---------- */
+  async partir(j, t) {
+    if (this.depart) return; this.depart = true; clearInterval(this.beat); this.oublier(); this.change();
+    try { sessionStorage.setItem(BILLET, JSON.stringify({ jeu: j, host: this.host, j: t, t: Date.now(), a: this.autre })); } catch (e) { this.depart = false; return this.fini(true); }
+    this.voix.quit(); await Promise.race([Promise.resolve().then(() => this.sortir()).catch(() => { }), new Promise(ok => setTimeout(ok, 2500))]);
+    const u = new URL('../' + JEUX[j].page + '/', location.href); u.hash = j; if (u.pathname === location.pathname) { history.replaceState(null, '', u); location.reload(); } else location.replace(u);
+  },
+  /* à l'ouverture de la page : on arrive avec un ami, ou pas */
+  arriver() {
+    let b; try { b = JSON.parse(sessionStorage.getItem(BILLET) || 'null'); sessionStorage.removeItem(BILLET); } catch (e) { } if (!b || b.jeu !== this.jeu || !JETON.test(b.j) || !(Date.now() - b.t < GARDE)) return null;
+    this.oublier(); this.host = !!b.host; this.autre = Id.propre(b.a || {}); this.renouer(b.j); this.trajet = true; if (!this.host) this.next += 900; return {};
+  },
+  attente() { return this.trajet ? 'On retrouve ' + (this.autre.nom || 'ton ami') + '…' : 'Liaison coupée, elle revient toute seule.'; },
+
+  /* ---------- ce qui s'affiche ---------- */
+  question() { // pour le menu du casque : toujours le même objet tant que la proposition tient
+    const p = this.prop; if (!p || p.moi || p.oui) return null;
+    return p.q || (p.q = { t: 'Changer de jeu ?', x: `${this.nom} propose de passer ${JEUX[p.jeu].a}.${this.sauve() ? ' La partie en cours s’arrête.' : ''}`, oui: 'D’accord', non: 'Non merci', f: () => this.repondre(true), g: () => this.repondre(false) });
+  },
+  choix() { // les lignes du menu du casque
+    if (!this.dispo()) return []; const p = this.prop; if (p && p.moi && !p.va) return [{ t: 'Annuler la proposition', f: () => { this.annuler(); return true; } }];
+    return p ? [] : this.autresJeux().map(j => ({ t: 'Passer ' + JEUX[j].a, f: () => { this.proposer(j); return true; } }));
+  },
+  info() { const p = this.prop; return this.depart || p && (p.va || p.oui) ? 'On change de jeu…' : p && p.moi ? `Proposé à ${this.nom}, on attend sa réponse.` : this.mot; },
+  bandeau(btn, visible) { // sur l'écran : un bouton dans le menu, et la question en haut
+    let b = this.el; if (!b) { const s = document.createElement('style'); s.textContent = '#b-jeu{width:100%;margin-top:12px}#session{position:fixed;z-index:60;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(430px,calc(100vw - 24px));box-sizing:border-box;padding:16px 18px;border-radius:14px;background:#fffdf6;color:#14223f;font:500 18px/1.35 Jost,Gabarito,system-ui,sans-serif;box-shadow:0 8px 30px rgba(10,25,45,.4);text-align:center}#session[hidden]{display:none}#session p{margin:0;overflow-wrap:anywhere}#session div{display:flex;gap:10px;margin-top:12px}#session div:empty{display:none}#session button{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-height:48px;padding:0 12px;border:1.5px solid rgba(20,34,63,.4);border-radius:12px;font-weight:600;text-align:center}#session button.fort{background:#14223f;color:#fff;border-color:#14223f}#session button:focus-visible{outline:3px solid #d2691e;outline-offset:2px}body.xr #session{display:none}'; document.head.append(s); b = this.el = document.createElement('div'); b.id = 'session'; b.setAttribute('role', 'status'); b.hidden = true; document.body.append(b); }
+    const q = this.question(), t = q ? q.x : this.info(), p = this.prop, cle = t + '|' + !!q; b.hidden = !t;
+    if (b.cle !== cle) { b.cle = cle; const e = document.createElement('p'), d = document.createElement('div'), mettre = (x, f, fort) => { const k = document.createElement('button'); k.type = 'button'; k.textContent = x; k.onclick = f; if (fort) k.className = 'fort'; d.append(k); }; e.textContent = t; if (q) { mettre(q.non, q.g); mettre(q.oui, q.f, 1); } else if (p && p.moi && !p.va && !p.oui) mettre('Annuler', () => this.annuler()); b.replaceChildren(e, d); }
+    const j = this.autresJeux()[0]; btn.hidden = !(visible && this.dispo() && !p); btn.textContent = 'Passer ' + JEUX[j].a + ' ensemble'; btn.onclick = () => this.proposer(j);
+  }
+});
 
 /* ============================================================
    VERDICT : la fin de partie change selon le match (serré, large,
@@ -1235,7 +1321,7 @@ function MenuCasque(o) {
   }
   function dessiner() {
     const g = panneau.g, M = o.menu(), X = 64, w = W - X * 2, ec = 18; g.clearRect(0, 0, W, HT); zones = [];
-    const texte = couper(g, page ? page.x : M.infos, 40, w), fort = page ? null : M.fort || { t: 'Fermer le menu', f: fermer }, liste = page ? [] : (M.liste || []).filter(Boolean), rangs = Math.ceil(liste.length / 2), sorties = page ? [{ t: 'Annuler', f: () => { page = null; return true; } }, { t: page.oui, f: page.f, fort: 1 }] : [...(chez() ? [{ t: 'Autres jeux', f: ailleurs }] : []), { t: nomSortie(), f: sortir }];
+    const texte = couper(g, page ? page.x : M.infos, 40, w), fort = page ? null : M.fort || { t: 'Fermer le menu', f: fermer }, liste = page ? [] : (M.liste || []).filter(Boolean), rangs = Math.ceil(liste.length / 2), sorties = page ? [{ t: page.non || 'Annuler', f: refuser }, { t: page.oui, f: page.f, fort: 1 }] : [...(chez() ? [{ t: 'Autres jeux', f: ailleurs }] : []), { t: nomSortie(), f: sortir }];
     const hT = texte[0] ? texte.length * 52 + 26 : 0, H = 150 + hT + (fort ? 124 + ec : 0) + rangs * (104 + ec) + (page ? 0 : 34) + 112 + 64; y0 = Math.max(0, (HT - H) / 2); y1 = y0 + H;
     plaque(g, 4, y0 + 4, W - 8, H - 8, 44); g.fillStyle = T.fond; g.fill(); g.lineWidth = 6; g.strokeStyle = T.filet; g.stroke(); let y = y0 + 90; ecrire(g, page ? page.t : M.titre, X, y, 78, T.titre || T.texte, 'left', T.affiche, T.graisse || 400, w); y += 74;
     for (const l of texte) if (l) { ecrire(g, l, X, y + 10, 40, T.doux, 'left', T.police, 400); y += 52; } if (texte[0]) y += 26;
@@ -1249,6 +1335,7 @@ function MenuCasque(o) {
   const chez = () => /\.github\.io$/.test(location.hostname);
   const quitter = () => { fini(); return Promise.resolve(o.quitter()).catch(() => { }); };
   const demander = (q, f) => { page = { t: q.t, x: q.x, oui: q.oui, f }; return true; };
+  const refuser = () => { const p = page; page = null; if (p && p.g) p.g(); return true; };
   function sortir() { const p = o.perte && o.perte(false); return p ? demander({ t: nomSortie() + ' ?', x: p, oui: 'Oui, quitter' }, () => { quitter(); }) : void quitter(); }
   function ailleurs() { const p = o.perte && o.perte(true), f = () => { quitter().then(() => { location.href = '../ludaro/'; }); }; return p ? demander({ t: 'Changer de jeu ?', x: p, oui: 'Oui, changer' }, f) : f(); }
   function choisir(q) { if (q.sur) return demander(q.sur, q.f); return q.f(); }
@@ -1275,9 +1362,10 @@ function MenuCasque(o) {
     const H = o.mains(), now = performance.now(), vu = o.pret(); if (!debut) debut = now;
     H.forEach((h, i) => { const e = E[i]; e.sq = h.sq; e.tr = h.tr; e.clic = h.ok && h.tr && !e.tr0 && now - e.t > 180; if (e.clic) e.t = now; e.tr0 = h.tr; if (e.verrou && !h.sq && !h.tr) e.verrou = false; e.ray.setEnabled(false); e.bout.setEnabled(false); });
     const B2 = H.some(h => h.ok && h.bDown);
-    if (!ouvert && vu && (B2 || (o.auto && o.auto()))) { ouvrir(); H.forEach(muet); return; }
+    if (!ouvert && vu && (B2 || (o.auto && o.auto()) || (o.question && o.question()))) { ouvrir(); H.forEach(muet); return; }
     if (ouvert) {
-      if (B2) { H.forEach(muet); if (page) { page = null; dessiner(); } else fermer(); return; }
+      if (B2) { H.forEach(muet); if (page) { refuser(); dessiner(); } else fermer(); return; }
+      { const q = o.question && o.question(); if (q && page !== q) { page = q; for (const e of E) e.verrou = true; dessiner(); } else if (!q && page && page.g) { page = null; dessiner(); } } // l'autre joueur pose une question, ou la retire
       if (o.enJeu()) mettreEnPause(); cacherJeu(true); // un but ou une fin de partie peut relancer le jeu derrière
       { const c = o.tete(), p = panneau.m.position, f = c.getForwardRay().direction, x = p.x - c.position.x, z = p.z - c.position.z, d = Math.hypot(x, z) || 1; loin = d > 1.7 || (f.x * x + f.z * z) / d / (Math.hypot(f.x, f.z) || 1) < 0.35 ? loin + 1 : 0; if (loin > 70) { loin = 0; placer(); } }
       if (now - tCle > 400) { tCle = now; const k = signer(); if (k !== cle) { cle = k; if (!page) dessiner(); } }
@@ -1315,7 +1403,7 @@ const OPTIONS = [
   { k: 'gfx', label: 'Affichage', v: [['auto', 'Auto'], ['fluide', 'Fluide'], ['beau', 'Beau']] },
   { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
 ];
-const VERSION = +'202612271948' || 1, cfg = { level: 1, dist: 4, but: 12, nb: 4, aide: 2, geste: 'fronde', force: 1.3, vue: 58, gfx: 'auto', sound: true };
+const VERSION = +'202612281250' || 1, cfg = { level: 1, dist: 4, but: 12, nb: 4, aide: 2, geste: 'fronde', force: 1.3, vue: 58, gfx: 'auto', sound: true };
 const garde = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, relis = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 { const s = relis('palet-ar') || {}; for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; }
 
@@ -1326,7 +1414,7 @@ const engine = new BABYLON.Engine(canvas, true, { alpha: true, stencil: false, a
 const scene = new BABYLON.Scene(engine); scene.useRightHandedSystem = true; scene.clearColor = new BABYLON.Color4(0.62, 0.78, 0.87, 1); scene.skipPointerMovePicking = true; scene.skipFrustumClipping = false;
 const cam = new BABYLON.TargetCamera('cam', new V3(1, 1.2, -2.5), scene); cam.minZ = 0.05; cam.maxZ = 900; cam.fov = 0.8;
 let mode = 'solo'; const P = { s: [0, 0], n: [4, 4], tour: 0, ouvre: 0, phase: 'idle', essais: 0, mene: 0, d: null, t: 0, dq: [[], []], m: null, gagnant: -1, best: 9, carreaux: 0, moy: [], nl: 0, regles: null, photo: null, envois: [] };
-const D = batir(scene), snd = new Son(), net = new Net('ludaro-palet-v1-', 'palet-table');
+const D = batir(scene), snd = new Son(), net = new Net('ludaro-palet-v1-', 'palet-table', 'palet');
 // un seul personnage sur la terrasse, habillé la première fois qu'on en a besoin
 const HABITUES = ['soizic', 'yann', 'gwenola', 'fanch'], venus = {};
 function personnage(q) { if (venus[q]) return venus[q]; const p = venus[q] = personne(scene, q, D.mP, D.piste); p.o = D.plat('og', D.mOmbre, 1, 1); p.o.visibility = 0.75; for (const m of p.n.getChildMeshes()) { D.portent.push(m); if (D.sg) D.sg.addShadowCaster(m); m.receiveShadows = false; m.isPickable = false; } return p; }
@@ -1460,6 +1548,7 @@ net.dit = m => {
   else if (m.k === 'etat') { const d = bonnes(m.d), n = nb(m.n, 0, 1e6); if (d && n >= P.nl) attendu.set(n, d); }
   else if (m.k === 'photo' && !net.host) { if (m.f && (P.phase === 'idle' || (nb(m.f.nl, 0, 1e6) > P.nl && !recu.has(P.nl) && P.phase !== 'vol'))) { mode = 'ligne'; if (reprendre(m.f)) placerGens(); } }
 };
+net.sortir = () => xrOn ? xr.baseExperience.exitXRAsync() : null;
 net.change = () => { drawDom(); if (panel.kind) dessiner(); };
 
 /* ---------- l'adversaire vit : il te regarde, suit le palet, respire, lève les bras ---------- */
@@ -1678,14 +1767,15 @@ const casque = MenuCasque({
   pret: () => xrOn && !needPlace && state !== 'accueil', enJeu: () => state === 'jeu', pause, auto: () => state === 'menu' && panel.kind === 'menu' && page === 'menu' && P.phase !== 'fini' && P.phase !== 'idle',
   occupee: h => !!h.drag || !!h.tient, ou: p => V3.TransformCoordinatesToRef(new V3(-0.80, 1.36, -1.05), D.root.computeWorldMatrix(true), p),
   perte: jeux => ami() && jeux ? `Tu quittes la partie et ${amiNom()} se retrouve seul.` : P.phase !== 'fini' && P.phase !== 'idle' && jeux && !ami() ? 'La partie en cours sera perdue.' : '',
+  question: () => net.question(),
   menu: () => {
     const vif = P.phase !== 'fini' && P.phase !== 'idle' && state !== 'placement', seul = mode === 'essai', N = NOMS();
     return {
       titre: vif ? 'Pause' : 'Menu', fort: vif && { t: 'Reprendre', f: () => play(true) },
-      infos: vif ? seul ? 'Entraînement.' : `${N[0]} ${P.s[0]}, ${N[1]} ${P.s[1]}.${ami() ? ' La partie reprend quand vous êtes prêts tous les deux.' : ''}` : '',
+      infos: ami() && net.info() ? net.info() : vif ? seul ? 'Entraînement.' : `${N[0]} ${P.s[0]}, ${N[1]} ${P.s[1]}.${ami() ? ' La partie reprend quand vous êtes prêts tous les deux.' : ''}` : '',
       liste: [
         ...(vif && !ami() ? [{ t: 'Recommencer', sur: { t: 'Recommencer ?', x: 'Le score repart à zéro.', oui: 'Oui, recommencer' }, f: () => play(false) }, { t: 'Changer de partie', sur: { t: 'Changer de partie ?', x: 'La partie en cours sera perdue.', oui: 'Oui, changer' }, f: () => { P.phase = 'idle'; vider(); placerGens(); state = 'menu'; ardoiseSale = true; showPanel('menu'); } }] : []),
-        ami() && { t: net.voix.mic ? 'Couper le micro' : 'Ouvrir le micro', f: () => { net.voix.toggle(); return true; } },
+        ami() && { t: net.voix.mic ? 'Couper le micro' : 'Ouvrir le micro', f: () => { net.voix.toggle(); return true; } }, ...net.choix(),
         ...(state === 'menu' ? [{ t: 'Me recentrer', f: () => { placeFront(); placerDecor(); return true; } }, { t: 'Réglages', f: () => { showPanel('menu'); page = 'reglages'; dessiner(); } }] : [])]
     };
   }
@@ -1796,8 +1886,8 @@ function drawDom() {
   $('sous').textContent = e === 'accueil' ? 'Comment veux-tu jouer ?' : e === 'duo' ? 'Sur le même appareil, on se passe le palet.' : e === 'essai' ? 'Le maître est posé, tu lances sans compter.' : e === 'pause' && fini && mode === 'solo' ? (Verdict.r ? Verdict.r.sous : '') : e === 'pause' && ami() && net.cut ? 'Liaison coupée, elle revient toute seule.' : ''; $('sous').hidden = !$('sous').textContent; $('note').textContent = vrOk ? 'En VR, tu joues sur une terrasse face à la mer d’Iroise.' : 'Pour jouer en VR ou en AR, ouvre cette page dans un casque Quest.'; $('arriere').hidden = e === 'accueil' || e === 'pause';
   $('gens').innerHTML = opt('level').v.map((v, i) => `<button type="button" id="o-level-${i}" aria-pressed="${cfg.level === v[0]}"><b>${v[1]}</b><span>${v[2]}</span></button>`).join(''); $('o-partie').innerHTML = e === 'ligne' && !(relie && net.host) ? '' : (e === 'essai' ? ['dist', 'aide'] : ['dist', 'but']).map(k => segment(opt(k))).join(''); $('options').innerHTML = OPTIONS.filter(o => !['level', 'dist', 'but'].includes(o.k) && (!o.xr || (o.k === 'vue' ? arOk : arOk || vrOk))).map(segment).join('');
   for (const o of OPTIONS) o.v.forEach((v, i) => { for (const b of document.querySelectorAll(`#o-${o.k}-${i}`)) b.onclick = () => { setOpt(o.k, v[0]); const q = $(`o-${o.k}-${i}`); q && q.focus(); }; });
-  { const st = net.status, att = st === 'attente'; $('moncode').hidden = !att; $('lecode').textContent = net.code; $('creer').hidden = relie || att || !LIGNE_OK; $('creer').disabled = st === 'ouverture' || st === 'recherche'; $('rejoindre').hidden = relie || att || !LIGNE_OK; $('etatnet').textContent = !LIGNE_OK ? 'Le jeu en ligne marche depuis la page publiée du jeu, pas depuis cet aperçu.' : net.err || (relie ? (net.cut ? 'Liaison coupée, elle revient toute seule.' : net.nom + (amiPret ? ' est là et t’attend.' : ' est connecté.' + (net.host ? '' : ' La distance se règle de son côté.'))) : { ouverture: 'Ouverture de la partie…', recherche: 'Recherche de ton ami…', attente: 'La partie commencera quand il aura rejoint.', parti: 'Ton ami est parti.' }[st] || 'Crée une partie, ou tape le code de ton ami.');
-    const v = net.voix, t = v.err || (v.mic ? 'Micro ouvert, couper' : 'Micro coupé, ouvrir'); $('b-micro').hidden = !relie || (e !== 'ligne' && e !== 'pause'); $('b-micro').textContent = t; $('micro').hidden = !relie; for (const b of [$('b-micro'), $('micro')]) b.setAttribute('aria-pressed', v.mic); $('micro').setAttribute('aria-label', v.mic ? 'Couper le micro' : 'Ouvrir le micro'); }
+  { const st = net.status, att = st === 'attente'; $('moncode').hidden = !att; $('lecode').textContent = net.code; $('creer').hidden = relie || att || !LIGNE_OK; $('creer').disabled = st === 'ouverture' || st === 'recherche'; $('rejoindre').hidden = relie || att || !LIGNE_OK; $('etatnet').textContent = !LIGNE_OK ? 'Le jeu en ligne marche depuis la page publiée du jeu, pas depuis cet aperçu.' : net.err || (relie ? (net.cut ? net.attente() : net.nom + (amiPret ? ' est là et t’attend.' : ' est connecté.' + (net.host ? '' : ' La distance se règle de son côté.'))) : { ouverture: 'Ouverture de la partie…', recherche: 'Recherche de ton ami…', attente: 'La partie commencera quand il aura rejoint.', parti: 'Ton ami est parti.' }[st] || 'Crée une partie, ou tape le code de ton ami.');
+    const v = net.voix, t = v.err || (v.mic ? 'Micro ouvert, couper' : 'Micro coupé, ouvrir'); $('b-micro').hidden = !relie || (e !== 'ligne' && e !== 'pause'); $('b-micro').textContent = t; $('micro').hidden = !relie; for (const b of [$('b-micro'), $('micro')]) b.setAttribute('aria-pressed', v.mic); $('micro').setAttribute('aria-label', v.mic ? 'Couper le micro' : 'Ouvrir le micro'); net.bandeau($('b-jeu'), e === 'ligne' || e === 'pause'); }
   $('bilan').hidden = mode === 'essai'; $('n-a').textContent = NOMS()[0]; $('n-b').textContent = NOMS()[1]; $('b-a').textContent = P.s[0]; $('b-b').textContent = P.s[1]; $('stats').innerHTML = bilan().map(q => `<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('');
   document.querySelector('.go').hidden = !joue; $('ar').hidden = !arOk; $('vr').hidden = !vrOk; const casque = arOk || vrOk, l = e === 'pause' ? (fini ? 'Revanche' : 'Reprendre') : 'Jouer'; $('vr').textContent = l + ' en VR'; $('ar').textContent = l + ' en AR'; $('ar').classList.toggle('fort', !vrOk); $('essai').textContent = casque ? l + ' sur cet écran' : l; $('essai').classList.toggle('fort', !casque); $('changer').hidden = !window.changerJeu || e !== 'accueil'; $('regler').hidden = e === 'reglages' || e === 'regles'; $('regles').hidden = e === 'regles' || e === 'pause'; $('retour').hidden = !(e === 'pause' || (e === 'ligne' && (relie || net.status === 'attente'))); $('retour').textContent = e === 'ligne' ? 'Annuler' : 'Quitter la partie';
 }
@@ -1810,7 +1900,7 @@ $('changer').onclick = () => { location.hash = 'quilles'; location.reload(); }; 
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'Escape') state === 'jeu' ? pause() : state === 'menu' && P.phase !== 'fini' && play(true); }); let port0 = innerWidth < innerHeight; addEventListener('resize', () => { engine.resize(); if (portrait() !== port0) { port0 = portrait(); placerGens(); } }); document.addEventListener('visibilitychange', () => { lastT = performance.now(); if (!document.hidden && state === 'jeu') eveil(true); });
 (async () => { const tel = /Android/.test(navigator.userAgent) && /Mobile/.test(navigator.userAgent) && !/Oculus|Quest|Pico/i.test(navigator.userAgent), va = async m => { try { return !!navigator.xr && !tel && await navigator.xr.isSessionSupported(m); } catch (e) { return false; } }; vrOk = await va('immersive-vr'); arOk = await va('immersive-ar'); drawDom(); })(); // un téléphone n'a pas de manettes : il joue au doigt
 home(); startQuality(); engine.runRenderLoop(() => scene.render());
-if (LIGNE_OK) { const g = net.restore(); if (g) { mode = 'ligne'; net.set('connecte'); if (g.p && g.p.f && reprendre(g.p.f)) { P.envois = Array.isArray(g.p.e) ? g.p.e : []; const l = P.envois.find(q => q.k === 'lancer' && q.n === P.nl); if (l && P.tour === 0) { P.envois = P.envois.filter(q => q.n < P.nl); lancer(l.p, l.q, l.v, l.spin, l.w); } state = 'menu'; vue = 'pause'; } else vue = 'ligne'; placerDecor(); drawDom(); } else if (/^#palet-\d{6}$/.test(location.hash)) { vue = 'ligne'; $('code').value = location.hash.slice(7); drawDom(); } }
+if (LIGNE_OK) { const g = net.arriver() || net.restore(); if (g) { mode = 'ligne'; net.set('connecte'); if (g.p && g.p.f && reprendre(g.p.f)) { P.envois = Array.isArray(g.p.e) ? g.p.e : []; const l = P.envois.find(q => q.k === 'lancer' && q.n === P.nl); if (l && P.tour === 0) { P.envois = P.envois.filter(q => q.n < P.nl); lancer(l.p, l.q, l.v, l.spin, l.w); } state = 'menu'; vue = 'pause'; } else vue = 'ligne'; placerDecor(); drawDom(); } else if (/^#palet-\d{6}$/.test(location.hash)) { vue = 'ligne'; $('code').value = location.hash.slice(7); drawDom(); } }
 if (document.fonts) Promise.all([document.fonts.load('40px "Abril Fatface"'), document.fonts.load('40px Jost'), document.fonts.load('600 40px Jost')]).then(() => { D.graver(); ardoiseSale = true; hudSale = true; });
 $('charge').remove();
 if (window.__banc) window.__j = { P, monde, cfg, pieces, D, cam, camS, bot, flat, hands, scene, engine, play, nouvelle, compte, lancer, corriger, vitesseMain, arret, lancerBot: () => bot.preparer(), get state() { return state; }, get mode() { return mode; }, set mode(v) { mode = v; }, net, rival, venus, Gestes, fn: { viserLob, assiette }, recu, attendu, pause, home, enterXR, get amiPret() { return amiPret; }, get xrOn() { return xrOn; }, setOpt, panel, casque, placeFront, joie, setQuality, get mains() { return mainsVR; }, update, FORCE, main0, classement };
@@ -2490,6 +2580,8 @@ class Voice {
    La voix et l'identité passent aussi par ici.
    ============================================================ */
 const PEER_LIB = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js', GARDE = 180000;
+/* à augmenter seulement quand les messages échangés changent : deux pages de même PROTO jouent ensemble */
+const PROTO = 1;
 
 /* Trop de codes faux : on attend 5 minutes, puis 10, 20… une heure au plus. Le compte est commun aux jeux du site. */
 const ESSAIS = {
@@ -2509,14 +2601,16 @@ const ESSAIS = {
   bon() { this.noter({ t: [], fin: 0, n: 0 }); },
   mot() { const m = Math.ceil(this.attente() / 60000); return `Trop de codes faux. Réessaie dans ${m} minute${m > 1 ? 's' : ''}.`; }
 };
-const tirage = n => { const a = crypto.getRandomValues(new Uint32Array(n)); return Array.from(a); };
+const JETON = /^[a-z0-9]{16,60}$/, tirage = n => { const a = crypto.getRandomValues(new Uint32Array(n)); return Array.from(a); };
 
 class Net {
-  constructor(prefixe, cle) { // prefixe : le jeu ; cle : où garder la partie si la page se recharge
-    this.prefixe = prefixe; this.cle = cle; this.on = this.host = false; this.status = ''; this.code = ''; this.err = ''; this.jeton = ''; this.cut = 0; this.last = 0; this.lat = 0.03; this.autre = Id.inconnu(); this.geste = null; this.gesteT = 0; this.change = () => { }; this.dit = () => { }; this.sauve = () => null;
+  constructor(prefixe, cle, jeu) { // prefixe : la salle du jeu ; cle : où garder la partie si la page se recharge ; jeu : son nom dans JEUX (session.js)
+    this.jeu = jeu; this.prop = this.vieux = null; this.depart = this.trajet = false; this.mot = ''; this.sortir = () => { }; this.prefixe = prefixe; this.cle = cle; this.on = this.host = false; this.status = ''; this.code = ''; this.err = ''; this.jeton = ''; this.cut = 0; this.last = 0; this.lat = 0.03; this.autre = Id.inconnu(); this.geste = null; this.gesteT = 0; this.change = () => { }; this.dit = () => { }; this.sauve = () => null;
     this.voix = new Voice(this); this.voix.onChange = () => this.change();
   }
   get nom() { return this.autre.nom || 'Ton ami'; }
+  /* le code ne sert qu'à la première rencontre ; ensuite, on se retrouve à une adresse secrète */
+  get adresse() { return this.jeton && (this.on || !this.host) ? 'ludaro-s-' + this.jeton : this.prefixe + this.code; }
   presenter() { this.tell(Id.dire()); }
   lib() { return window.Peer ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = PEER_LIB; s.integrity = 'sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu'; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => no(new Error('lib')); document.head.append(s); }); }
   set(st) { this.status = st; this.change(); }
@@ -2536,7 +2630,7 @@ class Net {
   async join(code) {
     if (ESSAIS.attente()) return this.error(new Error('pause'));
     this.close(true); this.host = false; this.code = code; this.jeton = ''; this.set('recherche');
-    try { const p = await this.open(undefined); this.fail = e => { if (!this.on) this.error(e); }; this.link(p.connect(this.prefixe + code, { reliable: true, serialization: 'json', metadata: { v: VERSION } })); this.timer = setTimeout(() => { if (!this.on) this.error(new Error('direct')); }, 15000); } catch (e) { this.error(e); }
+    try { const p = await this.open(undefined); this.fail = e => { if (!this.on) this.error(e); }; this.link(p.connect(this.prefixe + code, { reliable: true, serialization: 'json', metadata: { v: VERSION, p: PROTO } })); this.timer = setTimeout(() => { if (!this.on) this.error(new Error('direct')); }, 15000); } catch (e) { this.error(e); }
   }
   error(e) {
     const m = { complet: 'Cette partie est déjà complète.', direct: 'La liaison directe n’aboutit pas. Essayez sur le même Wi-Fi.', version: 'Vos deux pages n’ont pas la même version du jeu. Rechargez-les toutes les deux, puis recommencez.' }[e && e.message];
@@ -2545,32 +2639,112 @@ class Net {
   }
   link(c) {
     const av = this.conn; this.conn = c; if (av && av !== c) try { av.close(); } catch (e) { } const mien = () => this.conn === c;
-    c.on('open', () => { if (!mien()) return; this.rapide(c, mien); if (!this.host) return; if (+(c.metadata || {}).v !== VERSION) { c.send({ k: 'version' }); setTimeout(() => c.close(), 500); this.conn = null; this.err = 'Ton ami a une autre version du jeu. Rechargez vos deux pages.'; return this.change(); } c.send({ k: 'bonjour', v: VERSION, j: this.jeton }); this.pret(); });
-    c.on('data', m => { if (!mien() || !m || typeof m !== 'object') return; this.last = performance.now(); if (m.k === 'bonjour' && !this.host) { if (+m.v !== VERSION) return this.error(new Error('version')); ESSAIS.bon(); this.jeton = String(m.j || ''); this.pret(); } else if (m.k === 'version' || m.k === 'complet') this.error(new Error(m.k)); else if (m.k === 'adieu') this.fini(); else if (m.k === 'vie') { if (Number.isFinite(m.t)) this.tell({ k: 'echo', t: m.t }); } else if (m.k === 'echo') { const l = (performance.now() - m.t) / 2000; if (l >= 0 && l < 2) this.lat += (l - this.lat) * (l < this.lat ? 0.6 : 0.2); } else if (m.k === 'mic' || m.k === 'rtc') this.voix.signal(m); else if (m.k === 'moi') { this.autre = Id.propre(m); this.dit({ k: '_identite' }); this.change(); } else if (this.on) this.dit(m); });
+    c.on('open', () => { if (!mien()) return; this.rapide(c, mien); if (!this.host) return; if (+(c.metadata || {}).p !== PROTO) { c.send({ k: 'version' }); setTimeout(() => c.close(), 500); this.conn = null; this.err = 'Ton ami a une autre version du jeu. Rechargez vos deux pages.'; return this.change(); } c.send({ k: 'bonjour', v: VERSION, p: PROTO, j: this.jeton }); this.pret(); });
+    c.on('data', m => { if (!mien() || !m || typeof m !== 'object') return; this.last = performance.now(); if (m.k === 'bonjour' && !this.host) { if (+m.p !== PROTO || !JETON.test(m.j)) return this.error(new Error('version')); ESSAIS.bon(); this.jeton = m.j; this.pret(); } else if (m.k === 'version' || m.k === 'complet') this.error(new Error(m.k)); else if (m.k === 'adieu') this.fini(); else if (m.k === 'jeu') this.session(m); else if (m.k === 'vie') { if (Number.isFinite(m.t)) this.tell({ k: 'echo', t: m.t }); } else if (m.k === 'echo') { const l = (performance.now() - m.t) / 2000; if (l >= 0 && l < 2) this.lat += (l - this.lat) * (l < this.lat ? 0.6 : 0.2); } else if (m.k === 'mic' || m.k === 'rtc') this.voix.signal(m); else if (m.k === 'moi') { this.autre = Id.propre(m); this.dit({ k: '_identite' }); this.change(); } else if (this.on) this.dit(m); });
     c.on('close', () => { if (mien()) this.on ? this.drop() : (this.conn = null); }); c.on('error', () => { if (mien() && this.on) this.drop(); });
   }
-  pret() { const encore = this.on; clearTimeout(this.timer); this.fail = null; this.cut = 0; this.err = ''; this.on = true; this.last = this.tick = performance.now(); clearInterval(this.beat); this.beat = setInterval(() => this.pulse(), 1000); this.seq = 0; this.rseq = -1; this.geste = null; this.set('connecte'); this.presenter(); if (encore) this.voix.back(); this.tell({ k: 'vie', t: this.last }); this.dit({ k: encore ? '_retour' : '_connecte' }); }
+  pret() { const encore = this.on; this.trajet = false; if (encore && this.vieux) { this.vieux.destroy(); this.vieux = null; } if (!encore && this.host) setTimeout(() => this.fermerCode(), 1200); clearTimeout(this.timer); this.fail = null; this.cut = 0; this.err = ''; this.on = true; this.last = this.tick = performance.now(); clearInterval(this.beat); this.beat = setInterval(() => this.pulse(), 1000); this.seq = 0; this.rseq = -1; this.geste = null; this.set('connecte'); this.presenter(); if (encore) this.voix.back(); this.tell({ k: 'vie', t: this.last }); this.dit({ k: encore ? '_retour' : '_connecte' }); }
+  /* ton ami est entré : le code est retiré, plus personne ne peut l'essayer */
+  async fermerCode() {
+    if (!this.on || this.depart || this.vieux || !this.peer) return; const v = this.vieux = this.peer;
+    try { await this.open(this.adresse); } catch (e) { if (this.peer && this.peer !== v) this.peer.destroy(); } v.disconnect();
+  }
   /* coupures : la partie est gardée trois minutes */
   pulse() { const now = performance.now(), dormi = now - this.tick > 3500; this.tick = now; if (this.cut) return this.retry(now); if (dormi) this.last = Math.max(this.last, now - 3000); this.tell({ k: 'vie', t: now }); this.garder(); if (now - this.last > 6000) this.drop(); }
-  drop() { if (!this.on || this.cut) return; const c = this.conn; this.conn = null; if (c) try { c.close(); } catch (e) { } this.cut = this.tick = performance.now(); this.next = 0; this.fail = null; this.f = null; this.geste = null; this.voix.cut(); this.dit({ k: '_coupe' }); this.change(); }
+  drop() { if (!this.on || this.cut || this.depart) return; this.prop = null; if (this.vieux) { this.vieux.destroy(); if (this.peer === this.vieux) this.peer = null; this.vieux = null; } const c = this.conn; this.conn = null; if (c) try { c.close(); } catch (e) { } this.cut = this.tick = performance.now(); this.next = 0; this.fail = null; this.f = null; this.geste = null; this.voix.cut(); this.dit({ k: '_coupe' }); this.change(); }
   async retry(now) {
     if (now - this.cut > GARDE) return this.fini(); if (now < this.next || this.busy) return; this.next = now + 4500; this.busy = true;
-    try { let p = this.peer; if (!p || p.destroyed) p = await this.open(this.host ? this.prefixe + this.code : undefined); if (this.cut && !this.host) this.link(p.connect(this.prefixe + this.code, { reliable: true, serialization: 'json', metadata: { v: VERSION, j: this.jeton } })); } catch (e) { if (this.peer) this.peer.destroy(); } finally { this.busy = false; }
+    try { let p = this.peer; if (!p || p.destroyed) p = await this.open(this.host ? this.adresse : undefined); if (this.cut && !this.host) this.link(p.connect(this.adresse, { reliable: true, serialization: 'json', metadata: { v: VERSION, p: PROTO, j: this.jeton } })); } catch (e) { if (this.peer) this.peer.destroy(); } finally { this.busy = false; }
   }
-  garder() { try { sessionStorage.setItem(this.cle, JSON.stringify({ v: VERSION, code: this.code, host: this.host, j: this.jeton, t: Date.now(), p: this.sauve() })); } catch (e) { } }
+  garder() { if (!this.depart) try { sessionStorage.setItem(this.cle, JSON.stringify({ v: VERSION, code: this.code, host: this.host, j: this.jeton, t: Date.now(), p: this.sauve() })); } catch (e) { } }
   oublier() { try { sessionStorage.removeItem(this.cle); } catch (e) { } }
   restore() { // page rechargée en pleine partie : rend ce qui était gardé, ou rien
-    let r; try { r = JSON.parse(sessionStorage.getItem(this.cle) || 'null'); } catch (e) { } this.oublier(); if (!r || r.v !== VERSION || !/^\d{6}$/.test(r.code) || !(Date.now() - r.t < GARDE)) return null;
-    this.host = !!r.host; this.code = r.code; this.jeton = String(r.j); this.on = true; this.status = 'connecte'; this.cut = this.tick = performance.now(); this.next = this.cut + 600; this.beat = setInterval(() => this.pulse(), 1000); return r;
+    let r; try { r = JSON.parse(sessionStorage.getItem(this.cle) || 'null'); } catch (e) { } this.oublier(); if (!r || r.v !== VERSION || !JETON.test(r.j) || !(Date.now() - r.t < GARDE)) return null;
+    this.host = !!r.host; this.code = String(r.code); this.renouer(r.j); return r;
   }
+  renouer(j) { this.jeton = j; this.on = true; this.status = 'connecte'; this.cut = this.tick = performance.now(); this.next = this.cut + 600; this.beat = setInterval(() => this.pulse(), 1000); }
   fini(dire) { if (!this.on) return; if (dire) this.tell({ k: 'adieu' }); this.close(true); this.set('parti'); this.dit({ k: '_parti' }); }
-  close(muet) { clearInterval(this.beat); this.voix.quit(); this.f = null; this.geste = null; this.autre = Id.inconnu(); clearTimeout(this.timer); this.on = false; this.cut = 0; this.fail = null; this.err = ''; this.oublier(); const c = this.conn, p = this.peer; this.conn = this.peer = null; setTimeout(() => { if (c) try { c.close(); } catch (e) { } if (p) p.destroy(); }, 250); this.code = ''; if (!muet) this.set(''); }
+  close(muet) { clearInterval(this.beat); this.prop = null; this.trajet = false; const w = this.vieux; this.vieux = null; if (w) setTimeout(() => w.destroy(), 250); this.voix.quit(); this.f = null; this.geste = null; this.autre = Id.inconnu(); clearTimeout(this.timer); this.on = false; this.cut = 0; this.fail = null; this.err = ''; this.oublier(); const c = this.conn, p = this.peer; this.conn = this.peer = null; setTimeout(() => { if (c) try { c.close(); } catch (e) { } if (p) p.destroy(); }, 250); this.code = ''; if (!muet) this.set(''); }
   tell(m) { if (this.on && this.conn && this.conn.open) this.conn.send(m); }
   /* gestes : seule la dernière position compte, un paquet perdu n'est pas renvoyé */
   rapide(c, mien) { const f = this.f = c.peerConnection.createDataChannel('direct', { negotiated: true, id: 77, ordered: false, maxRetransmits: 0 }); f.binaryType = 'arraybuffer'; f.onmessage = e => { if (!mien() || !(e.data instanceof ArrayBuffer) || e.data.byteLength < 8 || e.data.byteLength > 400 || e.data.byteLength % 4) return; const p = new Float32Array(e.data); if (!p.every(Number.isFinite) || p[0] <= this.rseq) return; this.rseq = p[0]; this.geste = p; this.gesteT = this.last = performance.now(); }; }
   montrer(L) { const f = this.f; if (!this.on || !f || f.readyState !== 'open' || f.bufferedAmount > 20000) return; const p = new Float32Array(L.length + 1); p[0] = ++this.seq; p.set(L, 1); try { f.send(p.buffer); } catch (e) { } }
   get frais() { return !!(this.on && !this.cut && this.geste && performance.now() - this.gesteT < 1500); }
 }
+
+/* ============================================================
+   LA SESSION : changer de jeu à deux sans retaper de code.
+   L'un propose, l'autre accepte, les deux pages s'ouvrent sur le nouveau jeu
+   et se retrouvent avec un jeton neuf, tiré au hasard, gardé dans l'onglet.
+   Seuls les jeux de cette liste existent : l'autre appareil envoie un nom, jamais une adresse.
+   ============================================================ */
+const JEUX = {
+  palet: { nom: 'Palet breton', a: 'au palet breton', page: 'palet' },
+  quilles: { nom: 'Quilles finlandaises', a: 'aux quilles', page: 'palet' }
+};
+const BILLET = 'ludaro-session';
+Object.assign(Net.prototype, {
+  /* ---------- se mettre d'accord ---------- */
+  autresJeux() { return Object.keys(JEUX).filter(k => k !== this.jeu); },
+  dispo() { return this.on && !this.cut && !this.depart; },
+  proposer(j) {
+    if (!this.dispo() || !Object.hasOwn(JEUX, j) || j === this.jeu) return; const p = this.prop;
+    if (p && !p.moi && p.jeu === j) return this.repondre(true);
+    this.prop = { jeu: j, moi: true }; this.annoncer('propose', j);
+  },
+  annuler() { const p = this.prop; if (!p || !p.moi || p.va) return; this.prop = null; this.annoncer('non', p.jeu); },
+  repondre(oui) {
+    const p = this.prop; if (!p || p.moi || p.oui) return;
+    if (!oui) { this.prop = null; return this.annoncer('non', p.jeu); }
+    p.oui = true; if (this.host) this.decider(p); else this.annoncer('oui', p.jeu);
+  },
+  annoncer(e, j, t) { this.tell({ k: 'jeu', e, j, t }); this.change(); },
+  noter(s) { this.mot = s; clearTimeout(this.motT); this.motT = setTimeout(() => { this.mot = ''; this.change(); }, 4000); },
+  session(m) {
+    const p = this.prop, j = typeof m.j === 'string' && Object.hasOwn(JEUX, m.j) && m.j !== this.jeu ? m.j : null; if (!j || this.depart) return; const meme = p && p.jeu === j;
+    if (m.e === 'propose') {
+      if (p && p.va) return; if (meme && p.moi) { if (this.host) this.decider(p); else { p.oui = true; this.annoncer('oui', j); } return; }
+      if (p && p.moi && this.host) return; this.prop = { jeu: j, moi: false };
+    } else if (m.e === 'non' && meme && !p.va) { this.prop = null; if (p.moi) this.noter(this.nom + ' préfère continuer.'); }
+    else if (m.e === 'oui' && meme && p.moi && this.host) this.decider(p);
+    else if (m.e === 'va' && meme && (p.moi || p.oui) && !this.host && JETON.test(m.t)) { this.tell({ k: 'jeu', e: 'ok', j }); setTimeout(() => this.partir(j, m.t), 250); }
+    else if (m.e === 'ok' && meme && p.va) this.partir(j, p.va);
+    this.change();
+  },
+  /* l'hôte tire le jeton, et ne part qu'une fois l'autre prévenu */
+  decider(p) { if (p.va) return; p.va = tirage(4).map(x => x.toString(36).padStart(7, '0')).join(''); this.annoncer('va', p.jeu, p.va); setTimeout(() => { if (this.prop === p && !this.depart) { this.prop = null; this.noter('Le changement n’a pas abouti. Réessaie.'); this.change(); } }, 5000); },
+
+  /* ---------- le trajet ---------- */
+  async partir(j, t) {
+    if (this.depart) return; this.depart = true; clearInterval(this.beat); this.oublier(); this.change();
+    try { sessionStorage.setItem(BILLET, JSON.stringify({ jeu: j, host: this.host, j: t, t: Date.now(), a: this.autre })); } catch (e) { this.depart = false; return this.fini(true); }
+    this.voix.quit(); await Promise.race([Promise.resolve().then(() => this.sortir()).catch(() => { }), new Promise(ok => setTimeout(ok, 2500))]);
+    const u = new URL('../' + JEUX[j].page + '/', location.href); u.hash = j; if (u.pathname === location.pathname) { history.replaceState(null, '', u); location.reload(); } else location.replace(u);
+  },
+  /* à l'ouverture de la page : on arrive avec un ami, ou pas */
+  arriver() {
+    let b; try { b = JSON.parse(sessionStorage.getItem(BILLET) || 'null'); sessionStorage.removeItem(BILLET); } catch (e) { } if (!b || b.jeu !== this.jeu || !JETON.test(b.j) || !(Date.now() - b.t < GARDE)) return null;
+    this.oublier(); this.host = !!b.host; this.autre = Id.propre(b.a || {}); this.renouer(b.j); this.trajet = true; if (!this.host) this.next += 900; return {};
+  },
+  attente() { return this.trajet ? 'On retrouve ' + (this.autre.nom || 'ton ami') + '…' : 'Liaison coupée, elle revient toute seule.'; },
+
+  /* ---------- ce qui s'affiche ---------- */
+  question() { // pour le menu du casque : toujours le même objet tant que la proposition tient
+    const p = this.prop; if (!p || p.moi || p.oui) return null;
+    return p.q || (p.q = { t: 'Changer de jeu ?', x: `${this.nom} propose de passer ${JEUX[p.jeu].a}.${this.sauve() ? ' La partie en cours s’arrête.' : ''}`, oui: 'D’accord', non: 'Non merci', f: () => this.repondre(true), g: () => this.repondre(false) });
+  },
+  choix() { // les lignes du menu du casque
+    if (!this.dispo()) return []; const p = this.prop; if (p && p.moi && !p.va) return [{ t: 'Annuler la proposition', f: () => { this.annuler(); return true; } }];
+    return p ? [] : this.autresJeux().map(j => ({ t: 'Passer ' + JEUX[j].a, f: () => { this.proposer(j); return true; } }));
+  },
+  info() { const p = this.prop; return this.depart || p && (p.va || p.oui) ? 'On change de jeu…' : p && p.moi ? `Proposé à ${this.nom}, on attend sa réponse.` : this.mot; },
+  bandeau(btn, visible) { // sur l'écran : un bouton dans le menu, et la question en haut
+    let b = this.el; if (!b) { const s = document.createElement('style'); s.textContent = '#b-jeu{width:100%;margin-top:12px}#session{position:fixed;z-index:60;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(430px,calc(100vw - 24px));box-sizing:border-box;padding:16px 18px;border-radius:14px;background:#fffdf6;color:#14223f;font:500 18px/1.35 Jost,Gabarito,system-ui,sans-serif;box-shadow:0 8px 30px rgba(10,25,45,.4);text-align:center}#session[hidden]{display:none}#session p{margin:0;overflow-wrap:anywhere}#session div{display:flex;gap:10px;margin-top:12px}#session div:empty{display:none}#session button{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-height:48px;padding:0 12px;border:1.5px solid rgba(20,34,63,.4);border-radius:12px;font-weight:600;text-align:center}#session button.fort{background:#14223f;color:#fff;border-color:#14223f}#session button:focus-visible{outline:3px solid #d2691e;outline-offset:2px}body.xr #session{display:none}'; document.head.append(s); b = this.el = document.createElement('div'); b.id = 'session'; b.setAttribute('role', 'status'); b.hidden = true; document.body.append(b); }
+    const q = this.question(), t = q ? q.x : this.info(), p = this.prop, cle = t + '|' + !!q; b.hidden = !t;
+    if (b.cle !== cle) { b.cle = cle; const e = document.createElement('p'), d = document.createElement('div'), mettre = (x, f, fort) => { const k = document.createElement('button'); k.type = 'button'; k.textContent = x; k.onclick = f; if (fort) k.className = 'fort'; d.append(k); }; e.textContent = t; if (q) { mettre(q.non, q.g); mettre(q.oui, q.f, 1); } else if (p && p.moi && !p.va && !p.oui) mettre('Annuler', () => this.annuler()); b.replaceChildren(e, d); }
+    const j = this.autresJeux()[0]; btn.hidden = !(visible && this.dispo() && !p); btn.textContent = 'Passer ' + JEUX[j].a + ' ensemble'; btn.onclick = () => this.proposer(j);
+  }
+});
 
 /* ============================================================
    VERDICT : la fin de partie change selon le match (serré, large,
@@ -2668,7 +2842,7 @@ function MenuCasque(o) {
   }
   function dessiner() {
     const g = panneau.g, M = o.menu(), X = 64, w = W - X * 2, ec = 18; g.clearRect(0, 0, W, HT); zones = [];
-    const texte = couper(g, page ? page.x : M.infos, 40, w), fort = page ? null : M.fort || { t: 'Fermer le menu', f: fermer }, liste = page ? [] : (M.liste || []).filter(Boolean), rangs = Math.ceil(liste.length / 2), sorties = page ? [{ t: 'Annuler', f: () => { page = null; return true; } }, { t: page.oui, f: page.f, fort: 1 }] : [...(chez() ? [{ t: 'Autres jeux', f: ailleurs }] : []), { t: nomSortie(), f: sortir }];
+    const texte = couper(g, page ? page.x : M.infos, 40, w), fort = page ? null : M.fort || { t: 'Fermer le menu', f: fermer }, liste = page ? [] : (M.liste || []).filter(Boolean), rangs = Math.ceil(liste.length / 2), sorties = page ? [{ t: page.non || 'Annuler', f: refuser }, { t: page.oui, f: page.f, fort: 1 }] : [...(chez() ? [{ t: 'Autres jeux', f: ailleurs }] : []), { t: nomSortie(), f: sortir }];
     const hT = texte[0] ? texte.length * 52 + 26 : 0, H = 150 + hT + (fort ? 124 + ec : 0) + rangs * (104 + ec) + (page ? 0 : 34) + 112 + 64; y0 = Math.max(0, (HT - H) / 2); y1 = y0 + H;
     plaque(g, 4, y0 + 4, W - 8, H - 8, 44); g.fillStyle = T.fond; g.fill(); g.lineWidth = 6; g.strokeStyle = T.filet; g.stroke(); let y = y0 + 90; ecrire(g, page ? page.t : M.titre, X, y, 78, T.titre || T.texte, 'left', T.affiche, T.graisse || 400, w); y += 74;
     for (const l of texte) if (l) { ecrire(g, l, X, y + 10, 40, T.doux, 'left', T.police, 400); y += 52; } if (texte[0]) y += 26;
@@ -2682,6 +2856,7 @@ function MenuCasque(o) {
   const chez = () => /\.github\.io$/.test(location.hostname);
   const quitter = () => { fini(); return Promise.resolve(o.quitter()).catch(() => { }); };
   const demander = (q, f) => { page = { t: q.t, x: q.x, oui: q.oui, f }; return true; };
+  const refuser = () => { const p = page; page = null; if (p && p.g) p.g(); return true; };
   function sortir() { const p = o.perte && o.perte(false); return p ? demander({ t: nomSortie() + ' ?', x: p, oui: 'Oui, quitter' }, () => { quitter(); }) : void quitter(); }
   function ailleurs() { const p = o.perte && o.perte(true), f = () => { quitter().then(() => { location.href = '../ludaro/'; }); }; return p ? demander({ t: 'Changer de jeu ?', x: p, oui: 'Oui, changer' }, f) : f(); }
   function choisir(q) { if (q.sur) return demander(q.sur, q.f); return q.f(); }
@@ -2708,9 +2883,10 @@ function MenuCasque(o) {
     const H = o.mains(), now = performance.now(), vu = o.pret(); if (!debut) debut = now;
     H.forEach((h, i) => { const e = E[i]; e.sq = h.sq; e.tr = h.tr; e.clic = h.ok && h.tr && !e.tr0 && now - e.t > 180; if (e.clic) e.t = now; e.tr0 = h.tr; if (e.verrou && !h.sq && !h.tr) e.verrou = false; e.ray.setEnabled(false); e.bout.setEnabled(false); });
     const B2 = H.some(h => h.ok && h.bDown);
-    if (!ouvert && vu && (B2 || (o.auto && o.auto()))) { ouvrir(); H.forEach(muet); return; }
+    if (!ouvert && vu && (B2 || (o.auto && o.auto()) || (o.question && o.question()))) { ouvrir(); H.forEach(muet); return; }
     if (ouvert) {
-      if (B2) { H.forEach(muet); if (page) { page = null; dessiner(); } else fermer(); return; }
+      if (B2) { H.forEach(muet); if (page) { refuser(); dessiner(); } else fermer(); return; }
+      { const q = o.question && o.question(); if (q && page !== q) { page = q; for (const e of E) e.verrou = true; dessiner(); } else if (!q && page && page.g) { page = null; dessiner(); } } // l'autre joueur pose une question, ou la retire
       if (o.enJeu()) mettreEnPause(); cacherJeu(true); // un but ou une fin de partie peut relancer le jeu derrière
       { const c = o.tete(), p = panneau.m.position, f = c.getForwardRay().direction, x = p.x - c.position.x, z = p.z - c.position.z, d = Math.hypot(x, z) || 1; loin = d > 1.7 || (f.x * x + f.z * z) / d / (Math.hypot(f.x, f.z) || 1) < 0.35 ? loin + 1 : 0; if (loin > 70) { loin = 0; placer(); } }
       if (now - tCle > 400) { tCle = now; const k = signer(); if (k !== cle) { cle = k; if (!page) dessiner(); } }
@@ -2747,7 +2923,7 @@ const OPTIONS = [
   { k: 'gfx', label: 'Affichage', v: [['auto', 'Auto'], ['fluide', 'Fluide'], ['beau', 'Beau']] },
   { k: 'sound', label: 'Son', v: [[true, 'Oui'], [false, 'Non']] },
 ];
-const VERSION = +'202612271948' || 1, cfg = { level: 1, dist: 3, trois: 'perd', aide: 2, force: 1.3, fond: 1.2, large: 1.1, gfx: 'auto', sound: true, record: 0 };
+const VERSION = +'202612281250' || 1, cfg = { level: 1, dist: 3, trois: 'perd', aide: 2, force: 1.3, fond: 1.2, large: 1.1, gfx: 'auto', sound: true, record: 0 };
 const garde = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }, relis = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 { const s = relis('quilles-ar') || {}; for (const o of OPTIONS) if (o.v.some(v => v[0] === s[o.k])) cfg[o.k] = s[o.k]; if (s.record > 0) cfg.record = s.record | 0; }
 
@@ -2756,7 +2932,7 @@ const canvas = $('vue'), DPR = window.devicePixelRatio || 1, BASE = 1 / Math.min
 const engine = new BABYLON.Engine(canvas, true, { alpha: true, stencil: false, audioEngine: false, xrCompatible: true }); engine.setHardwareScalingLevel(BASE);
 const scene = new BABYLON.Scene(engine); scene.useRightHandedSystem = true; scene.clearColor = CIEL; scene.skipPointerMovePicking = true;
 const cam = new BABYLON.TargetCamera('cam', new V3(1, 1.2, -2.5), scene); cam.minZ = 0.05; cam.maxZ = 900; cam.fov = 0.8;
-const D = batir(scene), snd = new Son(), net = new Net('ludaro-quilles-v1-', 'quilles-table');
+const D = batir(scene), snd = new Son(), net = new Net('ludaro-quilles-v1-', 'quilles-table', 'quilles');
 const equipe = ['aino', 'eero', 'helmi', 'urho'].map(q => { const p = personne(scene, q, D.mP, D.piste); p.o = D.plat('og', D.mOmbre, 1, 1); p.o.visibility = 0.75; p.o.setEnabled(true); for (const m of p.n.getChildMeshes()) { D.portent.push(m); m.receiveShadows = false; } return p; });
 
 let state = 'accueil', mode = 'solo', xrOn = false, xr = null, vue = 'accueil', avant = 'accueil', arOk = false, ardoiseSale = true, msg = null, hudSale = true;
@@ -2868,6 +3044,7 @@ net.dit = m => {
   else if (m.k === 'etat') { attendu.set(m.n, m); if (m.n === P.n - 1 && (P.phase === 'attente' || P.phase === 'fini')) accorder(m); }
   else if (m.k === 'photo' && !net.host) { if (m.f && (P.phase === 'idle' || nb(m.f.n, 0, 1e6) > P.n)) { mode = 'ligne'; if (reprendre(m.f)) placerGens(); } }
 };
+net.sortir = () => xrOn ? xr.baseExperience.exitXRAsync() : null;
 net.change = () => { drawDom(); if (panel.kind) dessiner(); };
 
 /* ---------- les gens réagissent ---------- */
@@ -3095,14 +3272,15 @@ const casque = MenuCasque({
   pret: () => xrOn && !needPlace && state !== 'accueil', enJeu: () => state === 'jeu', pause, auto: () => state === 'menu' && panel.kind === 'menu' && page === 'menu' && P.phase !== 'fini' && P.phase !== 'idle',
   occupee: h => !!h.drag || !!h.tient, ou: p => V3.TransformCoordinatesToRef(new V3(-0.80, 1.36, -1.05), D.root.computeWorldMatrix(true), p),
   perte: jeux => ami() && jeux ? `Tu quittes la partie et ${amiNom()} se retrouve seul.` : P.phase !== 'fini' && P.phase !== 'idle' && jeux && !ami() ? 'La partie en cours sera perdue.' : '',
+  question: () => net.question(),
   menu: () => {
     const vif = P.phase !== 'fini' && P.phase !== 'idle' && state !== 'placement', seul = essai(), N = NOMS();
     return {
       titre: vif ? 'Pause' : 'Menu', fort: vif && { t: 'Reprendre', f: () => play(true) },
-      infos: vif ? seul ? 'Entraînement.' : `${N[0]} ${P.s[0]}, ${N[1]} ${P.s[1]}.${ami() ? ' La partie reprend quand vous êtes prêts tous les deux.' : ''}` : '',
+      infos: ami() && net.info() ? net.info() : vif ? seul ? 'Entraînement.' : `${N[0]} ${P.s[0]}, ${N[1]} ${P.s[1]}.${ami() ? ' La partie reprend quand vous êtes prêts tous les deux.' : ''}` : '',
       liste: [
         ...(vif && !ami() ? [{ t: 'Recommencer', sur: { t: 'Recommencer ?', x: 'Le score repart à zéro.', oui: 'Oui, recommencer' }, f: () => play(false) }, { t: 'Changer de partie', sur: { t: 'Changer de partie ?', x: 'La partie en cours sera perdue.', oui: 'Oui, changer' }, f: () => { P.phase = 'idle'; vider(); placerGens(); state = 'menu'; ardoiseSale = true; showPanel('menu'); } }] : []),
-        ami() && { t: net.voix.mic ? 'Couper le micro' : 'Ouvrir le micro', f: () => { net.voix.toggle(); return true; } },
+        ami() && { t: net.voix.mic ? 'Couper le micro' : 'Ouvrir le micro', f: () => { net.voix.toggle(); return true; } }, ...net.choix(),
         ...(state === 'placement' ? [{ t: 'Remettre devant moi', f: () => { placeFront(); poserTerrain(); } }] : state === 'menu' ? [{ t: 'Déplacer le jeu', f: () => { state = 'placement'; poserTerrain(); showPanel('placement'); } }, { t: 'Réglages', f: () => { showPanel('menu'); page = 'reglages'; dessiner(); } }] : [])]
     };
   }
@@ -3211,8 +3389,8 @@ function drawDom() {
   $('sous').textContent = e === 'accueil' ? 'Comment veux-tu jouer ?' : e === 'essai' ? 'Atteins 50 pile avec le moins de lancers possible.' + (cfg.record ? ` Ton record est de ${cfg.record}.` : '') : e === 'pause' && fini && mode === 'solo' ? (Verdict.r ? Verdict.r.sous : '') : e === 'pause' && ami() && net.cut ? 'Liaison coupée, elle revient toute seule.' : ''; $('sous').hidden = !$('sous').textContent; $('note').textContent = arOk ? 'En AR, les quilles sont posées sur ton sol.' : 'Pour jouer en AR, ouvre cette page dans un casque Quest.'; $('arriere').hidden = e === 'accueil' || e === 'pause';
   $('gens').innerHTML = opt('level').v.map((v, i) => `<button type="button" id="o-level-${i}" aria-pressed="${cfg.level === v[0]}"><b>${v[1]}</b><span>${v[2]}</span></button>`).join(''); const hote = e !== 'ligne' || (relie && net.host); $('o-partie').innerHTML = hote ? (e === 'essai' ? ['dist', 'aide'] : ['dist', 'trois']).map(k => segment(opt(k))).join('') : ''; $('options').innerHTML = OPTIONS.filter(o => !['level', 'dist', 'trois'].includes(o.k) && (!o.xr || arOk)).map(segment).join('');
   for (const o of OPTIONS) o.v.forEach((v, i) => { for (const b of document.querySelectorAll(`#o-${o.k}-${i}`)) b.onclick = () => { setOpt(o.k, v[0]); const q = $(`o-${o.k}-${i}`); q && q.focus(); }; });
-  { const st = net.status, att = st === 'attente'; $('moncode').hidden = !att; $('lecode').textContent = net.code; $('creer').hidden = relie || att || !LIGNE_OK; $('creer').disabled = st === 'ouverture' || st === 'recherche'; $('rejoindre').hidden = relie || att || !LIGNE_OK; $('etatnet').textContent = !LIGNE_OK ? 'Le jeu en ligne marche depuis la page publiée du jeu, pas depuis cet aperçu.' : net.err || (relie ? (net.cut ? 'Liaison coupée, elle revient toute seule.' : net.nom + (amiPret ? ' est là et t’attend.' : ' est connecté.' + (net.host ? '' : ' La distance se règle de son côté.'))) : { ouverture: 'Ouverture de la partie…', recherche: 'Recherche de ton ami…', attente: 'La partie commencera quand il aura rejoint.', parti: 'Ton ami est parti.' }[st] || 'Crée une partie, ou tape le code de ton ami.'); }
-  { const v = net.voix, t = v.err || (v.mic ? 'Micro ouvert, couper' : 'Micro coupé, ouvrir'); $('b-micro').hidden = !net.on || (e !== 'ligne' && e !== 'pause'); $('b-micro').textContent = t; $('micro').hidden = !net.on; for (const b of [$('b-micro'), $('micro')]) b.setAttribute('aria-pressed', v.mic); $('micro').setAttribute('aria-label', v.mic ? 'Couper le micro' : 'Ouvrir le micro'); }
+  { const st = net.status, att = st === 'attente'; $('moncode').hidden = !att; $('lecode').textContent = net.code; $('creer').hidden = relie || att || !LIGNE_OK; $('creer').disabled = st === 'ouverture' || st === 'recherche'; $('rejoindre').hidden = relie || att || !LIGNE_OK; $('etatnet').textContent = !LIGNE_OK ? 'Le jeu en ligne marche depuis la page publiée du jeu, pas depuis cet aperçu.' : net.err || (relie ? (net.cut ? net.attente() : net.nom + (amiPret ? ' est là et t’attend.' : ' est connecté.' + (net.host ? '' : ' La distance se règle de son côté.'))) : { ouverture: 'Ouverture de la partie…', recherche: 'Recherche de ton ami…', attente: 'La partie commencera quand il aura rejoint.', parti: 'Ton ami est parti.' }[st] || 'Crée une partie, ou tape le code de ton ami.'); }
+  { const v = net.voix, t = v.err || (v.mic ? 'Micro ouvert, couper' : 'Micro coupé, ouvrir'); $('b-micro').hidden = !net.on || (e !== 'ligne' && e !== 'pause'); $('b-micro').textContent = t; $('micro').hidden = !net.on; for (const b of [$('b-micro'), $('micro')]) b.setAttribute('aria-pressed', v.mic); $('micro').setAttribute('aria-label', v.mic ? 'Couper le micro' : 'Ouvrir le micro'); net.bandeau($('b-jeu'), e === 'ligne' || e === 'pause'); }
   $('bilan').className = essai() ? 'seul' : ''; $('n-b').parentNode.hidden = essai(); $('n-a').textContent = NOMS()[0]; $('n-b').textContent = NOMS()[1]; $('b-a').textContent = P.s[0]; $('b-b').textContent = P.s[1]; $('stats').innerHTML = bilan().map(q => `<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('');
   document.querySelector('.go').hidden = !joue; $('ar').hidden = !arOk; const l = e === 'pause' ? (fini ? 'Rejouer' : 'Reprendre') : 'Jouer'; $('ar').textContent = l + ' en AR'; $('essai').textContent = l + (arOk ? ' sur cet écran' : ''); $('essai').classList.toggle('fort', !arOk); $('changer').hidden = !window.changerJeu || e !== 'accueil'; $('regler').hidden = e === 'reglages' || e === 'regles'; $('regles').hidden = e === 'regles' || e === 'pause'; $('retour').hidden = !(e === 'pause' || (e === 'ligne' && (relie || net.status === 'attente'))); $('retour').textContent = e === 'ligne' ? 'Annuler' : 'Quitter la partie';
 }
@@ -3226,7 +3404,7 @@ $('carte').onclick = e => { if (!aLancer()) return; const b = $('carte').getBoun
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'Escape') state === 'jeu' ? pause() : state === 'menu' && P.phase !== 'fini' && play(true); }); addEventListener('resize', () => engine.resize()); document.addEventListener('visibilitychange', () => { lastT = performance.now(); if (!document.hidden && state === 'jeu') eveil(true); });
 (async () => { let ok = false; try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) { } arOk = ok; drawDom(); })();
 home(); startQuality(); engine.runRenderLoop(() => scene.render());
-if (LIGNE_OK) { const g = net.restore(); if (g) { mode = 'ligne'; net.set('connecte'); if (g.p && g.p.f && reprendre(g.p.f)) { P.dernier = g.p.d || null; if (P.dernier && P.dernier.n === P.n && P.tour === 0) { const l = P.dernier; lancer(l.p, l.q, l.v, l.w); } state = 'menu'; vue = 'pause'; } else vue = 'ligne'; placerGens(); drawDom(); } else if (/^#\d{6}$/.test(location.hash)) { vue = 'ligne'; $('code').value = location.hash.slice(1); drawDom(); } }
+if (LIGNE_OK) { const g = net.arriver() || net.restore(); if (g) { mode = 'ligne'; net.set('connecte'); if (g.p && g.p.f && reprendre(g.p.f)) { P.dernier = g.p.d || null; if (P.dernier && P.dernier.n === P.n && P.tour === 0) { const l = P.dernier; lancer(l.p, l.q, l.v, l.w); } state = 'menu'; vue = 'pause'; } else vue = 'ligne'; placerGens(); drawDom(); } else if (/^#\d{6}$/.test(location.hash)) { vue = 'ligne'; $('code').value = location.hash.slice(1); drawDom(); } }
 if (document.fonts) Promise.all(['400 40px "Abril Fatface"', '400 40px Jost', '600 40px Jost', '700 40px Jost', '800 40px Gabarito'].map(p => document.fonts.load(p))).then(() => { D.graver(); ardoiseSale = hudSale = true; });
 $('charge').remove();
 if (window.__banc) window.__j = { P, monde, cfg, D, cam, camS, bot, flat, hands, scene, engine, net, main, Gestes, enterAR, recu, equipe, play, pause, nouvelle, lancer, corriger, tirVers, viser, setOpt, panel, casque, placed, update, vider, home, get state() { return state; }, get mode() { return mode; }, set mode(v) { mode = v; }, get xrOn() { return xrOn; }, get amiPret() { return amiPret; } };
@@ -3249,7 +3427,8 @@ if (window.__banc) window.__j = { P, monde, cfg, D, cam, camS, bot, flat, hands,
   { const g = id('ec').getContext('2d'); g.fillStyle = '#f3eee0'; g.fillRect(0, 0, 1200, 52); let s = 8 * 7919; const al = () => (s = s * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 130; i++) { g.fillStyle = al() < 0.75 ? 'rgba(40,32,28,.82)' : 'rgba(150,110,80,.5)'; g.beginPath(); g.ellipse(al() * 1200, al() * 52, 5 + al() * 22, 0.7 + al() * 1.6, 0, 0, 7); g.fill(); } }
   // un lien d'invitation (#CODE) ouvre les quilles ; recharger la page garde le jeu en cours
   const h = location.hash.slice(1), nav = range(() => performance.getEntriesByType('navigation')[0].type, ''), der = range(() => sessionStorage.getItem(CLE), null);
-  if (/^\d{6}$/.test(h) || h === 'quilles') lancer('quilles'); else if (h === 'palet' || /^palet-\d{6}$/.test(h)) lancer('palet'); else if (nav === 'reload' && (der === 'palet' || der === 'quilles')) lancer(der);
+  const billet = range(() => JSON.parse(sessionStorage.getItem('ludaro-session')).jeu, null); // on change de jeu avec un ami
+  if (billet === 'palet' || billet === 'quilles') lancer(billet); else if (/^\d{6}$/.test(h) || h === 'quilles') lancer('quilles'); else if (h === 'palet' || /^palet-\d{6}$/.test(h)) lancer('palet'); else if (nav === 'reload' && (der === 'palet' || der === 'quilles')) lancer(der);
 }
 </script>
 </body>

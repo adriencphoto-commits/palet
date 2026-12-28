@@ -30,7 +30,7 @@ function MenuCasque(o) {
   }
   function dessiner() {
     const g = panneau.g, M = o.menu(), X = 64, w = W - X * 2, ec = 18; g.clearRect(0, 0, W, HT); zones = [];
-    const texte = couper(g, page ? page.x : M.infos, 40, w), fort = page ? null : M.fort || { t: 'Fermer le menu', f: fermer }, liste = page ? [] : (M.liste || []).filter(Boolean), rangs = Math.ceil(liste.length / 2), sorties = page ? [{ t: 'Annuler', f: () => { page = null; return true; } }, { t: page.oui, f: page.f, fort: 1 }] : [...(chez() ? [{ t: 'Autres jeux', f: ailleurs }] : []), { t: nomSortie(), f: sortir }];
+    const texte = couper(g, page ? page.x : M.infos, 40, w), fort = page ? null : M.fort || { t: 'Fermer le menu', f: fermer }, liste = page ? [] : (M.liste || []).filter(Boolean), rangs = Math.ceil(liste.length / 2), sorties = page ? [{ t: page.non || 'Annuler', f: refuser }, { t: page.oui, f: page.f, fort: 1 }] : [...(chez() ? [{ t: 'Autres jeux', f: ailleurs }] : []), { t: nomSortie(), f: sortir }];
     const hT = texte[0] ? texte.length * 52 + 26 : 0, H = 150 + hT + (fort ? 124 + ec : 0) + rangs * (104 + ec) + (page ? 0 : 34) + 112 + 64; y0 = Math.max(0, (HT - H) / 2); y1 = y0 + H;
     plaque(g, 4, y0 + 4, W - 8, H - 8, 44); g.fillStyle = T.fond; g.fill(); g.lineWidth = 6; g.strokeStyle = T.filet; g.stroke(); let y = y0 + 90; ecrire(g, page ? page.t : M.titre, X, y, 78, T.titre || T.texte, 'left', T.affiche, T.graisse || 400, w); y += 74;
     for (const l of texte) if (l) { ecrire(g, l, X, y + 10, 40, T.doux, 'left', T.police, 400); y += 52; } if (texte[0]) y += 26;
@@ -44,6 +44,7 @@ function MenuCasque(o) {
   const chez = () => /\.github\.io$/.test(location.hostname);
   const quitter = () => { fini(); return Promise.resolve(o.quitter()).catch(() => { }); };
   const demander = (q, f) => { page = { t: q.t, x: q.x, oui: q.oui, f }; return true; };
+  const refuser = () => { const p = page; page = null; if (p && p.g) p.g(); return true; };
   function sortir() { const p = o.perte && o.perte(false); return p ? demander({ t: nomSortie() + ' ?', x: p, oui: 'Oui, quitter' }, () => { quitter(); }) : void quitter(); }
   function ailleurs() { const p = o.perte && o.perte(true), f = () => { quitter().then(() => { location.href = '../ludaro/'; }); }; return p ? demander({ t: 'Changer de jeu ?', x: p, oui: 'Oui, changer' }, f) : f(); }
   function choisir(q) { if (q.sur) return demander(q.sur, q.f); return q.f(); }
@@ -70,9 +71,10 @@ function MenuCasque(o) {
     const H = o.mains(), now = performance.now(), vu = o.pret(); if (!debut) debut = now;
     H.forEach((h, i) => { const e = E[i]; e.sq = h.sq; e.tr = h.tr; e.clic = h.ok && h.tr && !e.tr0 && now - e.t > 180; if (e.clic) e.t = now; e.tr0 = h.tr; if (e.verrou && !h.sq && !h.tr) e.verrou = false; e.ray.setEnabled(false); e.bout.setEnabled(false); });
     const B2 = H.some(h => h.ok && h.bDown);
-    if (!ouvert && vu && (B2 || (o.auto && o.auto()))) { ouvrir(); H.forEach(muet); return; }
+    if (!ouvert && vu && (B2 || (o.auto && o.auto()) || (o.question && o.question()))) { ouvrir(); H.forEach(muet); return; }
     if (ouvert) {
-      if (B2) { H.forEach(muet); if (page) { page = null; dessiner(); } else fermer(); return; }
+      if (B2) { H.forEach(muet); if (page) { refuser(); dessiner(); } else fermer(); return; }
+      { const q = o.question && o.question(); if (q && page !== q) { page = q; for (const e of E) e.verrou = true; dessiner(); } else if (!q && page && page.g) { page = null; dessiner(); } } // l'autre joueur pose une question, ou la retire
       if (o.enJeu()) mettreEnPause(); cacherJeu(true); // un but ou une fin de partie peut relancer le jeu derrière
       { const c = o.tete(), p = panneau.m.position, f = c.getForwardRay().direction, x = p.x - c.position.x, z = p.z - c.position.z, d = Math.hypot(x, z) || 1; loin = d > 1.7 || (f.x * x + f.z * z) / d / (Math.hypot(f.x, f.z) || 1) < 0.35 ? loin + 1 : 0; if (loin > 70) { loin = 0; placer(); } }
       if (now - tCle > 400) { tCle = now; const k = signer(); if (k !== cle) { cle = k; if (!page) dessiner(); } }

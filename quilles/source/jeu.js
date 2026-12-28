@@ -22,7 +22,7 @@ const canvas = $('vue'), DPR = window.devicePixelRatio || 1, BASE = 1 / Math.min
 const engine = new BABYLON.Engine(canvas, true, { alpha: true, stencil: false, audioEngine: false, xrCompatible: true }); engine.setHardwareScalingLevel(BASE);
 const scene = new BABYLON.Scene(engine); scene.useRightHandedSystem = true; scene.clearColor = CIEL; scene.skipPointerMovePicking = true;
 const cam = new BABYLON.TargetCamera('cam', new V3(1, 1.2, -2.5), scene); cam.minZ = 0.05; cam.maxZ = 900; cam.fov = 0.8;
-const D = batir(scene), snd = new Son(), net = new Net('ludaro-quilles-v1-', 'quilles-table');
+const D = batir(scene), snd = new Son(), net = new Net('ludaro-quilles-v1-', 'quilles-table', 'quilles');
 const equipe = ['aino', 'eero', 'helmi', 'urho'].map(q => { const p = personne(scene, q, D.mP, D.piste); p.o = D.plat('og', D.mOmbre, 1, 1); p.o.visibility = 0.75; p.o.setEnabled(true); for (const m of p.n.getChildMeshes()) { D.portent.push(m); m.receiveShadows = false; } return p; });
 
 let state = 'accueil', mode = 'solo', xrOn = false, xr = null, vue = 'accueil', avant = 'accueil', arOk = false, ardoiseSale = true, msg = null, hudSale = true;
@@ -134,6 +134,7 @@ net.dit = m => {
   else if (m.k === 'etat') { attendu.set(m.n, m); if (m.n === P.n - 1 && (P.phase === 'attente' || P.phase === 'fini')) accorder(m); }
   else if (m.k === 'photo' && !net.host) { if (m.f && (P.phase === 'idle' || nb(m.f.n, 0, 1e6) > P.n)) { mode = 'ligne'; if (reprendre(m.f)) placerGens(); } }
 };
+net.sortir = () => xrOn ? xr.baseExperience.exitXRAsync() : null;
 net.change = () => { drawDom(); if (panel.kind) dessiner(); };
 
 /* ---------- les gens réagissent ---------- */
@@ -322,14 +323,15 @@ const casque = MenuCasque({
   pret: () => xrOn && !needPlace && state !== 'accueil', enJeu: () => state === 'jeu', pause, auto: () => state === 'menu' && panel.kind === 'menu' && page === 'menu' && P.phase !== 'fini' && P.phase !== 'idle',
   occupee: h => !!h.drag || !!h.tient, ou: p => V3.TransformCoordinatesToRef(new V3(-0.80, 1.36, -1.05), D.root.computeWorldMatrix(true), p),
   perte: jeux => ami() && jeux ? `Tu quittes la partie et ${amiNom()} se retrouve seul.` : P.phase !== 'fini' && P.phase !== 'idle' && jeux && !ami() ? 'La partie en cours sera perdue.' : '',
+  question: () => net.question(),
   menu: () => {
     const vif = P.phase !== 'fini' && P.phase !== 'idle' && state !== 'placement', seul = essai(), N = NOMS();
     return {
       titre: vif ? 'Pause' : 'Menu', fort: vif && { t: 'Reprendre', f: () => play(true) },
-      infos: vif ? seul ? 'Entraînement.' : `${N[0]} ${P.s[0]}, ${N[1]} ${P.s[1]}.${ami() ? ' La partie reprend quand vous êtes prêts tous les deux.' : ''}` : '',
+      infos: ami() && net.info() ? net.info() : vif ? seul ? 'Entraînement.' : `${N[0]} ${P.s[0]}, ${N[1]} ${P.s[1]}.${ami() ? ' La partie reprend quand vous êtes prêts tous les deux.' : ''}` : '',
       liste: [
         ...(vif && !ami() ? [{ t: 'Recommencer', sur: { t: 'Recommencer ?', x: 'Le score repart à zéro.', oui: 'Oui, recommencer' }, f: () => play(false) }, { t: 'Changer de partie', sur: { t: 'Changer de partie ?', x: 'La partie en cours sera perdue.', oui: 'Oui, changer' }, f: () => { P.phase = 'idle'; vider(); placerGens(); state = 'menu'; ardoiseSale = true; showPanel('menu'); } }] : []),
-        ami() && { t: net.voix.mic ? 'Couper le micro' : 'Ouvrir le micro', f: () => { net.voix.toggle(); return true; } },
+        ami() && { t: net.voix.mic ? 'Couper le micro' : 'Ouvrir le micro', f: () => { net.voix.toggle(); return true; } }, ...net.choix(),
         ...(state === 'placement' ? [{ t: 'Remettre devant moi', f: () => { placeFront(); poserTerrain(); } }] : state === 'menu' ? [{ t: 'Déplacer le jeu', f: () => { state = 'placement'; poserTerrain(); showPanel('placement'); } }, { t: 'Réglages', f: () => { showPanel('menu'); page = 'reglages'; dessiner(); } }] : [])]
     };
   }
@@ -438,8 +440,8 @@ function drawDom() {
   $('sous').textContent = e === 'accueil' ? 'Comment veux-tu jouer ?' : e === 'essai' ? 'Atteins 50 pile avec le moins de lancers possible.' + (cfg.record ? ` Ton record est de ${cfg.record}.` : '') : e === 'pause' && fini && mode === 'solo' ? (Verdict.r ? Verdict.r.sous : '') : e === 'pause' && ami() && net.cut ? 'Liaison coupée, elle revient toute seule.' : ''; $('sous').hidden = !$('sous').textContent; $('note').textContent = arOk ? 'En AR, les quilles sont posées sur ton sol.' : 'Pour jouer en AR, ouvre cette page dans un casque Quest.'; $('arriere').hidden = e === 'accueil' || e === 'pause';
   $('gens').innerHTML = opt('level').v.map((v, i) => `<button type="button" id="o-level-${i}" aria-pressed="${cfg.level === v[0]}"><b>${v[1]}</b><span>${v[2]}</span></button>`).join(''); const hote = e !== 'ligne' || (relie && net.host); $('o-partie').innerHTML = hote ? (e === 'essai' ? ['dist', 'aide'] : ['dist', 'trois']).map(k => segment(opt(k))).join('') : ''; $('options').innerHTML = OPTIONS.filter(o => !['level', 'dist', 'trois'].includes(o.k) && (!o.xr || arOk)).map(segment).join('');
   for (const o of OPTIONS) o.v.forEach((v, i) => { for (const b of document.querySelectorAll(`#o-${o.k}-${i}`)) b.onclick = () => { setOpt(o.k, v[0]); const q = $(`o-${o.k}-${i}`); q && q.focus(); }; });
-  { const st = net.status, att = st === 'attente'; $('moncode').hidden = !att; $('lecode').textContent = net.code; $('creer').hidden = relie || att || !LIGNE_OK; $('creer').disabled = st === 'ouverture' || st === 'recherche'; $('rejoindre').hidden = relie || att || !LIGNE_OK; $('etatnet').textContent = !LIGNE_OK ? 'Le jeu en ligne marche depuis la page publiée du jeu, pas depuis cet aperçu.' : net.err || (relie ? (net.cut ? 'Liaison coupée, elle revient toute seule.' : net.nom + (amiPret ? ' est là et t’attend.' : ' est connecté.' + (net.host ? '' : ' La distance se règle de son côté.'))) : { ouverture: 'Ouverture de la partie…', recherche: 'Recherche de ton ami…', attente: 'La partie commencera quand il aura rejoint.', parti: 'Ton ami est parti.' }[st] || 'Crée une partie, ou tape le code de ton ami.'); }
-  { const v = net.voix, t = v.err || (v.mic ? 'Micro ouvert, couper' : 'Micro coupé, ouvrir'); $('b-micro').hidden = !net.on || (e !== 'ligne' && e !== 'pause'); $('b-micro').textContent = t; $('micro').hidden = !net.on; for (const b of [$('b-micro'), $('micro')]) b.setAttribute('aria-pressed', v.mic); $('micro').setAttribute('aria-label', v.mic ? 'Couper le micro' : 'Ouvrir le micro'); }
+  { const st = net.status, att = st === 'attente'; $('moncode').hidden = !att; $('lecode').textContent = net.code; $('creer').hidden = relie || att || !LIGNE_OK; $('creer').disabled = st === 'ouverture' || st === 'recherche'; $('rejoindre').hidden = relie || att || !LIGNE_OK; $('etatnet').textContent = !LIGNE_OK ? 'Le jeu en ligne marche depuis la page publiée du jeu, pas depuis cet aperçu.' : net.err || (relie ? (net.cut ? net.attente() : net.nom + (amiPret ? ' est là et t’attend.' : ' est connecté.' + (net.host ? '' : ' La distance se règle de son côté.'))) : { ouverture: 'Ouverture de la partie…', recherche: 'Recherche de ton ami…', attente: 'La partie commencera quand il aura rejoint.', parti: 'Ton ami est parti.' }[st] || 'Crée une partie, ou tape le code de ton ami.'); }
+  { const v = net.voix, t = v.err || (v.mic ? 'Micro ouvert, couper' : 'Micro coupé, ouvrir'); $('b-micro').hidden = !net.on || (e !== 'ligne' && e !== 'pause'); $('b-micro').textContent = t; $('micro').hidden = !net.on; for (const b of [$('b-micro'), $('micro')]) b.setAttribute('aria-pressed', v.mic); $('micro').setAttribute('aria-label', v.mic ? 'Couper le micro' : 'Ouvrir le micro'); net.bandeau($('b-jeu'), e === 'ligne' || e === 'pause'); }
   $('bilan').className = essai() ? 'seul' : ''; $('n-b').parentNode.hidden = essai(); $('n-a').textContent = NOMS()[0]; $('n-b').textContent = NOMS()[1]; $('b-a').textContent = P.s[0]; $('b-b').textContent = P.s[1]; $('stats').innerHTML = bilan().map(q => `<div><dt>${q[0]}</dt><dd>${q[1]}</dd></div>`).join('');
   document.querySelector('.go').hidden = !joue; $('ar').hidden = !arOk; const l = e === 'pause' ? (fini ? 'Rejouer' : 'Reprendre') : 'Jouer'; $('ar').textContent = l + ' en AR'; $('essai').textContent = l + (arOk ? ' sur cet écran' : ''); $('essai').classList.toggle('fort', !arOk); $('changer').hidden = !window.changerJeu || e !== 'accueil'; $('regler').hidden = e === 'reglages' || e === 'regles'; $('regles').hidden = e === 'regles' || e === 'pause'; $('retour').hidden = !(e === 'pause' || (e === 'ligne' && (relie || net.status === 'attente'))); $('retour').textContent = e === 'ligne' ? 'Annuler' : 'Quitter la partie';
 }
@@ -453,7 +455,7 @@ $('carte').onclick = e => { if (!aLancer()) return; const b = $('carte').getBoun
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'Escape') state === 'jeu' ? pause() : state === 'menu' && P.phase !== 'fini' && play(true); }); addEventListener('resize', () => engine.resize()); document.addEventListener('visibilitychange', () => { lastT = performance.now(); if (!document.hidden && state === 'jeu') eveil(true); });
 (async () => { let ok = false; try { ok = !!navigator.xr && await navigator.xr.isSessionSupported('immersive-ar'); } catch (e) { } arOk = ok; drawDom(); })();
 home(); startQuality(); engine.runRenderLoop(() => scene.render());
-if (LIGNE_OK) { const g = net.restore(); if (g) { mode = 'ligne'; net.set('connecte'); if (g.p && g.p.f && reprendre(g.p.f)) { P.dernier = g.p.d || null; if (P.dernier && P.dernier.n === P.n && P.tour === 0) { const l = P.dernier; lancer(l.p, l.q, l.v, l.w); } state = 'menu'; vue = 'pause'; } else vue = 'ligne'; placerGens(); drawDom(); } else if (/^#\d{6}$/.test(location.hash)) { vue = 'ligne'; $('code').value = location.hash.slice(1); drawDom(); } }
+if (LIGNE_OK) { const g = net.arriver() || net.restore(); if (g) { mode = 'ligne'; net.set('connecte'); if (g.p && g.p.f && reprendre(g.p.f)) { P.dernier = g.p.d || null; if (P.dernier && P.dernier.n === P.n && P.tour === 0) { const l = P.dernier; lancer(l.p, l.q, l.v, l.w); } state = 'menu'; vue = 'pause'; } else vue = 'ligne'; placerGens(); drawDom(); } else if (/^#\d{6}$/.test(location.hash)) { vue = 'ligne'; $('code').value = location.hash.slice(1); drawDom(); } }
 if (document.fonts) Promise.all(['400 40px "Abril Fatface"', '400 40px Jost', '600 40px Jost', '700 40px Jost', '800 40px Gabarito'].map(p => document.fonts.load(p))).then(() => { D.graver(); ardoiseSale = hudSale = true; });
 $('charge').remove();
 if (window.__banc) window.__j = { P, monde, cfg, D, cam, camS, bot, flat, hands, scene, engine, net, main, Gestes, enterAR, recu, equipe, play, pause, nouvelle, lancer, corriger, tirVers, viser, setOpt, panel, casque, placed, update, vider, home, get state() { return state; }, get mode() { return mode; }, set mode(v) { mode = v; }, get xrOn() { return xrOn; }, get amiPret() { return amiPret; } };
