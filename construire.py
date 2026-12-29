@@ -1,6 +1,7 @@
 """Assemble les deux jeux et l'écran de choix en une seule page : index.html (et version.json)."""
 import re, base64, time, json, pathlib
 R = pathlib.Path(__file__).resolve().parent
+import sys; sys.dont_write_bytecode = True; sys.path.insert(0, str(R)); import langue  # version espagnole, voir langue.py
 v = time.strftime('%Y%m%d%H%M', time.gmtime())
 b64 = lambda p: base64.b64encode(p.read_bytes()).decode()
 def police(dossier, nom, fichier, poids):
@@ -27,6 +28,7 @@ for nom, (S, parties, _) in JEUX.items():
     css = page[page.index('<style>') + 7:page.index('</style>')].replace('/*@FONTS@*/', '').replace('/*@INTERFACE@*/', (R / 'commun' / 'interface.css').read_text(encoding='utf-8'))
     corps = page[page.index('<canvas id="vue"'):page.index('<script src=')]
     poser('/*@CSS-%s@*/' % nom, css); poser('/*@CORPS-%s@*/' % nom, corps); poser('/*@CODE-%s@*/' % nom, '{\n' + s + '}'); poser('/*@IMG-%s@*/' % nom, 'data:image/webp;base64,' + b64(R / 'accueil' / (nom + '.webp')))
+o = langue.traduire(o, R / 'langue.json')
 (R / 'index.html').write_text(o, encoding='utf-8')
 (R / 'version.json').write_text(json.dumps({'v': int(v)}) + '\n')
 print(len(o) // 1024, 'Ko, version', v)

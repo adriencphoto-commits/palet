@@ -38,3 +38,7 @@ Sons du dossier `sons/` (mer, lac, palets, quilles et hourra) créés avec Eleve
 ## Interface commune
 
 Les menus suivent la même feuille de style dans tous les jeux Ludaro (commun/interface.css). L'original est dans le dépôt `ludaro`, `commun/interface.css`. Ici, on ne règle que les couleurs, avec les variables `--ui-*`.
+
+## Espagnol
+
+Les sources restent en français. `langue.json` donne l'espagnol de chaque texte et `langue.py` fabrique la page bilingue (mode d'emploi en tête du fichier). `construire.py` s'en charge.
