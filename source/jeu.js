@@ -123,7 +123,7 @@ function finMene() {
   P.suite = P.s[c.e] >= regle('but') ? () => finir(c.e) : ouvrirMene;
 }
 const DEHORS = [{ normal: [[['dehors-bravo', 1]], [['dehors-bravo', 0.9, 0.93], ['dehors-bravo', 0.6, 1.08]]] }, { normal: [[['dehors-oh', 1]], [['dehors-bravo', 0.6]]] }];
-function finir(e) { P.phase = 'fini'; P.ouvreSuite = e ^ 1; if (ami()) { net.ici = false; net.oublier(); } P.gagnant = e; const g = mode === 'duo' || !e; snd.final(g); Fete.lancer({ jeu: 'palet', gagne: g, son: cfg.sound, xr: xrOn, scene, devant: 0.75, taille: 0.3 }); const X = REPLIQUES[cfg.level][g ? 'battu' : 'gagne'], R = Verdict.rendre({ d: g ? 0 : 1, moi: P.s[0], lui: P.s[1], dits: { normal: X }, sansDit: mode !== 'solo' }); setTimeout(() => { if (snd.ok) Verdict.salle(Verdict.par(snd, () => snd.out, 0.8), DEHORS); }, 700); if (mode === 'solo' && R.dit === X[0]) parler(g ? 'battu' : 'gagne', 0, 2600); if (!g) joie(1.4); state = 'menu'; vue = 'pause'; planS('dessus'); taire(); drawDom(); if (xrOn) showPanel('menu'); }
+function finir(e) { P.phase = 'fini'; P.ouvreSuite = e ^ 1; if (ami()) { net.ici = false; net.oublier(); } P.gagnant = e; const g = mode === 'duo' || !e; snd.final(g); const X = REPLIQUES[cfg.level][g ? 'battu' : 'gagne'], R = Verdict.rendre({ d: g ? 0 : 1, moi: P.s[0], lui: P.s[1], dits: { normal: X }, sansDit: mode !== 'solo' }); setTimeout(() => { if (snd.ok) Verdict.salle(Verdict.par(snd, () => snd.out, 0.8), DEHORS); }, 700); if (mode === 'solo' && R.dit === X[0]) parler(g ? 'battu' : 'gagne', 0, 2600); if (!g) joie(1.4); state = 'menu'; vue = 'pause'; planS('dessus'); taire(); drawDom(); if (xrOn) showPanel('menu'); }
 
 /* ============================================================
    EN LIGNE : on échange des lancers numérotés. Les deux appareils
