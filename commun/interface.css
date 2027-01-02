@@ -58,6 +58,6 @@ body #menu .public input{position:absolute;inset:0;width:100%;height:100%;opacit
 body #menu .public label:has(:checked){background:var(--ui-fort,#fff1ce);color:var(--ui-surfort,#15281e)}
 body #menu .public label:has(:focus-visible){outline:3px solid var(--ui-accent,#ffd16c);outline-offset:2px}
 body #menu .public i{font-style:normal}
-html:lang(es) #menu .public i[lang=fr],html:not(:lang(es)) #menu .public i[lang=es],
+
 body #menu .public:has(#choix-seul:checked) ~ [data-public=multi],
 body #menu .public:has(#choix-multi:checked) ~ [data-public=solo]{display:none!important}

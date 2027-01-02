@@ -542,7 +542,11 @@
   "à ": "para ",
   " gagne": " gana",
   " ensemble": " juntos",
-  "Non": "No"
+  "Non": "No",
+  "Solo": "Solo",
+  "À plusieurs": "En grupo",
+  "Mode": "Modo",
+  "Auto": "Auto"
  },
  "extraits": []
 }
