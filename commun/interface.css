@@ -50,3 +50,14 @@ body button:is(#pause,#b-pause,#stop){width:46px;height:46px;min-height:46px;pad
 @media(max-height:480px){body #menu{top:50%;bottom:auto;left:calc(12px + env(safe-area-inset-left));transform:translateY(-50%);width:min(470px,58vw);max-height:calc(100dvh - 12px);padding:9px 14px 4px}body #menu :is(#tete,.tete) :is(h1,h2){font-size:28px}body #menu :is(#tete,.tete) p,body #menu :is(#habitues,#gens) span,body #menu #note{display:none}body #menu section,body #menu .go{margin-top:10px;gap:8px}body #menu .pied2{margin-top:0}body #menu .modes{grid-template-columns:1fr 1fr}body #menu .modes button{padding:8px 12px}body #menu .modes b{font-size:20px}body #menu .modes span{font-size:14px}body #menu :is(#habitues,#gens){grid-template-columns:repeat(4,1fr)}body #menu :is(#habitues,#gens) button{text-align:center;padding:8px 4px}body #menu :is(#habitues,#gens) b{font-size:18px;margin:0}body #menu button.fort{min-height:46px}body #menu #pied{margin-top:4px}}
 /* pastilles de couleur du joueur */
 body #menu .identite .c button{width:44px;min-height:44px;padding:0;border-radius:50%;border:3px solid transparent}body #menu .identite .c button[aria-pressed=true]{outline:3px solid currentColor;outline-offset:2px}body #menu .identite input{font-size:18px}
+
+/* Choix du nombre de joueurs. Les accès communs restent visibles. */
+body #menu .public{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border:1px solid var(--ui-filet,#ffffff55);border-radius:11px;background:#0002}
+body #menu .public label{position:relative;display:grid;place-items:center;min-height:44px;font:600 18px/1.15 var(--ui-police,system-ui);color:var(--ui-texte,#fff);border-radius:7px;cursor:pointer;margin:0;padding:0}
+body #menu .public input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+body #menu .public label:has(:checked){background:var(--ui-fort,#fff1ce);color:var(--ui-surfort,#15281e)}
+body #menu .public label:has(:focus-visible){outline:3px solid var(--ui-accent,#ffd16c);outline-offset:2px}
+body #menu .public i{font-style:normal}
+html:lang(es) #menu .public i[lang=fr],html:not(:lang(es)) #menu .public i[lang=es],
+body #menu .public:has(#choix-seul:checked) ~ [data-public=multi],
+body #menu .public:has(#choix-multi:checked) ~ [data-public=solo]{display:none!important}
